@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Think Mode Proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: product proposal for the play screen
+   IDEA a grandmaster's scoresheet beside the board: candidates written down, lines checked, then one move played
+   PICTURE the live board in think mode, each candidate a coloured lettered arrow, the line you are in drawn on the board
+   COLOUR the app's own tokens: cream ground, deep green ink, violet for "thinking", coral/blue/violet/gold candidates
+   TYPE Inter 700 + Inter, JetBrains Mono for moves
+   LAYOUT laptop: board left (about 60%), calculation panel right; phone: board, step bar, panel, sections stacked */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ec,#121815);--card:light-dark(#ffffff,#1b221e);--ink:light-dark(#1b2620,#e8ece6);--mut:light-dark(#6a7068,#9ba69d);--line:light-dark(#e8e1d4,#2d3731);--soft:light-dark(#f0ebe1,#212924);--pri:light-dark(#24463a,#93c9a7);--think:light-dark(#5a48b0,#ab9df2);--thinksoft:light-dark(#ece7fb,#28233f);--good:light-dark(#3f7a4a,#80c48b);--bad:light-dark(#c2412d,#f08b77);--badsoft:light-dark(#fbe6e1,#3a211c);--goodsoft:light-dark(#e4efe3,#1f3324);--lt:#efe7d3;--dk:#93ab8d;--ca:#e0673c;--cb:#2f7bc4;--cc:#7a5ad8;--cd:#c99a1e}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 14px}
+.lede{max-width:70ch;color:var(--mut);margin:0}
+.lede b{color:var(--ink)}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.app{display:grid;gap:20px;margin-top:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.app{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}}
+.boardcol{display:grid;gap:10px;max-width:640px;width:100%;justify-self:center}
+.strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.who{display:flex;gap:10px;align-items:center;font-weight:600;font-size:15px}
+.av{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--soft);font-size:18px}
+.clock{font:600 18px 'JetBrains Mono',monospace;padding:3px 10px;border-radius:8px;background:var(--soft);white-space:nowrap}
+.clock.run{background:var(--pri);color:var(--bg)}
+.bwrap{position:relative;border-radius:12px;padding:6px;background:var(--card);border:1px solid var(--line);transition:background .2s,border-color .2s}
+.bwrap.thinking{background:var(--think);border-color:var(--think)}
+.tag{position:absolute;top:-11px;left:16px;z-index:5;background:var(--think);color:#fff;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px}
+.board{position:relative;aspect-ratio:1;width:100%;border-radius:8px;overflow:hidden;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);user-select:none;container-type:inline-size}
+.sq{position:relative;display:grid;place-items:center;cursor:pointer}
+.sq.l{background:var(--lt)}
+.sq.d{background:var(--dk)}
+.sq.hl::after{content:'';position:absolute;inset:0;background:var(--hlc,rgba(242,194,78,.5))}
+.sq.sel::after{content:'';position:absolute;inset:0;background:rgba(36,70,58,.38)}
+.sq.chk{background:radial-gradient(circle,#e8553f 0,#e8553f55 45%,transparent 70%),var(--sqc)}
+.sq.dot::before{content:'';position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(27,38,32,.3);z-index:4}
+.sq.cap::before{content:'';position:absolute;inset:5%;border-radius:50%;border:4px solid rgba(27,38,32,.3);z-index:4}
+.pc{position:relative;z-index:2;font-size:10.6cqw;line-height:1;font-family:'DejaVu Sans','Segoe UI Symbol','Noto Sans Symbols 2',serif}
+.pc.w{color:#fff;text-shadow:0 0 1px #1b2620,1px 0 0 #1b2620,-1px 0 0 #1b2620,0 1px 0 #1b2620,0 -1px 0 #1b2620,0 2px 2px rgba(0,0,0,.25)}
+.pc.b{color:#1b2620;text-shadow:0 1px 1px rgba(255,255,255,.35)}
+.co{position:absolute;font:600 2.2cqw Inter,sans-serif;opacity:.7;z-index:1}
+.co.r{top:3%;left:5%}
+.co.f{bottom:3%;right:6%}
+.sq.l .co{color:#5f7a59}
+.sq.d .co{color:#f3ecdc}
+.board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--mut)}
+.btn:focus-visible{outline:3px solid var(--think);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.think{background:var(--think);border-color:var(--think);color:#fff}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--bg)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn.ic{width:44px;justify-content:center;padding:0}
+kbd{font:600 12px 'JetBrains Mono',monospace;border:1px solid currentColor;border-radius:5px;padding:0 5px;opacity:.75}
+.where{flex:1;font-size:14px;color:var(--mut);min-width:140px}
+.where b{color:var(--ink)}
+.moves{font-size:14px;color:var(--mut)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;display:grid;overflow:hidden}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.ph h3{margin:0;font-size:17px}
+.timer{font:600 14px 'JetBrains Mono',monospace;color:var(--think);white-space:nowrap}
+.pb{padding:12px 16px;display:grid;gap:10px}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:14px;color:var(--mut);font-size:15px}
+.cand{border:1px solid var(--line);border-left:5px solid var(--cc);border-radius:10px;padding:10px 12px;display:grid;gap:6px;background:var(--card)}
+.cand.on{background:var(--soft)}
+.ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.let{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.cname{font:600 17px 'JetBrains Mono',monospace;cursor:pointer}
+.sp{flex:1}
+.x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:18px;width:32px;height:32px;border-radius:8px}
+.x:hover{background:var(--soft)}
+.line{font:500 14px/1.9 'JetBrains Mono',monospace;display:flex;flex-wrap:wrap;gap:0 6px}
+.mv{cursor:pointer;border-radius:5px;padding:0 3px}
+.mv:hover{background:var(--line)}
+.mv.cur{background:var(--think);color:#fff}
+.n{color:var(--mut)}
+.vd{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mut);flex-wrap:wrap}
+.vd button{font:600 13px Inter,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;min-height:30px;padding:0 10px;cursor:pointer}
+.vd button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.ev{font-size:14px;border-radius:8px;padding:7px 10px}
+.ev.ok{background:var(--goodsoft)}
+.ev.no{background:var(--badsoft)}
+.ev.mid{background:var(--soft)}
+.ev b{white-space:nowrap}
+.sum{border-radius:10px;padding:12px;background:var(--thinksoft);font-size:15px;display:grid;gap:4px}
+.sum strong{font-size:17px}
+.pf{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--think)}
+.toast{font-size:14px;padding:8px 12px;border-radius:10px;background:var(--goodsoft)}
+.cols{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.box h3{margin:0 0 8px;font-size:18px}
+.box ul{margin:0;padding-left:20px}
+.box li{margin:4px 0}
+.steps{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));counter-reset:s}
+.step{border-top:4px solid var(--think);padding-top:10px}
+.step b{display:block;font-size:17px;margin-bottom:2px}
+.step p{margin:0;color:var(--mut);font-size:15px}
+.dec{display:grid;gap:12px}
+.dec .box p{margin:6px 0 0;font-size:15px}
+.rec{color:var(--good);font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600}
+code{font:500 13px 'JetBrains Mono',monospace;background:var(--soft);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.small{font-size:13px;color:var(--mut)}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){.bwrap{transition:none}}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+  <h1>Think mode for the play board</h1>
+  <p class="lede">On your turn, press <b>Think</b>. The board turns into a sandbox: try candidate moves and the replies you expect, mark how each line ends for you, then <b>check your calculation against Stockfish</b> and play one move. Below is a working prototype on a real position. Everything is loaded so you can see it; press Reset to start clean.</p>
+
+  <div class="app">
+    <div class="boardcol">
+      <div class="strip"><div class="who"><span class="av">♚</span><span>Stockfish 1400<br><span class="small">Tricky personality</span></span></div><span class="clock" id="cB">3:58</span></div>
+      <div class="bwrap" id="bwrap"><span class="tag" id="tag" hidden>Thinking · sandbox, nothing here is played</span><div class="board" id="board" aria-label="Chess board"></div></div>
+      <div class="strip"><div class="who"><span class="av">♔</span><span>You<br><span class="small">White</span></span></div><span class="clock run" id="cW">4:12</span></div>
+      <div class="bar">
+        <button class="btn think" id="thinkBtn"></button>
+        <button class="btn ic" id="bStart" aria-label="Back to the game position" title="Back to the game position (Home)">⏮</button>
+        <button class="btn ic" id="bPrev" aria-label="Step back" title="Step back (←)">◀</button>
+        <button class="btn ic" id="bNext" aria-label="Step forward" title="Step forward (→)">▶</button>
+        <span class="where" id="where"></span>
+      </div>
+      <div class="moves mono" id="gameMoves"></div>
+    </div>
+
+    <aside class="panel" aria-label="Your calculation">
+      <div class="ph"><h3>Your calculation</h3><span class="timer" id="tThink"></span></div>
+      <div class="pb" id="cands"></div>
+      <div class="pb" id="reveal" hidden></div>
+      <div class="pf">
+        <button class="btn pri sm" id="checkBtn">Check with engine</button>
+        <label class="chk"><input type="checkbox" id="assist"> Show engine ideas (marks the move as assisted)</label>
+        <span class="sp"></span>
+        <button class="btn sm" id="seed">Load example</button>
+        <button class="btn sm" id="reset">Reset</button>
+      </div>
+    </aside>
+  </div>
+  <p class="small" style="margin-top:14px">Sample position: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4, White to move. Engine numbers are illustrative and only exist for this first position; the real build gets them from Stockfish MultiPV.</p>
+</div></section>
+
+<section class="band" style="background:var(--card)"><div class="wrap">
+  <h2>The loop a strong player runs on every serious move</h2>
+  <div class="steps">
+    <div class="step"><b>1 · Stop</b><p>Press Think or Space. Your clock keeps running, like a real game. The board turns violet so you never confuse the sandbox with the game.</p></div>
+    <div class="step"><b>2 · Candidates</b><p>Each first move you try becomes a lettered candidate (A to D) with its own colour and arrow. Four is the cap, on purpose.</p></div>
+    <div class="step"><b>3 · Lines</b><p>Play the replies you expect for both sides. Branch anywhere. Mark where each line ends: good, equal, bad for you.</p></div>
+    <div class="step"><b>4 · Check</b><p>Stockfish ranks your candidates, shows the reply you did not consider, and the strong move you never looked at.</p></div>
+    <div class="step"><b>5 · Play</b><p>Play one candidate. The whole calculation is saved with the move, so the post-game review can show where your thinking went wrong, not only your move.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+  <div class="box"><h3>Today's play screen</h3><ul>
+    <li>Board, two player strips, a Moves / Options tab and draw / resign buttons.</li>
+    <li>No way to try a move without playing it.</li>
+    <li>The calculation tree exists, but only inside the coach chat dialog, built after the fact.</li>
+    <li>Half the side panel is static setting text nobody reads mid-game.</li>
+  </ul></div>
+  <div class="box"><h3>Proposed</h3><ul>
+    <li>The right panel becomes "Your calculation". Moves list shrinks to one line under the board.</li>
+    <li>Think is the main button on the board, not hidden in a menu.</li>
+    <li>Candidate arrows on the board, colour matched to the panel.</li>
+    <li>Engine check compares your tree with Stockfish: rank, missed reply, missed move, misjudged ending.</li>
+    <li>Saved calculations feed the review and, later, "you never check captures" style habits.</li>
+  </ul></div>
+</div></section>
+
+<section class="band" style="background:var(--card)"><div class="wrap">
+  <h2>Four decisions for you before I write code</h2>
+  <div class="dec cols">
+    <div class="box"><h3>1. When can the engine check run?</h3><p>If it runs mid-game in every game, it turns into a free hint button and the habit never forms. <span class="rec">My recommendation:</span> two game types on the setup screen. <b>Training game</b>: check allowed mid-game, the move is tagged "checked". <b>Serious game</b>: no check during play, every saved calculation is graded in the review after the game.</p></div>
+    <div class="box"><h3>2. Who supplies the candidates?</h3><p>Showing Stockfish's top 3 first is easy and looks impressive, but it teaches copying. <span class="rec">My recommendation:</span> you first, engine only on request, and "Show engine ideas" stays an opt-in that marks the move assisted (as in the prototype).</p></div>
+    <div class="box"><h3>3. What happens to lessons, quizzes, drills?</h3><p>You called them nonsense. <span class="rec">My recommendation:</span> hide them from navigation now and leave the code. Delete later once Think mode ships, since review and the Mistake Bank can feed off saved calculations.</p></div>
+    <div class="box"><h3>4. Phone layout</h3><p>On a phone the panel goes under the board and the board shrinks while thinking. <span class="rec">My recommendation:</span> keep the board full width and make the panel a bottom sheet that shows only the current line, swipe up for all candidates.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>What already exists and what is new</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Piece</th><th>Status</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td>Engine tree builder (top candidates, pruned replies, tempting move)</td><td>Exists, reuse for the check</td><td><code>src/coach/calculation/build-tree.ts</code></td></tr>
+      <tr><td>MultiPV search</td><td>Exists</td><td><code>src/engine/options.ts</code>, <code>src/features/analysis/use-engine-analysis.ts</code></td></tr>
+      <tr><td>Arrows, ghosts, danger squares on the board</td><td>Exists; needs candidate colours A to D and a letter badge (today only best / threat / sage)</td><td><code>src/domain/board.ts</code>, <code>src/board/arrows.tsx</code></td></tr>
+      <tr><td>Think state: sandbox tree, current node, verdicts, timer</td><td>New, as its own reducer next to the game machine</td><td><code>src/features/play/think/</code></td></tr>
+      <tr><td>Compare your tree with the engine tree</td><td>New pure function, fully unit tested</td><td><code>src/features/play/think/grade.ts</code></td></tr>
+      <tr><td>Save calculation with each move, show in review</td><td>New Dexie field on the game record</td><td><code>src/features/play/persistence.ts</code></td></tr>
+      <tr><td>Play screen layout</td><td>Rewrite of the right panel and the bar under the board</td><td><code>src/features/play/play-game-screen.tsx</code></td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+{
+const START='r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
+const COLS=['var(--ca)','var(--cb)','var(--cc)','var(--cd)'];
+const HEX=['#e0673c','#2f7bc4','#7a5ad8','#c99a1e'];
+const LET='ABCD';
+const GLYPH={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const ENG={top:[{san:'Nxd4',ev:0.5,rep:'exd4'},{san:'O-O',ev:0.4,rep:'Bc5'},{san:'c3',ev:0.3,rep:'Nxf3+'},{san:'Nc3',ev:0.3,rep:'Nf6'}],
+  bad:{Nxe5:{ev:-0.4,rep:'Qg5',why:'…Qg5! attacks the knight on e5 and the pawn on g2 at once.'}},
+  traps:[{line:['Nxe5','Qg5','Nxf7'],txt:'5.Nxf7?? Qxg2 6.Rf1 Qxe4+ 7.Be2 Nf3# is mate. Your line walks into it.'}]};
+let S;
+const fresh=()=>({gameFen:START,gameSans:['e4','e5','Nf3','Nc6','Bc4','Nd4'],last:['c6','d4'],think:false,nodes:{r:{id:'r',p:null,fen:START,kids:[]}},cur:'r',cands:[],verdict:{},checked:false,assist:false,sel:null,clk:{w:252,b:238},thinkT:0,toast:'',seq:0,busy:false});
+const $=id=>document.getElementById(id);
+const sqName=(f,r)=>'abcdefgh'[f]+(8-r);
+const xy=sq=>['abcdefgh'.indexOf(sq[0])*100+50,(8-+sq[1])*100+50];
+const fmtT=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const node=id=>S.nodes[id];
+const pathTo=id=>{const a=[];while(id&&id!=='r'){a.unshift(node(id));id=node(id).p}return a};
+const candOf=id=>{const p=pathTo(id);return p.length?p[0].id:null};
+const cidx=id=>S.cands.indexOf(id);
+const rootNo=()=>{const f=S.nodes.r.fen.split(' ');return{w:f[1]==='w',n:+f[5]}};
+function lbl(i,san){const r=rootNo();const ply=i+(r.w?0:1);const no=r.n+Math.floor(ply/2);const white=ply%2===0;return{n:white?no+'.':(i===0?no+'…':''),san}}
+
+function addMove(from,to,san){
+  const g=new Chess(node(S.cur).fen);
+  const m=san?g.move(san,{sloppy:true}):g.move({from,to,promotion:'q'});
+  if(!m)return false;
+  const p=node(S.cur);
+  const ex=p.kids.map(node).find(k=>k.san===m.san);
+  if(ex){S.cur=ex.id;return true}
+  if(S.cur==='r'&&S.cands.length>=4){S.toast='Four candidates is the cap. Drop one first.';return false}
+  const id='n'+(++S.seq);
+  S.nodes[id]={id,p:S.cur,san:m.san,from:m.from,to:m.to,fen:g.fen(),kids:[]};
+  p.kids.push(id);
+  if(S.cur==='r')S.cands.push(id);
+  S.cur=id;return true;
+}
+function delCand(id){
+  const kill=x=>{node(x).kids.forEach(kill);delete S.nodes[x]};
+  kill(id);S.nodes.r.kids=S.nodes.r.kids.filter(k=>k!==id);S.cands=S.cands.filter(k=>k!==id);
+  if(!S.nodes[S.cur])S.cur='r';
+}
+function leaves(id){const n=node(id);return n.kids.length?n.kids.flatMap(leaves):[id]}
+
+function playReal(san){
+  const g=new Chess(S.gameFen);const m=g.move(san,{sloppy:true});if(!m)return;
+  const fromStart=S.gameFen===START;
+  const c=candOf(S.cur);
+  const assisted=S.assist,checked=S.checked,nC=S.cands.length,tt=S.thinkT;
+  S.gameFen=g.fen();S.gameSans.push(m.san);S.last=[m.from,m.to];
+  S.think=false;S.nodes={r:{id:'r',p:null,fen:S.gameFen,kids:[]}};S.cur='r';S.cands=[];S.verdict={};S.checked=false;S.assist=false;S.thinkT=0;S.sel=null;
+  S.toast=nC?`Saved with your move: ${nC} candidate${nC>1?'s':''}, ${fmtT(tt)} thinking${checked?', engine-checked':''}${assisted?', assisted':''}. The review will grade it.`:'Played without thinking. Fine for obvious moves.';
+  S.busy=true;render();
+  setTimeout(()=>{
+    const g2=new Chess(S.gameFen);
+    let rep=null;
+    if(fromStart){const t=ENG.top.find(x=>x.san===m.san)||(ENG.bad[m.san]&&{rep:ENG.bad[m.san].rep});rep=t&&t.rep}
+    let r=rep?g2.move(rep,{sloppy:true}):null;
+    if(!r){const all=g2.moves({verbose:true});if(all.length){const caps=all.filter(x=>x.captured);r=g2.move((caps[0]||all[Math.floor(Math.random()*all.length)]).san)}}
+    if(r){S.gameFen=g2.fen();S.gameSans.push(r.san);S.last=[r.from,r.to];S.nodes.r.fen=S.gameFen}
+    S.busy=false;render();
+  },700);
+}
+
+function arrow(from,to,col,w,op,dash){
+  const[x1,y1]=xy(from),[x2,y2]=xy(to);const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+  const sx=x1+ux*22,sy=y1+uy*22,tx=x2-ux*12,ty=y2-uy*12,h=w*2.4,bx=tx-ux*h,by=ty-uy*h,px=-uy*w*1.5,py=ux*w*1.5;
+  return `<g opacity="${op}"><line x1="${sx}" y1="${sy}" x2="${bx}" y2="${by}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${dash?'stroke-dasharray="18 14"':''}/><polygon points="${tx},${ty} ${bx+px},${by+py} ${bx-px},${by-py}" fill="${col}"/></g>`;
+}
+function badge(from,to,col,txt){const[x1,y1]=xy(from),[x2,y2]=xy(to);const mx=(x1+x2)/2,my=(y1+y2)/2;return `<g><circle cx="${mx}" cy="${my}" r="21" fill="${col}" stroke="#fff" stroke-width="4"/><text x="${mx}" y="${my+8}" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="23" fill="#fff">${txt}</text></g>`}
+
+function drawBoard(){
+  const fen=S.think?node(S.cur).fen:S.gameFen;
+  const g=new Chess(fen);
+  let hl=[],hlc=null;
+  if(S.think&&S.cur!=='r'){const n=node(S.cur);hl=[n.from,n.to];hlc=HEX[cidx(candOf(S.cur))]+'66'}
+  else hl=S.last;
+  let targets=[];
+  if(S.sel){targets=g.moves({square:S.sel,verbose:true})}
+  const chkSq=g.in_check()?(()=>{for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=g.get(sqName(f,r));if(p&&p.type==='k'&&p.color===g.turn())return sqName(f,r)}})():null;
+  let h='';
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+    const sq=sqName(f,r),light=(r+f)%2===0,p=g.get(sq),t=targets.find(x=>x.to===sq);
+    const cls=['sq',light?'l':'d'];if(hl.includes(sq))cls.push('hl');if(S.sel===sq)cls.push('sel');if(t)cls.push(t.captured?'cap':'dot');if(chkSq===sq)cls.push('chk');
+    h+=`<div class="${cls.join(' ')}" data-sq="${sq}" style="${hlc&&hl.includes(sq)?'--hlc:'+hlc:''};--sqc:${light?'var(--lt)':'var(--dk)'}">${f===0?`<span class="co r">${8-r}</span>`:''}${r===7?`<span class="co f">${'abcdefgh'[f]}</span>`:''}${p?`<span class="pc ${p.color}">${GLYPH[p.type]}︎</span>`:''}</div>`;
+  }
+  let sv='';
+  if(S.think){
+    if(S.cur==='r'){
+      S.cands.forEach((id,i)=>{const n=node(id);sv+=arrow(n.from,n.to,HEX[i],15,.9)});
+      if(S.checked&&S.nodes.r.fen===START){const mine=S.cands.map(id=>node(id).san);
+        ENG.top.slice(0,3).filter(t=>!mine.includes(t.san)).forEach(t=>{const m=new Chess(START).move(t.san);sv+=arrow(m.from,m.to,'#3f7a4a',11,.85,true)})}
+      if(S.assist&&S.nodes.r.fen===START)ENG.top.slice(0,3).forEach((t,i)=>{const m=new Chess(START).move(t.san);sv+=arrow(m.from,m.to,'#3f7a4a',7,.7)});
+      S.cands.forEach((id,i)=>{const n=node(id);sv+=badge(n.from,n.to,HEX[i],LET[i])});
+      if(S.assist&&S.nodes.r.fen===START)ENG.top.slice(0,3).forEach((t,i)=>{const m=new Chess(START).move(t.san);if(!S.cands.some(id=>node(id).san===t.san))sv+=badge(m.from,m.to,'#3f7a4a',i+1)});
+    }else{
+      const i=cidx(candOf(S.cur));
+      node(S.cur).kids.forEach(k=>{const n=node(k);sv+=arrow(n.from,n.to,HEX[i],12,.75)});
+      if(S.checked&&S.nodes.r.fen===START){const n=node(S.cur);const b=ENG.bad[n.san];
+        if(b&&n.p==='r'){const m=new Chess(n.fen).move(b.rep);if(m)sv+=arrow(m.from,m.to,'#c2412d',14,.9)}
+        const t=ENG.top.find(x=>x.san===n.san);if(t&&n.p==='r'){const m=new Chess(n.fen).move(t.rep,{sloppy:true});if(m)sv+=arrow(m.from,m.to,'#3f7a4a',10,.8,true)}}
+    }
+  }
+  $('board').innerHTML=h+`<svg viewBox="0 0 800 800" aria-hidden="true">${sv}</svg>`;
+}
+
+function engFor(san){const ti=ENG.top.findIndex(t=>t.san===san);if(ti>=0)return{rank:ti+1,...ENG.top[ti]};if(ENG.bad[san])return{rank:null,...ENG.bad[san],bad:true};return null}
+const sgn=v=>(v>0?'+':'')+v.toFixed(1);
+
+function candHTML(id,i){
+  const n=node(id),on=candOf(S.cur)===id;
+  const lines=leaves(id).map(leaf=>{const p=pathTo(leaf);return `<div class="line">${p.map((x,k)=>{const l=lbl(k,x.san);return `${l.n?`<span class="n">${l.n}</span>`:''}<span class="mv${x.id===S.cur?' cur':''}" data-go="${x.id}">${l.san}</span>`}).join('')}</div>`}).join('');
+  const v=S.verdict[id];
+  let ev='';
+  if(S.checked&&S.nodes.r.fen===START){
+    const e=engFor(n.san);
+    if(!e)ev=`<div class="ev mid">Not in the engine's top four. In the real build Stockfish scores every candidate.</div>`;
+    else if(e.bad)ev=`<div class="ev no"><b>${sgn(e.ev)}</b> · refuted. ${e.why}</div>`;
+    else ev=`<div class="ev ok"><b>Engine #${e.rank} · ${sgn(e.ev)}</b>. Best reply is …${e.rep}.</div>`;
+    const notes=[];
+    leaves(id).forEach(leaf=>{const p=pathTo(leaf).map(x=>x.san);
+      if(e&&p.length>1&&p[1]!==e.rep)notes.push(`You expected …${p[1]}; the reply to worry about is …${e.rep}.`);
+      ENG.traps.forEach(t=>{if(t.line.every((s,k)=>p[k]===s))notes.push(t.txt)})});
+    if(e&&v==='+'&&e.ev<0)notes.push('You marked this good for you. It is not.');
+    if(e&&v==='-'&&e.ev>=0.3)notes.push('You marked this bad for you, but it is one of the best moves.');
+    [...new Set(notes)].forEach(t=>ev+=`<div class="ev no">${t}</div>`);
+  }
+  return `<div class="cand${on?' on':''}" style="border-left-color:${COLS[i]}">
+    <div class="ch"><span class="let" style="background:${COLS[i]}">${LET[i]}</span><span class="cname" data-go="${id}">${lbl(0,n.san).n}${n.san}</span><span class="sp"></span>
+    <button class="btn sm" data-play="${n.san}">Play ${n.san}</button><button class="x" data-del="${id}" aria-label="Drop candidate ${n.san}">×</button></div>
+    ${lines}
+    <div class="vd">Ends for me:${[['+','good'],['=','equal'],['-','bad']].map(([k,t])=>`<button class="${v===k?'on':''}" data-v="${id}|${k}">${t}</button>`).join('')}</div>
+    ${ev}</div>`;
+}
+
+function render(){
+  $('bwrap').classList.toggle('thinking',S.think);$('tag').hidden=!S.think;
+  $('thinkBtn').innerHTML=S.think?'Back to game <kbd>Esc</kbd>':'Think <kbd>Space</kbd>';
+  $('thinkBtn').disabled=S.busy;
+  drawBoard();
+  const tW=new Chess(S.gameFen).turn()==='w';
+  $('cW').textContent=fmtT(S.clk.w);$('cB').textContent=fmtT(S.clk.b);
+  $('cW').classList.toggle('run',tW&&!S.busy);$('cB').classList.toggle('run',!tW||S.busy);
+  const p=pathTo(S.cur);
+  $('where').innerHTML=S.busy?'<b>Stockfish is thinking…</b>':!S.think?'<b>Your move.</b> Click a piece to play, or think first.':S.cur==='r'?'<b>Game position.</b> Try a move to add a candidate.':`<b>After ${p.map((x,k)=>{const l=lbl(k,x.san);return (l.n||'')+l.san}).join(' ')}</b>`;
+  $('bPrev').disabled=$('bStart').disabled=!S.think||S.cur==='r';$('bNext').disabled=!S.think||!node(S.cur).kids.length;
+  const gs=S.gameSans;$('gameMoves').textContent=gs.map((s,i)=>(i%2===0?(i/2+1)+'.':'')+s).join(' ');
+  $('tThink').textContent=S.think?'On this move '+fmtT(S.thinkT):'';
+  let c='';
+  if(S.toast)c+=`<div class="toast">${S.toast}</div>`;
+  if(!S.think)c+=`<div class="empty">Not thinking. Press <b>Think</b> (or Space) and play moves on the board: each first move becomes a candidate, every move after it extends that line.</div>`;
+  else if(!S.cands.length)c+=`<div class="empty">Play a move on the board to start candidate A. Then try the reply you fear most.</div>`;
+  else c+=S.cands.map(candHTML).join('');
+  $('cands').innerHTML=c;
+  const rv=$('reveal');
+  if(S.think&&S.checked&&S.nodes.r.fen===START){
+    const mine=S.cands.map(id=>node(id).san);const top3=ENG.top.slice(0,3);
+    const found=top3.filter(t=>mine.includes(t.san));const missed=top3.filter(t=>!mine.includes(t.san));
+    const misj=S.cands.filter(id=>{const e=engFor(node(id).san),v=S.verdict[id];return e&&((v==='+'&&e.ev<0)||(v==='-'&&e.ev>=0.3))}).length;
+    rv.hidden=false;rv.innerHTML=`<div class="sum"><strong>You found ${found.length} of the engine's top 3.</strong>${missed.length?`<span>Missed: ${missed.map(t=>`<b class="mono">${t.san}</b> (${sgn(t.ev)})`).join(', ')}, the dashed green arrows.</span>`:''}${misj?`<span>${misj} line${misj>1?'s':''} judged the wrong way.</span>`:''}<span class="small">Move will be saved as engine-checked.</span></div>`;
+  }else if(S.think&&S.checked){rv.hidden=false;rv.innerHTML=`<div class="sum">This demo only carries engine data for the first position. The real build runs Stockfish here.</div>`}
+  else rv.hidden=true;
+  $('checkBtn').disabled=!S.think||!S.cands.length||S.checked;
+  $('assist').checked=S.assist;$('assist').disabled=!S.think;
+}
+
+function onSquare(sq){
+  if(S.busy)return;
+  const fen=S.think?node(S.cur).fen:S.gameFen;const g=new Chess(fen);
+  if(!S.think&&g.turn()!=='w')return;
+  if(S.sel){
+    const t=g.moves({square:S.sel,verbose:true}).find(x=>x.to===sq);
+    if(t){const from=S.sel;S.sel=null;S.toast='';
+      if(S.think)addMove(from,sq);else playReal(t.san);render();return}
+  }
+  const p=g.get(sq);S.sel=p&&p.color===g.turn()?(S.sel===sq?null:sq):null;render();
+}
+function toggleThink(){if(S.busy)return;S.think=!S.think;S.sel=null;if(S.think)S.toast='';if(!S.think)S.cur='r';render()}
+function step(d){if(!S.think)return;S.sel=null;if(d<0&&S.cur!=='r')S.cur=node(S.cur).p;if(d>0&&node(S.cur).kids.length)S.cur=node(S.cur).kids[0];if(d===0)S.cur='r';render()}
+function seed(){S=fresh();S.think=true;
+  [['Nxe5','Qg5','Nxf7','Qxg2','Rf1'],['Nxe5','d5'],['O-O','Bc5','Nxd4','Bxd4']].forEach(l=>{S.cur='r';l.forEach(s=>addMove(null,null,s))});
+  S.verdict[S.cands[0]]='+';S.verdict[S.cands[1]]='=';S.thinkT=37;
+  S.cur='r';render()}
+
+document.addEventListener('click',e=>{
+  const q=e.target.closest('[data-sq]');if(q)return onSquare(q.dataset.sq);
+  const go=e.target.closest('[data-go]');if(go){S.cur=go.dataset.go;S.sel=null;return render()}
+  const pl=e.target.closest('[data-play]');if(pl)return playReal(pl.dataset.play);
+  const dl=e.target.closest('[data-del]');if(dl){delCand(dl.dataset.del);return render()}
+  const v=e.target.closest('[data-v]');if(v){const[id,k]=v.dataset.v.split('|');S.verdict[id]=S.verdict[id]===k?undefined:k;return render()}
+});
+$('thinkBtn').onclick=toggleThink;$('bPrev').onclick=()=>step(-1);$('bNext').onclick=()=>step(1);$('bStart').onclick=()=>step(0);
+$('checkBtn').onclick=()=>{S.checked=true;S.cur='r';render()};
+$('assist').onchange=e=>{S.assist=e.target.checked;render()};
+$('seed').onclick=seed;$('reset').onclick=()=>{S=fresh();render()};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;
+  if(e.key===' '&&!S.think){e.preventDefault();toggleThink()}else if(e.key==='Escape'&&S.think)toggleThink();
+  else if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}else if(e.key==='ArrowRight'){e.preventDefault();step(1)}else if(e.key==='Home')step(0)});
+const tick=setInterval(()=>{if(S.busy)return;const w=new Chess(S.gameFen).turn()==='w';if(w){S.clk.w=Math.max(0,S.clk.w-1);if(S.think)S.thinkT++}else S.clk.b=Math.max(0,S.clk.b-1);
+  $('cW').textContent=fmtT(S.clk.w);$('cB').textContent=fmtT(S.clk.b);if(S.think)$('tThink').textContent='On this move '+fmtT(S.thinkT)},1000);
+seed();
+}
+</script>
+</body>
+</html>

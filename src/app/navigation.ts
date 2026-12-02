@@ -1,17 +1,17 @@
 import {
-  BookOpen,
-  Leaf,
-  Library,
-  Microscope,
-  Puzzle,
-  RotateCcw,
-  Settings,
-  Sprout,
-  Sun,
-  Swords,
-  Users,
-  type LucideIcon,
-} from 'lucide-react'
+  BoardLensIcon,
+  BookIcon,
+  CastleIcon,
+  CrossedSwordsIcon,
+  KnightIcon,
+  PawnIcon,
+  PeopleIcon,
+  ScoresheetIcon,
+  SettingsIcon,
+  ToppledKingIcon,
+  TrendIcon,
+  type IconComponent,
+} from '@/design/icons/chess-icons'
 
 import type { NavId, ScreenId } from './screens'
 
@@ -23,7 +23,7 @@ export type NavBadge =
 export interface NavItem {
   readonly id: NavId
   readonly label: string
-  readonly icon: LucideIcon
+  readonly icon: IconComponent
   readonly screen: ScreenId
   /** The letter that follows `g` in the navigation chord. */
   readonly key: string
@@ -39,20 +39,20 @@ export interface NavGroup {
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
     items: [
-      { id: 'home', label: 'Today', icon: Sun, screen: 'today', key: 'h' },
-      { id: 'play', label: 'Play', icon: Swords, screen: 'play-setup', key: 'p' },
-      { id: 'puzzles', label: 'Puzzles', icon: Puzzle, screen: 'puzzles', key: 'z' },
+      { id: 'home', label: 'Today', icon: PawnIcon, screen: 'today', key: 'h' },
+      { id: 'play', label: 'Play', icon: KnightIcon, screen: 'play-setup', key: 'p' },
+      { id: 'puzzles', label: 'Puzzles', icon: CrossedSwordsIcon, screen: 'puzzles', key: 'z' },
       {
         id: 'learn',
         label: 'Learn',
-        icon: Sprout,
+        icon: BookIcon,
         screen: 'learn',
         key: 'l',
       },
       {
         id: 'mistakes',
         label: 'Mistakes',
-        icon: RotateCcw,
+        icon: ToppledKingIcon,
         screen: 'mistakes',
         key: 'm',
         badge: { count: 7 },
@@ -62,9 +62,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     label: 'Library',
     items: [
-      { id: 'games', label: 'My games', icon: Library, screen: 'games', key: 'g' },
-      { id: 'analysis', label: 'Analysis', icon: Microscope, screen: 'analysis', key: 'a' },
-      { id: 'openings', label: 'Openings', icon: BookOpen, screen: 'openings', key: 'o' },
+      { id: 'games', label: 'My games', icon: ScoresheetIcon, screen: 'games', key: 'g' },
+      { id: 'analysis', label: 'Analysis', icon: BoardLensIcon, screen: 'analysis', key: 'a' },
+      { id: 'openings', label: 'Openings', icon: CastleIcon, screen: 'openings', key: 'o' },
     ],
   },
   {
@@ -73,12 +73,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         id: 'friends',
         label: 'Friends',
-        icon: Users,
+        icon: PeopleIcon,
         screen: 'friends',
         key: 'f',
         badge: { label: 'Soon' },
       },
-      { id: 'progress', label: 'Growth', icon: Leaf, screen: 'progress', key: 'w' },
+      { id: 'progress', label: 'Growth', icon: TrendIcon, screen: 'progress', key: 'w' },
     ],
   },
 ]
@@ -87,7 +87,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 export const SETTINGS_NAV_ITEM: NavItem = {
   id: 'settings',
   label: 'Settings',
-  icon: Settings,
+  icon: SettingsIcon,
   screen: 'settings',
   key: 's',
 }
