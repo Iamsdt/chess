@@ -80,15 +80,33 @@ const ACTIONS = [
   'setTodaysPlan',
   'saveNote',
 ]
+/** Sage's own Taught layer: every mode that explains something may record it. */
+const MEMORY = ['rememberTaught']
 /** Tools that only read: what Open Q&A may use (§3 "any, read-only"). */
 const READ_ONLY = [...ENGINE, ...POSITION, ...BOARD, ...VISUALIZATION, ...DATA]
 
 /** `null` means every registered tool. */
 export const TOOLS_BY_MODE: Readonly<Record<CoachMode, readonly string[] | null>> = {
   companion: ['evaluateMove', 'getGameContext', 'positionFacts', 'legalMoves'],
-  grandmaster: [...ENGINE, ...POSITION, ...BOARD, 'getGameContext', 'getPlayerProfile', 'saveNote'],
-  teacher: [...ENGINE, ...POSITION, ...BOARD, ...DATA, ...ACTIONS],
-  tutor: ['legalMoves', 'playLine', 'positionFacts', 'showOnBoard', 'openSageBoard', 'openLesson'],
+  grandmaster: [
+    ...ENGINE,
+    ...POSITION,
+    ...BOARD,
+    ...MEMORY,
+    'getGameContext',
+    'getPlayerProfile',
+    'saveNote',
+  ],
+  teacher: [...ENGINE, ...POSITION, ...BOARD, ...DATA, ...ACTIONS, ...MEMORY],
+  tutor: [
+    'legalMoves',
+    'playLine',
+    'positionFacts',
+    'showOnBoard',
+    'openSageBoard',
+    'openLesson',
+    ...MEMORY,
+  ],
   'puzzle-nudger': [
     'analysePosition',
     'legalMoves',
@@ -103,6 +121,7 @@ export const TOOLS_BY_MODE: Readonly<Record<CoachMode, readonly string[] | null>
     'showOnBoard',
     'openSageBoard',
     'startVisualizationSet',
+    ...MEMORY,
   ],
   planner: [
     ...DATA,
@@ -112,7 +131,7 @@ export const TOOLS_BY_MODE: Readonly<Record<CoachMode, readonly string[] | null>
     'setTodaysPlan',
     'openLesson',
   ],
-  'open-qa': READ_ONLY,
+  'open-qa': [...READ_ONLY, ...MEMORY],
   paused: [],
 }
 

@@ -108,4 +108,15 @@ describe('route table', () => {
     expect(screen.queryByRole('navigation', { name: 'Main navigation' })).not.toBeInTheDocument()
     expect(screen.queryByRole('complementary', { name: 'Chat with Sage' })).not.toBeInTheDocument()
   })
+
+  it.each(['/learn', '/learn/lesson?id=abc', '/learn/anything/else'])(
+    'sends the retired %s to the calculation ladder',
+    async (path) => {
+      const router = await renderRoute(path)
+      expect(router.state.location.pathname).toBe('/drills/calc')
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Calculation ladder' }),
+      ).toBeVisible()
+    },
+  )
 })

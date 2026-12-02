@@ -66,7 +66,7 @@ export function SolverFeedback({
           )
         }
         action={
-          <Button className="btn btn-cta" onClick={onNext} disabled={!settled}>
+          <Button className="btn btn-default" onClick={onNext} disabled={!settled}>
             {nextLabel}
           </Button>
         }
@@ -86,7 +86,7 @@ export function SolverFeedback({
           icon={<X aria-hidden className="size-4" />}
           title={title}
           action={
-            <Button className="btn btn-cta" onClick={onNext}>
+            <Button className="btn btn-default" onClick={onNext}>
               {nextLabel}
             </Button>
           }

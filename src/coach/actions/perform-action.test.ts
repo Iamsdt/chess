@@ -11,6 +11,7 @@ function ports(overrides: Partial<ActionPorts> = {}): ActionPorts {
     startThemePuzzles: vi.fn(() => Promise.resolve(ok(undefined))),
     bankPosition: vi.fn(() => Promise.resolve(ok({ added: true }))),
     savePlan: vi.fn(() => Promise.resolve(ok(undefined))),
+    saveNote: vi.fn(() => Promise.resolve(ok(undefined))),
     ...overrides,
   }
 }
@@ -107,5 +108,28 @@ describe('performAction', () => {
       ports(),
     )
     expect(result.ok ? null : result.error.message).toBe('Lessons are coming soon')
+  })
+})
+
+describe('performAction · save-note', () => {
+  it('writes the note text through the port, only on confirm', async () => {
+    const p = ports()
+    const outcome = await performAction(
+      card({
+        action: 'save-note',
+        detail: 'Knights before bishops',
+        items: ['Knights before bishops'],
+      }),
+      p,
+    )
+    expect(outcome.ok).toBe(true)
+    expect(p.saveNote).toHaveBeenCalledWith('Knights before bishops')
+  })
+
+  it('refuses an empty note', async () => {
+    const p = ports()
+    const outcome = await performAction(card({ action: 'save-note', items: ['  '] }), p)
+    expect(outcome.ok).toBe(false)
+    expect(p.saveNote).not.toHaveBeenCalled()
   })
 })

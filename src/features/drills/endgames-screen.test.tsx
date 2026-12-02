@@ -66,8 +66,8 @@ function renderEndgames(ports: DrillPorts = testPorts()) {
   })
   const learnRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: '/learn',
-    component: () => <div>Learn Screen</div>,
+    path: '/puzzles',
+    component: () => <div>Puzzles Screen</div>,
   })
   const settingsRoute = createRoute({
     getParentRoute: () => rootRoute,

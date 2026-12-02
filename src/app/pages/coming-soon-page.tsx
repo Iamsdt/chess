@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Sprout, Users, type LucideIcon } from 'lucide-react'
+import { Users, type LucideIcon } from 'lucide-react'
 
 import { Button, CtaButton, EmptyState, PageHeader, ThemeToggle } from '@/design'
 
@@ -17,17 +17,6 @@ interface ComingSoonCopy {
   readonly meanwhile?: readonly { readonly to: string; readonly label: string }[]
 }
 
-const LEARN_COPY: ComingSoonCopy = {
-  icon: Sprout,
-  title: 'Lessons are being redesigned',
-  description:
-    'A full course you learn by playing: the board shows the idea, then hands you the move. Until it lands, the drills below keep working.',
-  meanwhile: [
-    { to: '/drills/endgames', label: 'Endgame drills' },
-    { to: '/drills/vision', label: 'Board vision' },
-  ],
-}
-
 const FRIENDS_COPY: ComingSoonCopy = {
   icon: Users,
   title: 'Playing with friends is on its way',
@@ -41,7 +30,7 @@ const FRIENDS_COPY: ComingSoonCopy = {
  * coming and a way back to practice.
  */
 export function ComingSoonPage({ screen }: ComingSoonPageProps) {
-  const copy = screen.nav === 'learn' ? LEARN_COPY : FRIENDS_COPY
+  const copy = FRIENDS_COPY
   return (
     <div className="page">
       <PageHeader

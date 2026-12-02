@@ -2,22 +2,18 @@ import { useEffect, useRef, type ReactNode } from 'react'
 
 import { cn } from '@/design'
 
-import { ChatPlaceholder } from './chat-placeholder'
-
 export interface ChatPanelProps {
   /** True while the panel floats above the page instead of taking its grid column. */
   overlay: boolean
-  onClose: () => void
   /** S09 drops its thread and composer in here; the shell keeps the frame so the panel's
    *  open/close behaviour is written once rather than once per feature. */
-  children?: ReactNode
+  children: ReactNode
 }
 
-/** The right column of the prototype (`aside.ai`) — the frame and nothing else. The header, the
- *  "Sage sees:" strip and the note banner belong to whatever fills it: S09's panel when
- *  there is a coach, the placeholder when there is not. Drawing them here too rendered
- *  two stacked headers with contradicting status lines. */
-export function ChatPanel({ overlay, onClose, children }: ChatPanelProps) {
+/** The right column of the prototype (`aside.ai`) — the frame and nothing else. The header and
+ *  what Sage is looking at belong to the coach panel that fills it; drawing them here too
+ *  rendered two stacked headers with contradicting status lines. */
+export function ChatPanel({ overlay, children }: ChatPanelProps) {
   const panelRef = useRef<HTMLElement>(null)
 
   // Opening the overlay hides the page behind a scrim, so focus has to follow the panel
@@ -39,7 +35,7 @@ export function ChatPanel({ overlay, onClose, children }: ChatPanelProps) {
           : 'relative',
       )}
     >
-      {children ?? <ChatPlaceholder onClose={onClose} />}
+      {children}
     </aside>
   )
 }

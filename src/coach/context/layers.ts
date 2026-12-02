@@ -59,7 +59,8 @@ export function taughtLine(item: CoachTaughtItem): string {
 }
 
 export function userLine(user: NonNullable<CoachContext['user']>): string {
-  const goals = user.goals === undefined || user.goals.length === 0 ? '' : ` · goals: ${user.goals.join(', ')}`
+  const goals =
+    user.goals === undefined || user.goals.length === 0 ? '' : ` · goals: ${user.goals.join(', ')}`
   return `${user.displayName}: puzzles ${String(user.puzzleRating)}, play ${String(user.sparringRating)}${goals}`
 }
 
@@ -86,7 +87,9 @@ function turnLines(context: CoachContext, question: CoachMessage | undefined): s
 function profileLines(context: CoachContext): string[] {
   return [
     ...(context.user === undefined ? [] : [userLine(context.user)]),
-    ...(context.weakThemes.length === 0 ? [] : [`Weakest themes: ${context.weakThemes.join(', ')}`]),
+    ...(context.weakThemes.length === 0
+      ? []
+      : [`Weakest themes: ${context.weakThemes.join(', ')}`]),
     ...context.recentGames.map(gameLine),
   ]
 }
@@ -109,7 +112,9 @@ export function describeLayers(
   const question = last?.role === 'user' ? last : undefined
   const earlier = question === undefined ? thread : thread.slice(0, -1)
   const sent = fitThread(earlier, threadBudget(context.tokenBudget))
-  const session = sent.map((message) => `${message.role === 'user' ? 'You' : 'Sage'}: ${message.text.trim()}`)
+  const session = sent.map(
+    (message) => `${message.role === 'user' ? 'You' : 'Sage'}: ${message.text.trim()}`,
+  )
 
   return [
     layer('turn', turnLines(context, question)),

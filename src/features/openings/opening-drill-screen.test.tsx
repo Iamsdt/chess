@@ -96,10 +96,10 @@ describe('OpeningDrillScreen with a seeded repertoire', () => {
     const { leaf } = await caroLine()
     const { container } = renderDrill(schedulerAskingFor(cardOf(leaf)))
     await waitFor(() => {
-      const heading = screen.getByRole('heading', { level: 1, name: 'Opening drill' })
+      const heading = screen.getByRole('heading', { level: 1, name: /Caro-Kann Defence/ })
       expect(heading).toHaveTextContent(/Caro-Kann Defence · Advance Variation.* · line 1 of 6/)
     })
-    expect(screen.getByText('Spaced review')).toBeInTheDocument()
+    expect(screen.getByText('Opening drill · spaced review')).toBeInTheDocument()
     expect(screen.getByText('6 due today')).toBeInTheDocument()
     expect(screen.getByText('Your move · play it from memory')).toBeInTheDocument()
     expect(screen.getAllByRole('progressbar', { name: /Line \d mastery/ })).toHaveLength(6)

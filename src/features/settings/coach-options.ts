@@ -1,4 +1,4 @@
-import { PROVIDER_LIST, PROVIDER_PRESETS } from '@/coach'
+import { PROVIDER_LIST, PROVIDER_PRESETS } from '@/coach/runtime/providers'
 import type { CoachProvider } from '@/domain'
 
 /**

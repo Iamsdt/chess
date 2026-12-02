@@ -117,11 +117,7 @@ function ShellFrame({ screen, viewport, chat, children }: ShellFrameProps) {
           </main>
         </div>
 
-        {isDocked ? (
-          <ChatPanel overlay={false} onClose={closeChat}>
-            {chat}
-          </ChatPanel>
-        ) : null}
+        {isDocked ? <ChatPanel overlay={false}>{chat}</ChatPanel> : null}
       </div>
 
       {isOverlayOpen ? (
@@ -133,9 +129,7 @@ function ShellFrame({ screen, viewport, chat, children }: ShellFrameProps) {
             onClick={closeChat}
             className="fixed inset-0 z-55 bg-black/35"
           />
-          <ChatPanel overlay onClose={closeChat}>
-            {chat}
-          </ChatPanel>
+          <ChatPanel overlay>{chat}</ChatPanel>
         </>
       ) : null}
 

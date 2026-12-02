@@ -3,7 +3,7 @@ import { Brain, RotateCw, TriangleAlert } from 'lucide-react'
 import { Button, cn } from '@/design'
 import type { CoachMessage, CoachPositionAttachment, CoachToolAttachment } from '@/domain'
 
-import { estimateCostUsd, formatCost, formatTokens } from '../memory-mock'
+import { formatCost, formatTokens } from '../format'
 import { MODE_INFO } from '../modes'
 import { formatMessageTime } from '../time'
 
@@ -55,10 +55,8 @@ export function MessageBubble({
     (attachment): attachment is CoachToolAttachment => attachment.kind === 'tool',
   )
   const usage = message.usage
-  const cost =
-    usage === undefined
-      ? undefined
-      : (usage.estimatedCostUsd ?? estimateCostUsd(usage.promptTokens, usage.completionTokens))
+  // Only a cost the provider reported; a guessed price would be a made-up number.
+  const cost = usage?.estimatedCostUsd
 
   return (
     <div className="rise flex gap-2.5" data-slot="coach-message" data-role={message.role}>
@@ -131,11 +129,11 @@ export function MessageBubble({
         {message.status === 'complete' || failed ? (
           <div className="msg-time">
             {time}
-            {usage === undefined || cost === undefined ? null : (
+            {usage === undefined ? null : (
               <span data-slot="coach-cost">
                 {' · '}
-                {formatCost(cost)} · {formatTokens(usage.promptTokens + usage.completionTokens)}{' '}
-                tokens
+                {cost === undefined ? null : `${formatCost(cost)} · `}
+                {formatTokens(usage.promptTokens + usage.completionTokens)} tokens
               </span>
             )}
           </div>

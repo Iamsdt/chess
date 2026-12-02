@@ -58,9 +58,9 @@ describe('startVisualizationExercise', () => {
     await start(tools, 'follow-line')
     await start(tools, 'follow-line')
     const [first, second] = emitted.map((card) => VisualizationAttachmentSchema.parse(card))
-    expect(`${first?.fen}${first?.moves.join()}${first?.target?.square}`).not.toBe(
-      `${second?.fen}${second?.moves.join()}${second?.target?.square}`,
-    )
+    const key = (card: typeof first) =>
+      JSON.stringify([card?.fen, card?.moves.join(), card?.target?.square])
+    expect(key(first)).not.toBe(key(second))
   })
 })
 
@@ -211,9 +211,9 @@ describe('setBoardView', () => {
 describe('getVisualizationProfile', () => {
   it('says plainly when nothing is stored yet', async () => {
     const { env } = createHarness()
-    const tools = createVisualizationTools({ readVision: async () => ok(emptyVisionRecords()) })(
-      env,
-    )
+    const tools = createVisualizationTools({
+      readVision: () => Promise.resolve(ok(emptyVisionRecords())),
+    })(env)
     const out = (await callTool(tools, 'getVisualizationProfile', {})) as Facts
     expect(out.summary).toBe('no vision history yet · ladder defaults')
     expect(out.note).toEqual(expect.stringContaining('not stored yet'))
@@ -223,7 +223,7 @@ describe('getVisualizationProfile', () => {
   it('still answers when the records cannot be read', async () => {
     const { env } = createHarness()
     const tools = createVisualizationTools({
-      readVision: async () => err(domainError('io', 'closed')),
+      readVision: () => Promise.resolve(err(domainError('io', 'closed'))),
     })(env)
     expect(await callTool(tools, 'getVisualizationProfile', {})).toMatchObject({
       visionDrills: null,

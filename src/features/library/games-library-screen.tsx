@@ -1,9 +1,10 @@
 import { Library, Swords, TriangleAlert } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 
+import { usePublishCoachContext } from '@/coach/context/screen-context'
 import { gamesRepo } from '@/data'
 import type { GameRow } from '@/data'
-import { CtaButton, EmptyState, PageHeader, Skeleton, toast } from '@/design'
+import { Button, CtaButton, EmptyState, PageHeader, Skeleton, toast } from '@/design'
 
 import { ExportCard } from './export-card'
 import { downloadFile, exportGame } from './export-service'
@@ -83,15 +84,26 @@ export function GamesLibraryScreen() {
     [getPort],
   )
 
+  usePublishCoachContext({
+    look: 'My games',
+    panel: {
+      ctx: 'My games',
+      intro:
+        'Open a review and I will point at the moments worth thinking about, not every inaccuracy.',
+      tries: ['Which game should I review first?'],
+    },
+  })
+
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Library · stored in this browser"
         title="My games"
         description={
           state.status === 'loading'
             ? 'Loading your games…'
-            : `${String(rows.length)} games · ${String(won)} won · ${String(unreviewed)} still to review`
+            : rows.length === 0
+              ? 'Games stay on this device. Reviews open each critical moment with Think on the same board.'
+              : `${String(rows.length)} on this device · ${String(won)} won · ${String(unreviewed)} still to review`
         }
         actions={
           <CtaButton asChild>
@@ -130,8 +142,15 @@ export function GamesLibraryScreen() {
             title={rows.length === 0 ? 'No games yet' : 'No games match these filters'}
             description={
               rows.length === 0
-                ? 'Play one against Stockfish, or import your Lichess and Chess.com games below.'
+                ? 'Games you play here are saved on this device. You can also import a PGN below.'
                 : 'Widen the date range or clear a chip to see more.'
+            }
+            action={
+              rows.length === 0 ? (
+                <Button asChild>
+                  <a href="/play">Play a game</a>
+                </Button>
+              ) : undefined
             }
           />
         ) : (

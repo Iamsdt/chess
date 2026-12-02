@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -57,7 +58,7 @@ describe('ActionCard', () => {
     const user = userEvent.setup()
     render(<ActionCard attachment={base} />)
     await user.click(screen.getByRole('button', { name: 'Confirm' }))
-    expect(screen.getByText('Saved to notes')).toBeInTheDocument()
+    expect(await screen.findByText('Saved to your notes')).toBeInTheDocument()
   })
 
   it('disables confirm when unavailable', () => {

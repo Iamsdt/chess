@@ -47,8 +47,22 @@ const SUMMARY_MAX_TOKENS = 200
 const PGN_SHARE = 0.5
 const MS_PER_DAY = 86_400_000
 
+/**
+ * A screen's own words for the panel, when the registry's per-screen copy is not specific
+ * enough (Think, a mistake being fixed). Shown to the learner; never sent to the model.
+ */
+export interface CoachPanelCopy {
+  readonly ctx?: string
+  readonly intro?: string
+  readonly introNote?: string
+  readonly tries?: readonly string[]
+}
+
 /** What the screen in front of the learner says is on the board. */
 export interface CoachScreenSnapshot {
+  /** "Looking at …" under the mini-board, e.g. "Daily puzzle · Back rank". Panel only. */
+  readonly look?: string
+  readonly panel?: CoachPanelCopy
   readonly position?: CoachPositionContext
   /** Movetext of the game under discussion; tags are dropped and the tail kept to fit. */
   readonly pgn?: string

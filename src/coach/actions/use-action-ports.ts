@@ -2,7 +2,15 @@ import { useRouter } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { z } from 'zod'
 
-import { defineKvKey, kvRepo, mistakesRepo, newMistakeId, profileRepo, srsCardsRepo } from '@/data'
+import {
+  defineKvKey,
+  kvRepo,
+  mistakesRepo,
+  newMistakeId,
+  notesRepo,
+  profileRepo,
+  srsCardsRepo,
+} from '@/data'
 import { domainError, err, localDateOf, now, ok } from '@/domain'
 
 import type { ActionPorts } from './perform-action'
@@ -99,6 +107,11 @@ export function createActionPorts(navigate: ActionPorts['navigate']): ActionPort
         items: [...items],
         setAt: at,
       })
+      return saved.ok ? ok(undefined) : saved
+    },
+
+    saveNote: async (text) => {
+      const saved = await notesRepo.add({ text })
       return saved.ok ? ok(undefined) : saved
     },
   }

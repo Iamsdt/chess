@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { Board } from '@/board'
 import { detectOpening, parseUci } from '@/chess'
+import { usePublishCoachContext } from '@/coach/context/screen-context'
 import {
   Badge,
   Button,
@@ -28,7 +29,7 @@ import {
 } from '@/design'
 import { emptyBoardShapes, type Arrow, type BoardShapes, type Uci } from '@/domain'
 import type { Engine } from '@/engine'
-import { ThinkBar, ThinkPanel, useThink } from '@/think'
+import { ThinkBar, ThinkPanel, thinkSageCopy, useThink } from '@/think'
 
 import { searchLimitById } from './analysis-state'
 import { EnginePanel } from './engine-panel'
@@ -100,6 +101,20 @@ export function AnalysisScreen({ engine, explorerFetch, isOnline }: AnalysisScre
     depth: limit.depth,
     movetimeMs: limit.movetimeMs,
   })
+
+  // What Sage sees: the board in front of the learner, and the engine's lines only outside
+  // Think, where they cannot spoil the check.
+  const toMove = board.fen.split(' ')[1] === 'b' ? 'black' : 'white'
+  usePublishCoachContext(
+    board.ready
+      ? {
+          position: { fen: board.fen, orientation: board.settings.orientation },
+          ...(thinking ? {} : { engineLines: analysis.lines.slice(0, 3) }),
+          look: thinking ? 'Think · your candidates' : 'Analysis board',
+          ...(thinking ? { panel: { ctx: 'Think', ...thinkSageCopy(toMove) } } : {}),
+        }
+      : null,
+  )
 
   const { problem, clearProblem, back, forward, toStart, toEnd, play } = board
   const thinkStep = think.step

@@ -3,7 +3,8 @@ import { BookOpen, GitBranch, Plus, Repeat, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { Board } from '@/board'
-import { Button, cn, EmptyState, Spinner, toast } from '@/design'
+import { usePublishCoachContext } from '@/coach/context/screen-context'
+import { Button, cn, EmptyState, PageHeader, Spinner, toast } from '@/design'
 import type { Color, RepertoireNodeId } from '@/domain'
 
 import { APP_DEPS } from './deps'
@@ -46,6 +47,16 @@ export function OpeningsScreen({ deps = APP_DEPS, explorer, linesPort }: Opening
   const [selection, setSelection] = useState<Selection | null>(null)
   const [seeding, setSeeding] = useState(false)
 
+  usePublishCoachContext({
+    look: 'Openings',
+    panel: {
+      ctx: 'Openings',
+      intro:
+        'A small repertoire you actually know beats a big one you half remember. Drill a line until it plays itself.',
+      tries: ['Build me a repertoire for Black'],
+    },
+  })
+
   const at = new Date()
   const summaries =
     trees === undefined
@@ -58,8 +69,7 @@ export function OpeningsScreen({ deps = APP_DEPS, explorer, linesPort }: Opening
   if (trees === undefined || summaries === undefined) {
     return (
       <div className="page pb-12" aria-busy="true">
-        <p className="label">Library</p>
-        <h1 className="page-title mt-1">Openings</h1>
+        <h1 className="page-title font-display">Openings</h1>
         <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground" role="status">
           <Spinner /> Loading your repertoire
         </p>
@@ -100,33 +110,33 @@ export function OpeningsScreen({ deps = APP_DEPS, explorer, linesPort }: Opening
 
   return (
     <div className="page pb-12">
-      <header className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
-        <div>
-          <p className="label">Library</p>
-          <h1 className="page-title mt-1">Openings</h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-            A repertoire you build yourself, one move at a time. Drill it until it's automatic.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-          <div className="text-right text-xs leading-tight max-sm:text-left sm:text-sm">
-            <div className="font-medium">
-              {String(dueCount)} {dueCount === 1 ? 'line' : 'lines'} due
-            </div>
-            <div className="text-xs text-muted-foreground">
-              {dueCount === 0
-                ? 'nothing waiting'
-                : `about ${String(estimateMinutes(dueCount))} min`}
-            </div>
-          </div>
-          <Button asChild className="btn-cta h-10 sm:h-11">
-            <Link to="/openings/drill">
-              <Repeat className="size-[18px]" aria-hidden="true" />
-              Drill due lines
-            </Link>
-          </Button>
-        </div>
-      </header>
+      <PageHeader
+        title="Openings"
+        description="Your repertoire. Each line is drilled on the board, from memory."
+        actions={
+          <>
+            <p className="text-sm leading-tight">
+              <span className="block font-medium">
+                {String(dueCount)} {dueCount === 1 ? 'line' : 'lines'} due
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {dueCount === 0
+                  ? 'nothing waiting'
+                  : `about ${String(estimateMinutes(dueCount))} min`}
+              </span>
+            </p>
+            <Button asChild variant="outline">
+              <Link to="/analysis">Explorer</Link>
+            </Button>
+            <Button asChild className="btn-cta">
+              <Link to="/openings/drill">
+                <Repeat className="size-[18px]" aria-hidden="true" />
+                Drill due lines
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
       <div className="tabs mt-6 sm:mt-7" role="tablist" aria-label="Openings navigation">
         <button
@@ -347,7 +357,7 @@ function OpeningCard({
           <Button
             asChild
             size="sm"
-            className="h-8 text-xs sm:h-9 sm:text-sm"
+            className="h-11 text-sm sm:h-9"
             variant={item.dueCount > 0 ? 'default' : 'outline'}
           >
             <Link to="/openings/drill" search={{ opening: item.id }}>
@@ -358,7 +368,7 @@ function OpeningCard({
           <Button
             size="sm"
             variant="outline"
-            className="h-8 text-xs sm:h-9 sm:text-sm"
+            className="h-11 text-sm sm:h-9"
             onClick={() => {
               onEdit(item.id)
             }}

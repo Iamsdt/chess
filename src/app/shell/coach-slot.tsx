@@ -1,39 +1,56 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { z } from 'zod'
 
-import { CoachPanel, useCoachPort, type CoachContextBase, type CoachSeedScreen } from '@/coach'
-import { useSettings } from '@/data'
+import {
+  buildCoachContext,
+  CoachPanel,
+  digestThreads,
+  useCoachPort,
+  useCoachScreenStore,
+  type CoachPanelLook,
+  type CoachThreadStore,
+  type ContextLayerId,
+} from '@/coach'
+import {
+  coachThreadsRepo,
+  defineKvKey,
+  kvRepo,
+  summaryRepo,
+  taughtRepo,
+  useCoachSummary,
+  useKvValue,
+  useMistakeThemeCounts,
+  useProfile,
+  useRecentGames,
+  useSettings,
+  useTaughtConcepts,
+} from '@/data'
+import { now } from '@/domain'
 import { ThinkNotes } from '@/think'
 
 import { useChatPanel } from './use-chat-panel'
 
 import type { ShellScreen } from '../screens'
 
-/**
- * Which of S09's six seeded conversations a screen opens with. Screens that share a task
- * share a seed, so `/puzzles` and `/puzzles/solve` continue one thread rather than two.
- */
-const SEED_BY_SCREEN: Readonly<Record<string, CoachSeedScreen>> = {
-  today: 'home',
-  'play-setup': 'play',
-  'play-game': 'play',
-  puzzles: 'puzzle',
-  puzzle: 'puzzle',
-  'puzzle-rush': 'puzzle',
-  'session-summary': 'puzzle',
-  learn: 'learn',
-  lesson: 'learn',
-  games: 'review',
-  review: 'review',
-  mistakes: 'review',
-  analysis: 'analysis',
-  endgames: 'analysis',
-  vision: 'analysis',
-  openings: 'analysis',
-  'opening-drill': 'analysis',
-}
+/** "What Sage sees" → Profile → Clear: rating, goals, weak themes and games stay home. */
+const PROFILE_HIDDEN = defineKvKey('coach-profile-hidden', z.boolean())
 
-/** Placeholder until S21b sizes the context against the chosen provider's real window. */
-const DEFAULT_TOKEN_BUDGET = 8000
+/**
+ * Chats are written through the repository, and each write refreshes the Summary layer from
+ * the chats before it. Why here and not in the hook: the hook knows nothing about Dexie, and
+ * the summary is a fact about the stored history, not about one chat.
+ */
+const THREAD_STORE: CoachThreadStore = {
+  list: () => coachThreadsRepo.list(),
+  save: async (row) => {
+    const saved = await coachThreadsRepo.save(row)
+    const older = (await coachThreadsRepo.list()).filter((thread) => thread.id !== row.id)
+    const digest = digestThreads(older)
+    if (digest === '') await summaryRepo.clear()
+    else await summaryRepo.set(digest)
+    return saved
+  },
+}
 
 export interface CoachSlotProps {
   /** `ShellScreen`, not `Screen`: the 404 frame is the smaller shape and still shows Sage. */
@@ -41,10 +58,10 @@ export interface CoachSlotProps {
 }
 
 /**
- * The adapter between S04's panel chrome and S09's panel body. It exists because the two
- * sprints may not import each other's internals: the shell owns whether the panel is open
- * and where focus goes, the coach owns the thread. Keeping the bridge here means neither
- * has to know the other's shape.
+ * The adapter between the shell's panel chrome and the coach's panel body. The shell owns
+ * whether the panel is open and where focus goes; the coach owns the thread. This is also
+ * where the five memory layers are read from the browser's database and packed into the
+ * context the model receives (coach-agent.md §6).
  */
 export function CoachSlot({ screen }: CoachSlotProps) {
   const chat = useChatPanel()
@@ -53,8 +70,16 @@ export function CoachSlot({ screen }: CoachSlotProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const { close, registerComposer } = chat
 
-  // S09 renders its own composer, so the shell cannot hold a ref to it directly. The panel
-  // marks it with `data-slot`, which is the contract S09 documented for exactly this.
+  const snapshot = useCoachScreenStore((state) => state.snapshot)
+  const profile = useProfile()
+  const themes = useMistakeThemeCounts()
+  const games = useRecentGames(3)
+  const taught = useTaughtConcepts(12)
+  const summary = useCoachSummary()
+  const profileHidden = useKvValue(PROFILE_HIDDEN) === true
+
+  // The panel renders its own composer, so the shell cannot hold a ref to it directly. The
+  // panel marks it with `data-slot`, which is the contract for exactly this.
   useEffect(() => {
     const textarea = hostRef.current?.querySelector<HTMLTextAreaElement>(
       '[data-slot="coach-composer"] textarea',
@@ -65,38 +90,66 @@ export function CoachSlot({ screen }: CoachSlotProps) {
     }
   }, [registerComposer, screen.id])
 
-  const context = useMemo<CoachContextBase>(
-    () => ({
-      screen: screen.id,
-      tone: coach.tone,
-      engineLines: [],
-      recentGames: [],
-      weakThemes: [],
-      // A placeholder ceiling until S21's builder owns the budget for real.
-      tokenBudget: DEFAULT_TOKEN_BUDGET,
-    }),
-    [screen.id, coach.tone],
+  const context = useMemo(
+    () =>
+      buildCoachContext({
+        screen: screen.id,
+        tone: coach.tone,
+        now: now(),
+        snapshot: snapshot ?? undefined,
+        ...(profile === undefined ? {} : { profile }),
+        profileHidden,
+        weakThemes: [...(themes ?? [])]
+          .sort((a, b) => b.count - a.count)
+          .map((entry) => entry.theme),
+        recentGames: games ?? [],
+        taught: taught ?? [],
+        summary: summary?.text,
+      }),
+    [screen.id, coach.tone, snapshot, profile, profileHidden, themes, games, taught, summary],
   )
 
-  const seedScreen = SEED_BY_SCREEN[screen.id]
+  const clearLayer = (layer: Exclude<ContextLayerId, 'session'>) => {
+    switch (layer) {
+      case 'turn':
+        useCoachScreenStore.getState().clear()
+        return
+      case 'profile':
+        void kvRepo.set(PROFILE_HIDDEN, true)
+        return
+      case 'taught':
+        void taughtRepo.clear()
+        return
+      case 'summary':
+        void summaryRepo.clear()
+        return
+    }
+  }
+
+  const copy = snapshot?.panel
+  const position = snapshot?.position
+  const look: CoachPanelLook | undefined =
+    position === undefined
+      ? undefined
+      : { fen: position.fen, label: snapshot?.look ?? copy?.ctx ?? screen.chat.ctx ?? screen.title }
 
   return (
     <div ref={hostRef} className="flex min-h-0 flex-1 flex-col">
-      {/* S09 owns the whole panel body, header included — its header is the shell's plus
-          thread history and new chat, and its status line reflects real state rather than a
-          fixed string. The shell frame draws no header of its own. */}
       <CoachPanel
         port={port}
-        demo={!live}
+        // Replies to "no model connected" are not worth keeping; real chats are.
+        store={live ? THREAD_STORE : undefined}
+        connected={live}
         defaultSpoilerGuard={coach.spoilerGuard}
         defaultAllowEngineLines={coach.allowEngineLines}
         context={context}
         settingsHref="/settings#coach"
-        {...(seedScreen ? { seedScreen } : {})}
-        {...(screen.chat.context ? { contextSummary: screen.chat.context } : {})}
-        {...(screen.chat.attach ? { attachmentLabel: screen.chat.attach } : {})}
-        {...(screen.chat.note ? { note: screen.chat.note } : {})}
-        {...(screen.chat.quick.length > 0 ? { quickReplies: screen.chat.quick } : {})}
+        ctx={copy?.ctx ?? screen.chat.ctx}
+        intro={copy?.intro ?? screen.chat.intro}
+        introNote={copy?.intro === undefined ? screen.chat.introNote : copy.introNote}
+        tries={copy?.tries ?? screen.chat.tries}
+        look={look}
+        onClearLayer={clearLayer}
         pinned={<ThinkNotes />}
         onClose={close}
       />

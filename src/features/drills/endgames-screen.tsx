@@ -1,5 +1,13 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, ArrowUpDown, ChevronDown, Flag, Palette, Star, TriangleAlert } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowUpDown,
+  ChevronDown,
+  Flag,
+  Palette,
+  Star,
+  TriangleAlert,
+} from 'lucide-react'
 import { useContext, useState } from 'react'
 
 import { ChatPanelContext } from '@/app/shell/shell-contexts'
@@ -134,9 +142,9 @@ export function EndgamesScreen() {
       {/* Sticky Header */}
       <header className="sticky top-0 z-10 flex h-14 items-center gap-1.5 border-b bg-background/85 px-3 backdrop-blur sm:gap-2 sm:px-4 lg:px-6">
         <Button asChild variant="ghost" size="sm" className="h-9 px-2 text-xs sm:px-3 sm:text-sm">
-          <Link to="/learn">
+          <Link to="/puzzles">
             <ArrowLeft className="mr-1 size-4" aria-hidden="true" />
-            <span className="max-sm:hidden">Learn</span>
+            <span className="max-sm:hidden">Puzzles</span>
           </Link>
         </Button>
         <div className="mx-0.5 h-5 w-px bg-border sm:mx-1" />
@@ -156,7 +164,7 @@ export function EndgamesScreen() {
                 if (found) handleSelect(found)
               }}
               aria-label="Choose endgame drill"
-              className="cursor-pointer appearance-none rounded-lg border bg-card py-1 pl-2.5 pr-7 text-xs font-semibold shadow-xs hover:bg-muted/60 focus:outline-hidden focus:ring-1 focus:ring-ring sm:text-sm"
+              className="cursor-pointer appearance-none rounded-lg border bg-card py-1 pr-7 pl-2.5 text-xs font-semibold shadow-xs hover:bg-muted/60 focus:ring-1 focus:ring-ring focus:outline-hidden sm:text-sm"
             >
               {ENDGAME_CATEGORIES.map((category) => (
                 <optgroup key={category} label={ENDGAME_CATEGORY_LABELS[category]}>
@@ -169,7 +177,7 @@ export function EndgamesScreen() {
               ))}
             </select>
             <ChevronDown
-              className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute top-1/2 right-2 size-3.5 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
           </div>
@@ -233,7 +241,7 @@ export function EndgamesScreen() {
           {/* Column 1: Drill Navigation */}
           <nav
             className={cn(
-              'card h-full max-h-[calc(100dvh-56px-32px)] w-full overflow-y-auto shrink-0 max-lg:order-3 lg:w-52 xl:w-56',
+              'card h-full max-h-[calc(100dvh-56px-32px)] w-full shrink-0 overflow-y-auto max-lg:order-3 lg:w-52 xl:w-56',
               isChatOpen && 'hidden 2xl:flex',
             )}
             aria-label="Endgame drills list"

@@ -1,5 +1,3 @@
-import { SHOWCASE_PROMPTS } from '@/coach/showcase-prompts'
-
 /**
  * S04 · The screen registry — one entry per page in `prototype/`, plus the dev route.
  *
@@ -14,7 +12,6 @@ export type NavId =
   | 'home'
   | 'play'
   | 'puzzles'
-  | 'learn'
   | 'mistakes'
   | 'games'
   | 'analysis'
@@ -33,14 +30,14 @@ export type ScreenFrame = 'shell' | 'bare'
 export type ChatAvailability = 'open' | 'closed' | 'none'
 
 export interface ChatScreen {
-  /** The "Sage sees: …" line under the panel header. */
-  readonly context?: string
-  /** Label of the chip pinned to the composer, e.g. "Current position". */
-  readonly attach?: string
-  /** Banner explaining why the panel is quiet here (timed modes, live games). */
-  readonly note?: string
-  /** Quick-reply suggestions above the composer. */
-  readonly quick: readonly string[]
+  /** The line under Sage's name: what this screen is about. */
+  readonly ctx?: string
+  /** Sage's opening message on this screen. Written for the screen, never for the user's data. */
+  readonly intro?: string
+  /** A quieter second paragraph under the intro. */
+  readonly introNote?: string
+  /** "Try asking" questions; one tap sends them. */
+  readonly tries: readonly string[]
   readonly initial: ChatAvailability
 }
 
@@ -76,10 +73,9 @@ export type ScreenId =
   | 'puzzle'
   | 'puzzle-rush'
   | 'session-summary'
-  | 'learn'
-  | 'lesson'
   | 'endgames'
   | 'vision'
+  | 'calc'
   | 'mistakes'
   | 'games'
   | 'review'
@@ -107,9 +103,10 @@ export const SCREENS = {
     sprint: 'S24',
     chat: {
       initial: 'open',
-      context: "your last 9 games · today's path",
-      attach: "Today's plan",
-      quick: [SHOWCASE_PROMPTS.planWeek, SHOWCASE_PROMPTS.history, 'What should I work on?'],
+      ctx: 'Today · your plan',
+      intro: 'Today’s plan is short: a few puzzles, the mistakes that are due, then a game.',
+      introNote: 'Tell me if you’d rather spend the time on openings or endgames.',
+      tries: ['Plan my week', 'What are my weak spots?', 'What should I work on?'],
     },
   },
   'play-setup': {
@@ -124,13 +121,9 @@ export const SCREENS = {
     sprint: 'S12',
     chat: {
       initial: 'open',
-      context: 'your last 10 games vs Stockfish · results by level',
-      attach: 'Game setup',
-      quick: [
-        'Which level should I pick?',
-        "What does 'Tricky' play like?",
-        'Should I play untimed?',
-      ],
+      ctx: 'Game setup',
+      intro: 'Pick a level that beats you about half the time. That’s where you learn the most.',
+      tries: ['Which level should I pick?'],
     },
   },
   'play-game': {
@@ -145,9 +138,11 @@ export const SCREENS = {
     sprint: 'S12',
     chat: {
       initial: 'open',
-      context: "live game · move 7 · you're White · eval hidden",
-      attach: 'Current position',
-      quick: [SHOWCASE_PROMPTS.companion, SHOWCASE_PROMPTS.openQa, "What's the plan here?"],
+      ctx: 'Game vs Stockfish',
+      intro:
+        'I stay quiet while you play. On your turn, press Think to try moves on this board without playing them.',
+      introNote: 'Checking candidates with the engine marks the game as assisted.',
+      tries: ['What is my opponent threatening?', 'Which opening is this?'],
     },
   },
   puzzles: {
@@ -162,9 +157,10 @@ export const SCREENS = {
     sprint: 'S14',
     chat: {
       initial: 'open',
-      context: 'puzzle rating 1482 · theme mastery · last 30 days',
-      attach: 'Puzzle stats',
-      quick: [SHOWCASE_PROMPTS.queuePuzzles, 'Why forks today?'],
+      ctx: 'Puzzles',
+      intro:
+        'Short sets tuned to you. Play the move, don’t just read it. After each one you can Think about the moves you didn’t play.',
+      tries: ['Give me fork puzzles', 'What are my weak spots?'],
     },
   },
   puzzle: {
@@ -179,9 +175,10 @@ export const SCREENS = {
     sprint: 'S14',
     chat: {
       initial: 'open',
-      context: 'puzzle 4 of 10 · White to play · answer hidden (No spoilers)',
-      attach: 'Puzzle 4 of 10',
-      quick: [SHOWCASE_PROMPTS.hint, SHOWCASE_PROMPTS.explainWhy, 'Give me a nudge'],
+      ctx: 'Puzzle',
+      intro:
+        'I can nudge you toward the idea without giving the move away. The answer stays hidden from me until you finish.',
+      tries: ['Give me a hint, not the answer', 'Which pattern is this?'],
     },
   },
   'puzzle-rush': {
@@ -196,10 +193,9 @@ export const SCREENS = {
     sprint: 'S14',
     chat: {
       initial: 'closed',
-      context: 'Puzzle Rush · 3 min · score 17 · answers hidden',
-      attach: 'This rush',
-      note: 'Chat is closed during timed modes so you can focus. Sage will recap your misses when the clock stops.',
-      quick: ['Recap my misses', 'Why did I lose time?', 'Which theme slowed me down?'],
+      ctx: 'Puzzle rush',
+      intro: 'Speed round. I’ll stay out of it until the clock stops.',
+      tries: [],
     },
   },
   'session-summary': {
@@ -214,49 +210,27 @@ export const SCREENS = {
     sprint: 'S24',
     chat: {
       initial: 'open',
-      context: 'this session · 10 puzzles + 5 mistake reviews · 4:12',
-      attach: 'This session',
-      quick: ['What did I get better at?', 'Why did I miss puzzle 3?', 'What should tomorrow be?'],
+      ctx: 'Session complete',
+      intro: 'Ask me what this session showed, or what tomorrow should be.',
+      tries: ['What did I get better at?', 'What should tomorrow be?'],
     },
   },
-  learn: {
-    id: 'learn',
-    path: '/learn',
-    title: 'Learn',
-    description: 'The course map: tracks, units and where you left off.',
-    nav: 'learn',
+  calc: {
+    id: 'calc',
+    path: '/drills/calc',
+    title: 'Calculation ladder',
+    description: 'Hold a line in your head, two moves deeper each rung.',
+    nav: 'puzzles',
     frame: 'shell',
     layout: 'page',
-    prototype: 'learn.html',
-    sprint: 'S16',
     chat: {
       initial: 'closed',
-      context: 'lessons · 5 tracks · course map',
-      quick: [
-        'What should I learn next?',
-        'Why this order?',
-        'I only have 10 minutes',
-      ],
-    },
-  },
-  lesson: {
-    id: 'lesson',
-    path: '/learn/lesson',
-    title: 'Lesson',
-    description: 'A lesson you play rather than read, one expected move at a time.',
-    nav: 'learn',
-    frame: 'shell',
-    layout: 'board',
-    prototype: 'lesson.html',
-    sprint: 'S16',
-    chat: {
-      initial: 'closed',
-      context: 'interactive lesson · playing moves',
-      quick: [
-        'Give me a hint',
-        'Why does this move work?',
-        'Show me another example',
-      ],
+      ctx: 'Calculation ladder',
+      intro:
+        'Each rung shows a position and a line of moves. The board doesn’t move: you play the line in your head, then show the next move.',
+      introNote:
+        'Rungs get deeper, two moves at a time. Seeing further ahead is what Think is for; this is the practice that makes it work.',
+      tries: ['How do strong players visualise?', 'How deep should I be able to see?'],
     },
   },
   endgames: {
@@ -264,16 +238,17 @@ export const SCREENS = {
     path: '/drills/endgames',
     title: 'Endgame drills',
     description: 'Technique against an engine that defends properly, scored against par.',
-    nav: 'learn',
+    nav: 'puzzles',
     frame: 'shell',
     layout: 'board',
     prototype: 'endgames.html',
     sprint: 'S18',
     chat: {
       initial: 'closed',
-      context: 'endgame drill · K+R vs K · move 5 of par 16 · Stockfish defends',
-      attach: 'Current position',
-      quick: [SHOWCASE_PROMPTS.drill, SHOWCASE_PROMPTS.visualization, 'Explain the box again'],
+      ctx: 'Endgame drills',
+      intro:
+        'These come up in real games more than any opening trap. Learn them until they are automatic.',
+      tries: ['Which endgame should I learn next?', 'Give me a hint, not the answer'],
     },
   },
   vision: {
@@ -288,13 +263,10 @@ export const SCREENS = {
     sprint: 'S18',
     chat: {
       initial: 'closed',
-      context: 'Board vision · Name the square · score 14 · coordinates off',
-      note: 'Chat is closed during timed drills. Open it any time; the clock keeps running.',
-      quick: [
-        SHOWCASE_PROMPTS.visualization,
-        SHOWCASE_PROMPTS.whatsHanging,
-        SHOWCASE_PROMPTS.blindRoute,
-      ],
+      ctx: 'Board vision drill',
+      intro:
+        'Knights are the piece people miss most. Find every square it attacks without moving it.',
+      tries: [],
     },
   },
   mistakes: {
@@ -309,13 +281,10 @@ export const SCREENS = {
     sprint: 'S15',
     chat: {
       initial: 'open',
-      context: 'your Mistake Bank · 57 positions from your own games · 7 due',
-      attach: 'Mistake Bank',
-      quick: [
-        SHOWCASE_PROMPTS.queuePuzzles,
-        SHOWCASE_PROMPTS.mistakeBank,
-        SHOWCASE_PROMPTS.patterns,
-      ],
+      ctx: 'Mistake bank',
+      intro:
+        'Each of these is a moment from your games where a better move existed. Fix one and it leaves the bank.',
+      tries: ['Which mistakes repeat?'],
     },
   },
   games: {
@@ -330,9 +299,10 @@ export const SCREENS = {
     sprint: 'S20',
     chat: {
       initial: 'open',
-      context: 'your game library · 42 games · last 30 days',
-      attach: 'Last 8 games',
-      quick: [SHOWCASE_PROMPTS.similar, SHOWCASE_PROMPTS.pastSelf, 'What patterns do you see?'],
+      ctx: 'My games',
+      intro:
+        'Open a review and I’ll point at the moments worth thinking about, not every inaccuracy.',
+      tries: ['Which game should I review first?'],
     },
   },
   review: {
@@ -347,9 +317,10 @@ export const SCREENS = {
     sprint: 'S13',
     chat: {
       initial: 'open',
-      context: 'full game review · vs Stockfish 1200 · you won in 37 · move 14…Qh4',
-      attach: 'This game',
-      quick: [SHOWCASE_PROMPTS.teacher, SHOWCASE_PROMPTS.patterns, SHOWCASE_PROMPTS.mistakeBank],
+      ctx: 'Game review',
+      intro:
+        'Pick a key moment and press Think: try your own candidates before you see what was played.',
+      tries: ['Tell me the story of this game', 'Where did it go wrong?'],
     },
   },
   analysis: {
@@ -364,14 +335,10 @@ export const SCREENS = {
     sprint: 'S19',
     chat: {
       initial: 'open',
-      context: 'analysis board · Giuoco Pianissimo · move 7, White to play · engine on',
-      attach: 'Current position',
-      quick: [
-        SHOWCASE_PROMPTS.whatIf,
-        SHOWCASE_PROMPTS.grandmaster,
-        SHOWCASE_PROMPTS.calculation,
-        SHOWCASE_PROMPTS.compare,
-      ],
+      ctx: 'Analysis',
+      intro:
+        'Explore freely: moves you make here build a line. Press Think at any point to compare candidates from that position.',
+      tries: ['What is the plan for both sides?'],
     },
   },
   openings: {
@@ -386,9 +353,10 @@ export const SCREENS = {
     sprint: 'S17',
     chat: {
       initial: 'open',
-      context: 'your repertoire · 4 openings · 34 lines · how you score in each',
-      attach: 'My repertoire',
-      quick: [SHOWCASE_PROMPTS.idea, SHOWCASE_PROMPTS.openQa, 'What fits my style?'],
+      ctx: 'Openings',
+      intro:
+        'A small repertoire you actually know beats a big one you half remember. Drill a line until it plays itself.',
+      tries: ['Build me a repertoire for Black'],
     },
   },
   'opening-drill': {
@@ -403,9 +371,9 @@ export const SCREENS = {
     sprint: 'S17',
     chat: {
       initial: 'open',
-      context: "repertoire drill · Caro-Kann Advance · line 3 of 8 · you're Black",
-      attach: 'Current position',
-      quick: ["What's the plan here?", 'Why …Bf5 before …e6?', 'What if White plays 4.g4?'],
+      ctx: 'Opening drill',
+      intro: 'Play your repertoire move. If you forget one, I can remind you why it is there.',
+      tries: ["What's the plan here?"],
     },
   },
   friends: {
@@ -421,8 +389,10 @@ export const SCREENS = {
     comingSoon: true,
     chat: {
       initial: 'closed',
-      context: 'playing with friends · coming soon',
-      quick: [],
+      ctx: 'Friends',
+      intro:
+        'Send a friend a position instead of a game. They solve it, then you compare how you each thought about it.',
+      tries: [],
     },
   },
   live: {
@@ -438,9 +408,10 @@ export const SCREENS = {
     comingSoon: true,
     chat: {
       initial: 'closed',
-      context: 'paused · live game vs Rafi',
-      note: "Fair play: Sage is paused during live games and reopens after the game. You'll both get it in Review.",
-      quick: ['Review this game after', 'What did I learn vs Rafi?', 'Prep for our rematch'],
+      ctx: 'Live game',
+      intro:
+        'I’m paused during live games, for fair play. Open the game in Review afterwards and I’ll go through it with you.',
+      tries: [],
     },
   },
   share: {
@@ -456,8 +427,9 @@ export const SCREENS = {
     comingSoon: true,
     chat: {
       initial: 'closed',
-      context: 'share links · coming soon',
-      quick: [],
+      ctx: 'Shared challenge',
+      intro: 'Solve the position first. Then ask me how you each thought about it.',
+      tries: [],
     },
   },
   progress: {
@@ -472,9 +444,10 @@ export const SCREENS = {
     sprint: 'S22',
     chat: {
       initial: 'open',
-      context: 'your last 30 days · ratings · skill map · practice log',
-      attach: 'Weekly report',
-      quick: [SHOWCASE_PROMPTS.pastSelf, SHOWCASE_PROMPTS.history, SHOWCASE_PROMPTS.planWeek],
+      ctx: 'Growth · last 30 days',
+      intro:
+        'Only you against you. I compare this month with the last, and point at one thing to work on.',
+      tries: ['Am I getting better?', 'What are my weak spots?'],
     },
   },
   settings: {
@@ -489,25 +462,24 @@ export const SCREENS = {
     sprint: 'S23',
     chat: {
       initial: 'open',
-      context: 'your settings · Gemini key connected · 184k tokens this month',
-      quick: [
-        SHOWCASE_PROMPTS.deepAnalysis,
-        SHOWCASE_PROMPTS.providerError,
-        'Which model should I pick?',
-      ],
+      ctx: 'Settings',
+      intro:
+        'Connect me to a model here: an API key with a hosted provider, or your own server such as Ollama. Everything stays in this browser.',
+      tries: [],
     },
   },
   onboarding: {
     id: 'onboarding',
     path: '/onboarding',
     title: 'Welcome',
-    description: 'Four steps to a first game: level, goals, daily time, optional coach key.',
+    description:
+      'Four questions: your name, your strength, your goals, and whether to connect Sage now.',
     nav: null,
     frame: 'bare',
     layout: 'page',
     prototype: 'onboarding.html',
     sprint: 'S25',
-    chat: { initial: 'none', quick: [] },
+    chat: { initial: 'none', tries: [] },
   },
   'kitchen-sink': {
     id: 'kitchen-sink',
@@ -518,7 +490,7 @@ export const SCREENS = {
     frame: 'bare',
     layout: 'page',
     sprint: 'S02',
-    chat: { initial: 'none', quick: [] },
+    chat: { initial: 'none', tries: [] },
   },
 } as const satisfies Record<ScreenId, Screen>
 
@@ -552,5 +524,5 @@ export const NOT_FOUND_SCREEN: ShellScreen = {
   title: 'Page not found',
   nav: null,
   layout: 'page',
-  chat: { initial: 'closed', quick: [] },
+  chat: { initial: 'closed', tries: [] },
 }

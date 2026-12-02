@@ -7,7 +7,6 @@ import {
   Info,
   Lightbulb,
   MessageCircle,
-  Palette,
   Repeat,
   RotateCcw,
   SkipForward,
@@ -18,7 +17,8 @@ import { z } from 'zod'
 import { ChatPanelContext } from '@/app/shell/shell-contexts'
 import { Board, type BoardHandle, type BoardMove } from '@/board'
 import { uciToSan } from '@/chess'
-import { Button, cn, EmptyState, SimpleTooltip, Spinner, toast } from '@/design'
+import { usePublishCoachContext } from '@/coach/context/screen-context'
+import { Button, cn, EmptyState, PageHeader, Spinner, toast } from '@/design'
 import { toFen, type Fen, type RepertoireNodeId } from '@/domain'
 
 import { legalMapFor, promotes, shapesForMove, uciOfBoardMove } from './board-moves'
@@ -133,7 +133,7 @@ export function OpeningDrillScreen({
 
   if (trees === undefined || scoped === undefined) {
     return (
-      <main className="min-h-full" aria-busy="true">
+      <main className="page" aria-busy="true">
         <DrillHeader title="Opening drill" dueText={null} />
         <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground" role="status">
           <Spinner /> Loading your lines
@@ -144,7 +144,7 @@ export function OpeningDrillScreen({
 
   if (scoped.length === 0) {
     return (
-      <main className="min-h-full">
+      <main className="page">
         <DrillHeader title="Opening drill" dueText={null} />
         <div className="p-4 sm:p-6">
           <EmptyState
@@ -182,44 +182,19 @@ function DrillHeader({
   readonly dueText: string | null
 }) {
   return (
-    <header className="sticky top-0 z-10 flex h-14 items-center gap-1.5 border-b bg-background/85 px-3 backdrop-blur sm:gap-2 sm:px-4 lg:px-6">
-      <Button asChild variant="ghost" size="sm" className="h-9 px-2 text-xs sm:px-3 sm:text-sm">
-        <Link to="/openings">
-          <ArrowLeft className="mr-1 size-4" aria-hidden="true" />
-          <span className="max-sm:hidden">Repertoire</span>
-        </Link>
-      </Button>
-      <div className="mx-0.5 h-5 w-px bg-border sm:mx-1" />
-      <h1
-        aria-label="Opening drill"
-        className="flex min-w-0 items-center gap-1.5 text-sm font-bold sm:gap-2 sm:text-base"
-      >
-        <BookOpen className="size-4 shrink-0 text-cta" aria-hidden="true" />
-        <span className="truncate">{title}</span>
-      </h1>
-      <span className="badge badge-soft max-lg:hidden">
-        <Repeat className="size-3.5" aria-hidden="true" />
-        Spaced review
-      </span>
-      <div className="ml-auto flex items-center gap-1">
-        {dueText !== null && (
-          <span className="text-xs text-muted-foreground max-md:hidden">{dueText}</span>
-        )}
-        <SimpleTooltip content="Board and piece settings">
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="size-8 sm:size-9"
-            aria-label="Board and piece settings"
-          >
-            <Link to="/settings" hash="board">
-              <Palette className="size-4" aria-hidden="true" />
-            </Link>
-          </Button>
-        </SimpleTooltip>
-      </div>
-    </header>
+    <PageHeader
+      eyebrow="Opening drill · spaced review"
+      title={title}
+      {...(dueText === null ? {} : { description: dueText })}
+      actions={
+        <Button asChild variant="outline" size="sm">
+          <Link to="/openings">
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Repertoire
+          </Link>
+        </Button>
+      }
+    />
   )
 }
 
@@ -360,9 +335,27 @@ function DrillSession({ deps, scheduler, random, trees, lines: scoped }: DrillSe
     toast(prompt)
   }
 
+  // Only the board in front of the learner: the line still to be played stays out of
+  // Sage's reach until the run is over.
+  const runNode = run?.tree.nodes.get(run.currentId)
+  usePublishCoachContext(
+    run === null || runNode === undefined
+      ? null
+      : {
+          position: { fen: runNode.fen, orientation: run.tree.color },
+          look: 'Opening drill',
+          panel: {
+            ctx: 'Opening drill',
+            intro:
+              'Play your side of the line from memory. I can nudge you without giving the move away.',
+            tries: ['Give me a hint, not the answer'],
+          },
+        },
+  )
+
   if (run === null) {
     return (
-      <main className="min-h-full">
+      <main className="page">
         <DrillHeader title="Opening drill" dueText={null} />
         <div className="p-4 sm:p-6">
           <EmptyState
@@ -413,10 +406,10 @@ function DrillSession({ deps, scheduler, random, trees, lines: scoped }: DrillSe
   const dueText = `${String(Math.max(dueToday - (session.practice ? 0 : session.index), 0))} due today`
 
   return (
-    <main className="min-h-full">
+    <main className="page">
       <DrillHeader title={titleOf(run)} dueText={dueText} />
 
-      <div className="grid gap-4 p-3 sm:gap-5 sm:p-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-4 grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className="flex justify-center" aria-label="Drill board">
           <div className="w-full max-w-[min(100%,calc(100dvh-200px),540px)] space-y-2 sm:space-y-2.5">
             <div className="flex items-center gap-2.5 sm:gap-3">
@@ -440,7 +433,7 @@ function DrillSession({ deps, scheduler, random, trees, lines: scoped }: DrillSe
               <span className="badge ml-auto shrink-0 text-xs">No clock</span>
             </div>
 
-            <div className="overflow-hidden rounded-xl shadow-[0_18px_40px_-18px_rgba(30,40,30,.45)] ring-1 ring-border">
+            <div className="overflow-hidden rounded-xl ring-1 ring-border">
               <Board
                 ref={boardRef}
                 fen={fen}

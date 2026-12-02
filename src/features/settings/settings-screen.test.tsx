@@ -8,9 +8,10 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 
+import { vault } from '@/coach/runtime/vault'
 import { clearAllData, profileRepo, settingsRepo } from '@/data'
 import { ThemeProvider } from '@/design'
 
@@ -61,6 +62,9 @@ function renderSettingsScreen() {
   )
 }
 
+/** The first test click loads the request code lazily, which jsdom transforms on demand. */
+const SLOW = { timeout: 8000 }
+
 describe('SettingsScreen', () => {
   beforeEach(async () => {
     await clearAllData()
@@ -72,10 +76,6 @@ describe('SettingsScreen', () => {
 
     const heading = await screen.findByRole('heading', { level: 1, name: 'Settings' })
     expect(heading).toBeInTheDocument()
-
-    expect(
-      screen.getByText('Everything saves automatically, on this device only'),
-    ).toBeInTheDocument()
   })
 
   it('passes automated accessibility checks', async () => {
@@ -86,36 +86,23 @@ describe('SettingsScreen', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 
-  it('saves the profile: name on blur and level on change, creating the profile if needed', async () => {
+  it('saves the profile: name on blur and level on tap, creating the profile if needed', async () => {
     renderSettingsScreen()
     await screen.findByRole('heading', { level: 1, name: 'Settings' })
 
-    const nameInput = screen.getByLabelText('Display name')
+    const nameInput = screen.getByLabelText('Name')
     fireEvent.change(nameInput, { target: { value: 'Magnus' } })
     fireEvent.blur(nameInput)
     await waitFor(async () => {
       expect((await profileRepo.get())?.displayName).toBe('Magnus')
     })
 
-    fireEvent.change(screen.getByLabelText('Your level'), { target: { value: 'strong' } })
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Level' })).getByRole('button', { name: 'Strong' }),
+    )
     await waitFor(async () => {
       expect((await profileRepo.get())?.skillLevel).toBe('strong')
     })
-    expect(screen.getByLabelText('Your level')).toHaveValue('strong')
-  })
-
-  it('persists the daily goal and the reminder', async () => {
-    renderSettingsScreen()
-    await screen.findByRole('heading', { level: 1, name: 'Settings' })
-
-    fireEvent.click(screen.getByRole('button', { name: '30 min' }))
-    fireEvent.change(screen.getByLabelText('Daily reminder'), { target: { value: '21:30' } })
-    await waitFor(async () => {
-      const saved = await settingsRepo.peek()
-      expect(saved?.dailyGoalMinutes).toBe(30)
-      expect(saved?.reminderTime).toBe('21:30')
-    })
-    expect(screen.getByRole('button', { name: '30 min' })).toHaveClass('is-active')
   })
 
   it('applies the look at once and keeps it in the database', async () => {
@@ -123,106 +110,168 @@ describe('SettingsScreen', () => {
     await screen.findByRole('heading', { level: 1, name: 'Settings' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Dark' }))
-    fireEvent.click(screen.getByRole('radio', { name: 'Walnut' }))
-    fireEvent.click(screen.getByRole('radio', { name: 'Staunty' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Slow' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Walnut' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Staunty' }))
 
     expect(document.documentElement).toHaveClass('dark')
     expect(document.documentElement.dataset.board).toBe('walnut')
-    expect(screen.getByRole('radio', { name: 'Walnut' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('button', { name: 'Walnut' })).toHaveAttribute('aria-pressed', 'true')
 
     await waitFor(async () => {
       const saved = await settingsRepo.peek()
       expect(saved?.theme).toBe('dark')
       expect(saved?.board.theme).toBe('walnut')
       expect(saved?.board.pieceSet).toBe('staunty')
-      expect(saved?.board.animation).toBe('slow')
-    })
-    expect(
-      screen.getByRole('img', { name: 'Preview board: Italian Game after 6...O-O' }),
-    ).toBeInTheDocument()
-  })
-
-  it('keeps two quick board toggles instead of letting the second overwrite the first', async () => {
-    renderSettingsScreen()
-    await screen.findByRole('heading', { level: 1, name: 'Settings' })
-
-    fireEvent.click(screen.getByLabelText('Premoves'))
-    fireEvent.click(screen.getByLabelText('Coordinates'))
-    await waitFor(async () => {
-      const saved = await settingsRepo.peek()
-      expect(saved?.board.premoves).toBe(true)
-      expect(saved?.board.coordinates).toBe(false)
     })
   })
 
-  it('persists coach preferences and never shows a made-up key', async () => {
+  it('keeps two quick toggles instead of letting the second overwrite the first', async () => {
     renderSettingsScreen()
     await screen.findByRole('heading', { level: 1, name: 'Settings' })
 
-    const keyInput = screen.getByLabelText('API key')
-    expect(keyInput).toBeEnabled()
-    expect(keyInput).toHaveValue('')
-    expect(screen.queryByText(/Key stored/)).not.toBeInTheDocument()
-    expect(screen.getByText('No key yet')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('radio', { name: /Blunt GM/i }))
-    fireEvent.click(screen.getByLabelText(/Spoiler guard/i))
-    fireEvent.change(screen.getByLabelText('Provider'), { target: { value: 'openai' } })
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Move sounds' })).getByRole('button', {
+        name: 'Off',
+      }),
+    )
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Blunder guard' })).getByRole('button', {
+        name: 'Off',
+      }),
+    )
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Spoiler guard' })).getByRole('button', {
+        name: 'Off',
+      }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Blunt' }))
     await waitFor(async () => {
       const saved = await settingsRepo.peek()
-      expect(saved?.coach.tone).toBe('blunt')
+      expect(saved?.sound.moveSounds).toBe(false)
+      expect(saved?.play.trainingWheels).toBe(false)
       expect(saved?.coach.spoilerGuard).toBe(false)
-      expect(saved?.coach.provider).toBe('openai')
-      expect(saved?.coach.model).toBe('gpt-5-mini')
+      expect(saved?.coach.tone).toBe('blunt')
     })
-    expect(screen.getByRole('progressbar', { name: 'Monthly token usage' })).toBeInTheDocument()
   })
 
-  it('stores a key through the vault, shows only its tail and never the key', async () => {
+  it('offers exactly the six presets and no on-device model', async () => {
     renderSettingsScreen()
     await screen.findByRole('heading', { level: 1, name: 'Settings' })
 
-    fireEvent.change(screen.getByLabelText('API key'), {
-      target: { value: 'AIza-test-key-ABCDEFGH1234' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Save key' }))
+    const options = within(screen.getByLabelText('Provider'))
+      .getAllByRole('option')
+      .map((o) => o.textContent)
+    expect(options).toEqual(['OpenAI', 'Anthropic', 'Gemini', 'OpenRouter', 'Ollama', 'Custom'])
+    expect(document.body.textContent).not.toMatch(/on-device|Hugging Face|decision model/i)
+    expect(screen.getByText('Not connected')).toBeInTheDocument()
+  })
 
-    expect(await screen.findByText(/Key stored · …1234/)).toBeInTheDocument()
-    expect(screen.getByLabelText('API key')).toHaveValue('')
-    expect(document.body.textContent).not.toContain('ABCDEFGH')
-    await waitFor(async () => {
-      expect((await settingsRepo.peek())?.coach.hasKey).toBe(true)
-    })
-    expect(screen.getByText('Connected')).toBeInTheDocument()
+  it('fills the base URL and model for a preset and stores them', async () => {
+    renderSettingsScreen()
+    await screen.findByRole('heading', { level: 1, name: 'Settings' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove key' }))
+    fireEvent.change(screen.getByLabelText('Provider'), { target: { value: 'openrouter' } })
+    expect(screen.getByLabelText('Base URL')).toHaveValue('https://openrouter.ai/api/v1')
+    expect(screen.getByLabelText('Model')).toHaveValue('openai/gpt-5-mini')
     await waitFor(async () => {
-      expect((await settingsRepo.peek())?.coach.hasKey).toBe(false)
+      const saved = await settingsRepo.peek()
+      expect(saved?.coach.provider).toBe('openrouter')
+      expect(saved?.coach.model).toBe('openai/gpt-5-mini')
     })
   })
 
-  it('offers a server address and a CORS hint for Ollama, with no key field', async () => {
+  it('keeps the key in the vault, never in settings, and flips the status pill', async () => {
+    renderSettingsScreen()
+    await screen.findByRole('heading', { level: 1, name: 'Settings' })
+
+    const key = screen.getByLabelText(/API key/)
+    expect(key).toHaveAttribute('type', 'password')
+    fireEvent.change(key, { target: { value: 'AIza-test-key-ABCDEFGH1234' } })
+    fireEvent.blur(key)
+
+    expect(await screen.findByText('Configured')).toBeInTheDocument()
+    expect(JSON.stringify(await settingsRepo.peek())).not.toContain('ABCDEFGH')
+    expect(await vault.loadKey('gemini')).toBe('AIza-test-key-ABCDEFGH1234')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show key' }))
+    expect(screen.getByLabelText(/API key/)).toHaveAttribute('type', 'text')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(await screen.findByText('Not connected')).toBeInTheDocument()
+    await waitFor(async () => {
+      expect(await vault.hasKey('gemini')).toBe(false)
+    })
+  })
+
+  it('says the key is not needed for Ollama', async () => {
     renderSettingsScreen()
     await screen.findByRole('heading', { level: 1, name: 'Settings' })
 
     fireEvent.change(screen.getByLabelText('Provider'), { target: { value: 'ollama' } })
-    expect(await screen.findByLabelText('Server address')).toBeInTheDocument()
+    expect(await screen.findByText('(not needed for Ollama)')).toBeInTheDocument()
+    expect(screen.getByLabelText(/API key/)).toHaveAttribute('placeholder', 'leave empty')
+    expect(screen.getByLabelText('Base URL')).toHaveValue('http://localhost:11434/v1')
     expect(screen.getByText(/OLLAMA_ORIGINS/)).toBeInTheDocument()
-    expect(screen.queryByLabelText('API key')).not.toBeInTheDocument()
-    expect(screen.getByText(/Straight from your browser to Ollama/)).toBeInTheDocument()
+    expect(await screen.findByText('Configured')).toBeInTheDocument()
   })
 
-  it('persists sound settings', async () => {
-    renderSettingsScreen()
-    await screen.findByRole('heading', { level: 1, name: 'Settings' })
+  describe('Test connection', () => {
+    const fetchMock = vi.fn()
+    beforeEach(() => {
+      fetchMock.mockReset()
+      vi.stubGlobal('fetch', fetchMock)
+    })
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
 
-    fireEvent.change(screen.getByLabelText('Volume'), { target: { value: '80' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Soft' }))
-    await waitFor(async () => {
-      const saved = await settingsRepo.peek()
-      expect(saved?.sound.volume).toBe(80)
-      expect(saved?.sound.style).toBe('soft')
+    async function setUp(model: string): Promise<void> {
+      renderSettingsScreen()
+      await screen.findByRole('heading', { level: 1, name: 'Settings' })
+      fireEvent.change(screen.getByLabelText('Provider'), { target: { value: 'ollama' } })
+      // The provider is a stored setting: wait for it to land before testing against it.
+      await screen.findByText('(not needed for Ollama)')
+      fireEvent.change(screen.getByLabelText('Model'), { target: { value: model } })
+    }
+
+    it('reports the model count and whether the model is there', async () => {
+      fetchMock.mockResolvedValue(
+        new Response(JSON.stringify({ data: [{ id: 'qwen3:8b' }, { id: 'llama3.2' }] })),
+      )
+      await setUp('qwen3:8b')
+      fireEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+      await waitFor(() => {
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'Connected. 2 models available, including qwen3:8b.',
+        )
+      }, SLOW)
+      expect(fetchMock.mock.calls[0]?.[0]).toBe('http://localhost:11434/v1/models')
+    })
+
+    it('says when the model is not on the server', async () => {
+      fetchMock.mockResolvedValue(new Response(JSON.stringify({ data: [{ id: 'llama3.2' }] })))
+      await setUp('nope')
+      fireEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+      expect(await screen.findByText(/1 model available/, {}, SLOW)).toBeInTheDocument()
+      expect(screen.getByText('nope isn’t one of them.')).toBeInTheDocument()
+    })
+
+    it('shows the HTTP status of an error answer', async () => {
+      fetchMock.mockResolvedValue(new Response('{}', { status: 401 }))
+      await setUp('qwen3:8b')
+      fireEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+      expect(await screen.findByText('The server answered 401.')).toBeInTheDocument()
+      expect(screen.getByText(/Check the key and base URL\./)).toBeInTheDocument()
+    })
+
+    it('explains a network failure', async () => {
+      fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+      await setUp('qwen3:8b')
+      fireEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+      expect(
+        await screen.findByText('Couldn’t reach http://localhost:11434/v1.'),
+      ).toBeInTheDocument()
+      expect(screen.getByText(/the browser blocked it \(CORS\)\./)).toBeInTheDocument()
     })
   })
 
@@ -232,7 +281,7 @@ describe('SettingsScreen', () => {
     renderSettingsScreen()
     await screen.findByRole('heading', { level: 1, name: 'Settings' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all data' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete local data' }))
     const dialog = screen.getByRole('dialog', { name: 'Clear everything on this device?' })
     const confirm = within(dialog).getByRole('button', { name: 'Clear all data' })
     expect(confirm).toBeDisabled()
@@ -257,7 +306,7 @@ describe('SettingsScreen', () => {
     renderSettingsScreen()
     await screen.findByRole('heading', { level: 1, name: 'Settings' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all data' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete local data' }))
     const dialog = screen.getByRole('dialog', { name: 'Clear everything on this device?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(
@@ -265,89 +314,20 @@ describe('SettingsScreen', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('offers backup export, import and PGN export', async () => {
+  it('offers backup export and import', async () => {
     renderSettingsScreen()
     await screen.findByRole('heading', { level: 1, name: 'Settings' })
 
     expect(screen.getByRole('button', { name: /Export backup/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Import backup/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Export all PGN/i })).toBeInTheDocument()
     expect(screen.getByLabelText('Backup file')).toHaveAttribute('type', 'file')
-    expect(await screen.findByText(/games in your library/)).toBeInTheDocument()
   })
 
-  it('persists every remaining toggle and takes effect at once', async () => {
+  it('links to the first-run setup', async () => {
     renderSettingsScreen()
     await screen.findByRole('heading', { level: 1, name: 'Settings' })
 
-    fireEvent.click(screen.getByRole('button', { name: '5 min' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Light' }))
-    expect(document.documentElement).not.toHaveClass('dark')
-    fireEvent.click(screen.getByLabelText('Highlight last move'))
-    fireEvent.click(screen.getByLabelText('Always ask on promotion'))
-    fireEvent.click(screen.getByLabelText('Move sounds'))
-    fireEvent.click(screen.getByLabelText('Low-time warning'))
-    fireEvent.click(screen.getByLabelText('Celebration sounds'))
-    fireEvent.click(within(screen.getByLabelText('Reminder on')).getByRole('checkbox'))
-
-    await waitFor(async () => {
-      const saved = await settingsRepo.peek()
-      expect(saved?.dailyGoalMinutes).toBe(5)
-      expect(saved?.theme).toBe('light')
-      expect(saved?.board.highlightLastMove).toBe(false)
-      expect(saved?.board.alwaysAskOnPromotion).toBe(false)
-      expect(saved?.sound.moveSounds).toBe(false)
-      expect(saved?.sound.lowTimeWarning).toBe(false)
-      expect(saved?.sound.celebrations).toBe(true)
-      expect(saved?.reminderEnabled).toBe(false)
-    })
-    expect(screen.getByLabelText('Highlight last move')).not.toBeChecked()
-    expect(screen.getByLabelText('Celebration sounds')).toBeChecked()
-  })
-
-  it('shows what was saved after the screen is opened again', async () => {
-    const first = renderSettingsScreen()
-    await screen.findByRole('heading', { level: 1, name: 'Settings' })
-    fireEvent.click(screen.getByRole('button', { name: '30 min' }))
-    fireEvent.click(screen.getByRole('radio', { name: 'Slate' }))
-    fireEvent.click(screen.getByLabelText('Premoves'))
-    fireEvent.change(screen.getByLabelText('Volume'), { target: { value: '25' } })
-    await waitFor(async () => {
-      expect((await settingsRepo.peek())?.sound.volume).toBe(25)
-    })
-    first.unmount()
-
-    renderSettingsScreen()
-    await screen.findByRole('heading', { level: 1, name: 'Settings' })
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: '30 min' })).toHaveClass('is-active')
-    })
-    expect(screen.getByRole('radio', { name: 'Slate' })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByLabelText('Premoves')).toBeChecked()
-    expect(screen.getByLabelText('Volume')).toHaveValue('25')
-  })
-
-  it('credits the Lichess open puzzle database as CC0', async () => {
-    renderSettingsScreen()
-    await screen.findByRole('heading', { level: 1, name: 'Settings' })
-
-    expect(screen.getByRole('link', { name: 'Lichess open puzzle database' })).toHaveAttribute(
-      'href',
-      'https://database.lichess.org/#puzzles',
-    )
-    expect(screen.getByText(/released under CC0/)).toBeInTheDocument()
-  })
-
-  it('renders the about section with the first-run link', async () => {
-    renderSettingsScreen()
-    await screen.findByRole('heading', { level: 1, name: 'Settings' })
-
-    expect(screen.getByRole('heading', { level: 2, name: /Chess King/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Source on GitHub/i })).toHaveAttribute(
-      'href',
-      'https://github.com/',
-    )
-    expect(screen.getByRole('link', { name: /Replay first-run setup/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Run setup again' })).toHaveAttribute(
       'href',
       '/onboarding',
     )

@@ -56,7 +56,10 @@ function pvText(sans: readonly string[], start: LineStart): string {
     .join(' ')
 }
 
-function getScoreTone(score: EngineLine['score'], sideToMove: Color): 'good' | 'bad' | 'neutral' | 'mate' {
+function getScoreTone(
+  score: EngineLine['score'],
+  sideToMove: Color,
+): 'good' | 'bad' | 'neutral' | 'mate' {
   if (score.kind === 'mate') return 'mate'
   const pawns = displayPawns(score, sideToMove)
   if (pawns >= 0.3) return 'good'
@@ -86,7 +89,7 @@ function LineRow({
     <li>
       <button
         type="button"
-        className="group flex w-full items-start gap-3 rounded-lg border border-border/50 bg-card/60 px-3 py-2.5 text-left transition hover:border-primary/40 hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="group flex w-full items-start gap-3 rounded-lg border border-border/50 bg-card/60 px-3 py-2.5 text-left transition hover:border-primary/40 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
         onClick={() => {
           if (first !== undefined) onPlayMove(first)
         }}
@@ -94,19 +97,22 @@ function LineRow({
       >
         <span
           className={cn(
-            'mt-0.5 min-w-[54px] shrink-0 rounded-md py-1 px-1.5 text-center font-mono text-xs font-bold tabular-nums border shadow-2xs transition-colors',
-            tone === 'good' && 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
-            tone === 'bad' && 'bg-destructive/15 text-destructive dark:text-red-400 border-destructive/30',
-            tone === 'mate' && 'bg-purple-500/20 text-purple-600 dark:text-purple-300 border-purple-500/40',
-            tone === 'neutral' && 'bg-muted/80 text-foreground border-border',
+            'mt-0.5 min-w-[54px] shrink-0 rounded-md border px-1.5 py-1 text-center font-mono text-xs font-bold tabular-nums shadow-2xs transition-colors',
+            tone === 'good' &&
+              'border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+            tone === 'bad' &&
+              'border-destructive/30 bg-destructive/15 text-destructive dark:text-red-400',
+            tone === 'mate' &&
+              'border-purple-500/40 bg-purple-500/20 text-purple-600 dark:text-purple-300',
+            tone === 'neutral' && 'border-border bg-muted/80 text-foreground',
           )}
         >
           {formatScore(line.score, sideToMove)}
         </span>
-        <span className="min-w-0 flex-1 font-mono text-xs sm:text-[13px] font-medium leading-relaxed tracking-tight text-foreground/90 group-hover:text-foreground transition-colors break-words">
+        <span className="min-w-0 flex-1 font-mono text-xs leading-relaxed font-medium tracking-tight break-words text-foreground/90 transition-colors group-hover:text-foreground sm:text-[13px]">
           {text}
         </span>
-        <span className="mt-0.5 shrink-0 text-xs font-semibold text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+        <span className="mt-0.5 shrink-0 text-xs font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100">
           Play →
         </span>
       </button>
@@ -202,7 +208,7 @@ export function EnginePanel({
         </p>
       ) : settings.engineEnabled ? (
         <>
-          <ol className="p-2.5 space-y-1.5 text-sm" aria-label="Engine lines">
+          <ol className="space-y-1.5 p-2.5 text-sm" aria-label="Engine lines">
             {analysis.lines.map((line) => (
               <LineRow
                 key={line.multipv}

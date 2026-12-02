@@ -55,7 +55,7 @@ export function HintLadder({ used, onTake, disabled = false, className }: HintLa
             title={rung.description}
             aria-label={`${rung.title}: ${rung.description}`}
             className={cn(
-              'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition',
+              'inline-flex h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition sm:h-8',
               isUsed
                 ? 'border-reward/50 bg-reward-soft text-reward-ink'
                 : isNext && !disabled

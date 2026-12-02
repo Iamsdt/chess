@@ -7,6 +7,7 @@
  */
 export { EndgamesScreen } from './endgames-screen'
 export { VisionScreen } from './vision-screen'
+export { LadderScreen } from './ladder-screen'
 export {
   createDrillRecordsPort,
   type DrillRecordsPort,

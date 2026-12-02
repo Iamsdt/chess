@@ -13,7 +13,8 @@ import {
 // test instead of quietly ending up without a route.
 // Single-file design references (docs/ui-reset-plan.md §2) hold many pages each, so they
 // are not screens themselves.
-const DESIGN_REFERENCES = new Set(['redesign.html', 'think-mode.html'])
+// `learn.html` and `lesson.html` are the retired course: `/learn` redirects to the ladder.
+const DESIGN_REFERENCES = new Set(['redesign.html', 'think-mode.html', 'learn.html', 'lesson.html'])
 const prototypePages = Object.keys(import.meta.glob('../../prototype/*.html'))
   .map((file) => file.slice(file.lastIndexOf('/') + 1))
   .filter((page) => !DESIGN_REFERENCES.has(page))

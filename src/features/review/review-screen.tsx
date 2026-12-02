@@ -1,6 +1,5 @@
 import { Link, useSearch } from '@tanstack/react-router'
 import {
-  ArrowLeft,
   ArrowUpDown,
   ChevronFirst,
   ChevronLast,
@@ -8,24 +7,30 @@ import {
   ChevronRight,
   Cpu,
   FlagTriangleRight,
+  Lightbulb,
   Microscope,
   RefreshCw,
   RotateCcw,
-  ScanEye,
   Sparkles,
   TriangleAlert,
   UserRound,
 } from 'lucide-react'
-import { useEffect, useMemo, useContext, useState } from 'react'
-
-import { ChatPanelContext } from '@/app/shell/shell-contexts'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { Board } from '@/board'
-import { PICTURE_IT_CARD } from '@/coach/fixtures/visualization-fixtures'
-import { VisualizationDialog } from '@/coach/visualization'
+import { usePublishCoachContext } from '@/coach/context/screen-context'
 import { useActiveJobs, useGameLookup, useGameMoves, useSettings } from '@/data'
 import type { GameRow } from '@/data'
-import { Button, cn, EmptyState, QualityGlyph, SimpleTooltip, toast } from '@/design'
+import {
+  Button,
+  cn,
+  EmptyState,
+  PageHeader,
+  QualityGlyph,
+  SimpleTooltip,
+  toast,
+  useTheme,
+} from '@/design'
 import { MOVE_QUALITIES } from '@/domain'
 import {
   emptyBoardShapes,
@@ -39,6 +44,10 @@ import {
   type MoveQuality,
   type MoveRecord,
 } from '@/domain'
+import type { Engine } from '@/engine'
+import { ThinkBar, ThinkPanel, thinkSageCopy, useThink } from '@/think'
+
+import { canRunDefaultEngine } from '../analysis/engine-support'
 
 import { whiteWinSeries } from './analyse'
 import { canRetry } from './retry'
@@ -53,6 +62,11 @@ import {
   plural,
   positionAt,
 } from './review-model'
+
+export interface ReviewScreenProps {
+  /** Injected by tests so Think can run against a fake engine with no worker. */
+  readonly engine?: Engine | undefined
+}
 
 type Tab = 'sum' | 'key' | 'mv'
 
@@ -83,7 +97,7 @@ function sideName(game: GameRow, color: Color): string {
  * reviewed game is a database read, so it works offline and costs the engine nothing. A
  * game that has not been reviewed offers to start one, and shows the job's progress.
  */
-export function ReviewScreen() {
+export function ReviewScreen({ engine }: ReviewScreenProps = {}) {
   const search: unknown = useSearch({ strict: false })
   const rawId =
     typeof search === 'object' && search !== null && 'id' in search && typeof search.id === 'string'
@@ -138,17 +152,19 @@ export function ReviewScreen() {
       </main>
     )
   }
-  return <ReviewBody gameId={id} game={game} moves={moves} />
+  return <ReviewBody gameId={id} game={game} moves={moves} engine={engine} />
 }
 
 function ReviewBody({
   gameId,
   game,
   moves,
+  engine,
 }: {
   readonly gameId: GameId
   readonly game: GameRow
   readonly moves: readonly MoveRecord[]
+  readonly engine: Engine | undefined
 }) {
   const reviewed =
     game.reviewState === 'reviewed' && moves.some((move) => move.quality !== undefined)
@@ -160,7 +176,7 @@ function ReviewBody({
   }, [game.reviewState])
 
   if (!reviewed) return <Unreviewed gameId={gameId} game={game} hasMoves={moves.length > 0} />
-  return <Reviewed game={game} moves={moves} />
+  return <Reviewed game={game} moves={moves} engine={engine} />
 }
 
 /* ------------------------------------------------------------------ waiting */
@@ -371,43 +387,22 @@ function RetryButton({
   )
 }
 
-/**
- * "Picture it" (coach-agent.md §10.6). Mock: it replays a sample line over a hidden board
- * from a fixture; the real one will replay the line the user missed.
- */
-function PictureItButton() {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <Button
-        variant="outline"
-        size="sm"
-        className="mt-2 ml-2 h-8 text-xs"
-        onClick={() => {
-          setOpen(true)
-        }}
-      >
-        <ScanEye className="size-3.5" aria-hidden="true" />
-        Picture it
-      </Button>
-      <VisualizationDialog attachment={PICTURE_IT_CARD} open={open} onOpenChange={setOpen} />
-    </>
-  )
-}
-
 function Reviewed({
   game,
   moves,
+  engine,
 }: {
   readonly game: GameRow
   readonly moves: readonly MoveRecord[]
+  readonly engine: Engine | undefined
 }) {
-  const chatPanel = useContext(ChatPanelContext)
+  const { pieceSet } = useTheme()
   const settings = useSettings()
   const [tab, setTab] = useState<Tab>('sum')
   const [ply, setPly] = useState(0)
   const [orientation, setOrientation] = useState<Color>(game.youPlay)
   const [retrying, setRetrying] = useState<MoveRecord | undefined>(undefined)
+  const [thinking, setThinking] = useState(false)
 
   const outcome = outcomeFor(game)
   const youAre = game.youPlay
@@ -418,6 +413,36 @@ function Reviewed({
   const pairs = useMemo(() => movePairs(moves), [moves])
   const fen = positionAt(moves, ply)
   const current = ply === 0 ? undefined : moves[ply - 1]
+  const boardFen = fen ?? game.initialFen
+  const exitThink = useCallback(() => {
+    setThinking(false)
+  }, [])
+  const think = useThink(boardFen, { engine, onExit: exitThink })
+  const { restart: restartThink } = think
+  const canThink = engine !== undefined || canRunDefaultEngine()
+  const startThink = useCallback(
+    (at?: number) => {
+      if (at !== undefined) setPly(at)
+      restartThink()
+      setThinking(true)
+    },
+    [restartThink],
+  )
+  const toMove: Color = boardFen.split(' ')[1] === 'b' ? 'black' : 'white'
+  const white = sideName(game, 'white')
+  const black = sideName(game, 'black')
+  usePublishCoachContext({
+    position: { fen: boardFen, orientation },
+    ...(game.pgn === undefined ? {} : { pgn: game.pgn }),
+    look: thinking ? 'Think · your candidates' : `Review · ${white} vs ${black}`,
+    panel: thinking
+      ? { ctx: 'Think', ...thinkSageCopy(toMove) }
+      : {
+          ctx: `Review · ${white} vs ${black}`,
+          intro:
+            'Open the moments that decided this game and press Think: try your own candidates before you see what was played.',
+        },
+  })
 
   const shapes: BoardShapes = useMemo(() => {
     if (current === undefined) return emptyBoardShapes()
@@ -495,129 +520,136 @@ function Reviewed({
   const youBar = bar(youAre, sideName(game, youAre), true)
 
   return (
-    <div className="min-h-full">
-      <header className="sticky top-0 z-10 flex h-14 items-center gap-1.5 border-b bg-background/85 px-2 backdrop-blur sm:gap-2 sm:px-4 lg:px-6">
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/games">
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            <span className="max-sm:hidden">Back to games</span>
-          </Link>
-        </Button>
-        <div className="mx-1 h-5 w-px bg-border" />
-        <h1
-          aria-label="Game review"
-          className="flex min-w-0 items-center gap-2 text-base font-bold"
-        >
-          <FlagTriangleRight className="size-4 shrink-0 text-cta" aria-hidden="true" />
-          <span className="truncate">
-            Review · vs {opponentName} · {outcomeWord(outcome)}
-          </span>
-        </h1>
-        <span className="badge border-transparent bg-muted text-foreground/80 max-md:hidden">
-          {game.result} · {game.termination.replace(/-/g, ' ')} · {total} half-moves
-        </span>
-        <div className="ml-auto flex items-center gap-1">
-          <SimpleTooltip content="Flip board orientation">
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label="Flip board"
-              onClick={() => {
-                setOrientation((value) => (value === 'white' ? 'black' : 'white'))
-              }}
-            >
-              <ArrowUpDown className="size-4" aria-hidden="true" />
-              <span className="max-sm:hidden">Flip</span>
+    <div className="page">
+      <PageHeader
+        eyebrow={`${game.result} · ${game.termination.replace(/-/g, ' ')} · ${plural(Math.ceil(total / 2), 'move')}`}
+        title={`Review · vs ${opponentName} · ${outcomeWord(outcome)}`}
+        description="Every move was checked by the engine. Pick a moment and press Think: try your own candidates before you see what was played."
+        actions={
+          <>
+            <SimpleTooltip content="Flip board orientation">
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label="Flip board"
+                onClick={() => {
+                  setOrientation((value) => (value === 'white' ? 'black' : 'white'))
+                }}
+              >
+                <ArrowUpDown className="size-4" aria-hidden="true" />
+                <span className="max-sm:hidden">Flip</span>
+              </Button>
+            </SimpleTooltip>
+            <SimpleTooltip content="Copy PGN to clipboard">
+              <Button variant="ghost" size="sm" aria-label="Copy PGN" onClick={copyPgn}>
+                Copy PGN
+              </Button>
+            </SimpleTooltip>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/games">All games</Link>
             </Button>
-          </SimpleTooltip>
-          <SimpleTooltip content="Copy PGN to clipboard">
-            <Button variant="ghost" size="sm" aria-label="Copy PGN" onClick={copyPgn}>
-              Copy PGN
-            </Button>
-          </SimpleTooltip>
-        </div>
-      </header>
+          </>
+        }
+      />
 
-      <div className="grid gap-4 p-2 sm:gap-5 sm:p-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-4 grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className="flex justify-center" aria-label="Review board">
           <div className="w-full max-w-[min(100%,calc(100dvh-320px))] space-y-2 sm:space-y-2.5 lg:max-w-[min(100%,60vh)]">
             {orientation === youAre ? opponentBar : youBar}
 
-            <div className="overflow-hidden rounded-xl shadow-[0_18px_40px_-18px_rgba(30,40,30,.45)] ring-1 ring-border">
-              <Board
-                fen={fen ?? game.initialFen}
-                orientation={orientation}
-                movable="none"
-                shapes={shapes}
-                coordinates={settings.board.coordinates}
-                animationSpeed={settings.board.animation}
-                label={
-                  current === undefined
-                    ? 'Starting position'
-                    : `Position after move ${String(current.moveNumber)}, ${current.san}`
-                }
-              />
+            <div className="overflow-hidden rounded-xl ring-1 ring-border">
+              {thinking ? (
+                <Board
+                  {...think.board}
+                  coordinates={settings.board.coordinates}
+                  pieceSet={pieceSet}
+                  label="Review board, Think"
+                />
+              ) : (
+                <Board
+                  fen={boardFen}
+                  orientation={orientation}
+                  movable="none"
+                  shapes={shapes}
+                  coordinates={settings.board.coordinates}
+                  animationSpeed={settings.board.animation}
+                  pieceSet={pieceSet}
+                  label={
+                    current === undefined
+                      ? 'Starting position'
+                      : `Position after move ${String(current.moveNumber)}, ${current.san}`
+                  }
+                />
+              )}
             </div>
 
             {orientation === youAre ? youBar : opponentBar}
 
-            <div
-              className="flex items-center justify-center gap-1.5"
-              role="group"
-              aria-label="Move controls"
-            >
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label="First position"
-                disabled={ply === 0}
-                onClick={() => {
-                  setPly(0)
-                }}
-              >
-                <ChevronFirst className="size-4" aria-hidden="true" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label="Previous move"
-                disabled={ply === 0}
-                onClick={() => {
-                  setPly((value) => Math.max(value - 1, 0))
-                }}
-              >
-                <ChevronLeft className="size-4" aria-hidden="true" />
-              </Button>
-              <span className="min-w-20 text-center text-xs text-muted-foreground tabular-nums">
-                {ply} / {total}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label="Next move"
-                disabled={ply === total}
-                onClick={() => {
-                  setPly((value) => Math.min(value + 1, total))
-                }}
-              >
-                <ChevronRight className="size-4" aria-hidden="true" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label="Last position"
-                disabled={ply === total}
-                onClick={() => {
-                  setPly(total)
-                }}
-              >
-                <ChevronLast className="size-4" aria-hidden="true" />
-              </Button>
-            </div>
+            {thinking ? (
+              <ThinkBar think={think} />
+            ) : (
+              <>
+                <div
+                  className="flex items-center justify-center gap-1.5"
+                  role="group"
+                  aria-label="Move controls"
+                >
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label="First position"
+                    disabled={ply === 0}
+                    onClick={() => {
+                      setPly(0)
+                    }}
+                  >
+                    <ChevronFirst className="size-4" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label="Previous move"
+                    disabled={ply === 0}
+                    onClick={() => {
+                      setPly((value) => Math.max(value - 1, 0))
+                    }}
+                  >
+                    <ChevronLeft className="size-4" aria-hidden="true" />
+                  </Button>
+                  <span className="min-w-20 text-center text-xs text-muted-foreground tabular-nums">
+                    {ply} / {total}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label="Next move"
+                    disabled={ply === total}
+                    onClick={() => {
+                      setPly((value) => Math.min(value + 1, total))
+                    }}
+                  >
+                    <ChevronRight className="size-4" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label="Last position"
+                    disabled={ply === total}
+                    onClick={() => {
+                      setPly(total)
+                    }}
+                  >
+                    <ChevronLast className="size-4" aria-hidden="true" />
+                  </Button>
+                </div>
+              </>
+            )}
 
-            {series.length > 1 && <EvalGraph series={series} ply={ply} onSelect={setPly} />}
+            {!thinking && series.length > 1 && (
+              <EvalGraph series={series} ply={ply} onSelect={setPly} />
+            )}
 
-            {current !== undefined && (
+            {!thinking && current !== undefined && (
               <div className="rounded-xl border bg-card p-3 text-sm" aria-live="polite">
                 <div className="flex items-center gap-2 font-semibold">
                   <span className="san">{current.san}</span>
@@ -640,20 +672,19 @@ function Reviewed({
                 )}
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   {canRetry(current, youAre) && (
-                    <>
-                      <RetryButton move={current} onRetry={setRetrying} />
-                      <PictureItButton />
-                    </>
+                    <RetryButton move={current} onRetry={setRetrying} />
                   )}
-                  {chatPanel?.isAvailable && (
+                  {canThink && (
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
-                      className="h-8 text-xs text-lilac-ink hover:bg-lilac/30"
-                      onClick={() => chatPanel.open()}
+                      className="mt-2 h-8 text-xs"
+                      onClick={() => {
+                        startThink()
+                      }}
                     >
-                      <Sparkles className="mr-1.5 size-3.5 text-lilac-ink" aria-hidden="true" />
-                      Ask Sage to explain
+                      <Lightbulb className="size-3.5" aria-hidden="true" />
+                      Think from here
                     </Button>
                   )}
                 </div>
@@ -662,185 +693,206 @@ function Reviewed({
           </div>
         </section>
 
-        <aside
-          className="card flex min-h-0 flex-col overflow-hidden lg:max-h-[calc(100dvh-56px-48px)]"
-          aria-label="Review details"
-        >
-          <div className="seg m-3 flex" role="tablist" aria-label="Review sections">
-            {(
-              [
-                ['sum', 'Summary'],
-                ['key', 'Key moments'],
-                ['mv', 'Moves'],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                className={cn('flex-1', tab === id && 'is-active')}
-                onClick={() => {
-                  setTab(id)
-                }}
-              >
-                {label}
-              </button>
-            ))}
+        {thinking ? (
+          <div className="min-w-0">
+            <ThinkPanel think={think} />
           </div>
+        ) : (
+          <aside
+            className="card flex min-h-0 flex-col overflow-hidden lg:max-h-[calc(100dvh-56px-48px)]"
+            aria-label="Review details"
+          >
+            <div className="seg m-3 flex" role="tablist" aria-label="Review sections">
+              {(
+                [
+                  ['sum', 'Summary'],
+                  ['key', 'Key moments'],
+                  ['mv', 'Moves'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  className={cn('flex-1', tab === id && 'is-active')}
+                  onClick={() => {
+                    setTab(id)
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
-          <div className="min-h-0 flex-1 overflow-auto px-4 pb-4" role="tabpanel">
-            {tab === 'sum' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-2 text-center">
-                  <div className="rounded-xl bg-accent/60 p-3">
-                    <div className="font-display text-2xl font-bold tabular-nums">
-                      {accuracy === undefined ? '—' : `${String(Math.round(accuracy[youAre]))}%`}
+            <div className="min-h-0 flex-1 overflow-auto px-4 pb-4" role="tabpanel">
+              {tab === 'sum' && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-2 text-center">
+                    <div className="rounded-xl bg-accent/60 p-3">
+                      <div className="font-display text-2xl font-bold tabular-nums">
+                        {accuracy === undefined ? '—' : `${String(Math.round(accuracy[youAre]))}%`}
+                      </div>
+                      <div className="text-xs text-muted-foreground">Your accuracy</div>
                     </div>
-                    <div className="text-xs text-muted-foreground">Your accuracy</div>
-                  </div>
-                  <div className="rounded-xl bg-muted/60 p-3">
-                    <div className="font-display text-2xl font-bold tabular-nums">
-                      {accuracy === undefined
-                        ? '—'
-                        : `${String(Math.round(accuracy[opponentColor]))}%`}
+                    <div className="rounded-xl bg-muted/60 p-3">
+                      <div className="font-display text-2xl font-bold tabular-nums">
+                        {accuracy === undefined
+                          ? '—'
+                          : `${String(Math.round(accuracy[opponentColor]))}%`}
+                      </div>
+                      <div className="text-xs text-muted-foreground">{opponentName}</div>
                     </div>
-                    <div className="text-xs text-muted-foreground">{opponentName}</div>
                   </div>
-                </div>
 
-                {game.opening !== undefined && (
-                  <p className="text-sm text-muted-foreground">
-                    <span className="font-medium text-foreground">{game.opening.name}</span>
-                    {game.opening.eco !== undefined && ` · ${game.opening.eco}`}
-                  </p>
-                )}
-
-                {counts !== undefined && (
-                  <table className="w-full text-sm">
-                    <caption className="sr-only">Move quality, you against {opponentName}</caption>
-                    <thead>
-                      <tr className="text-xs text-muted-foreground">
-                        <th className="text-left font-medium" scope="col">
-                          Move
-                        </th>
-                        <th className="w-14 text-right font-medium" scope="col">
-                          You
-                        </th>
-                        <th className="w-14 text-right font-medium" scope="col">
-                          Them
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {QUALITY_ORDER.map((quality) => (
-                        <tr key={quality} className="border-t">
-                          <th scope="row" className="py-1.5 text-left font-normal">
-                            <span className="inline-flex items-center gap-2">
-                              <QualityGlyph quality={quality} size="sm" labelled={false} />
-                              {QUALITY_LABEL[quality]}
-                            </span>
-                          </th>
-                          <td className="text-right tabular-nums">{counts[youAre][quality]}</td>
-                          <td className="text-right text-muted-foreground tabular-nums">
-                            {counts[opponentColor][quality]}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-
-                <div className="rounded-xl bg-lilac/60 p-3 text-sm">
-                  {game.mistakeCount === 0 ? (
-                    <p>Nothing to add to your Mistake Bank from this game. Well played.</p>
-                  ) : (
-                    <p>
-                      {plural(game.mistakeCount, 'position')} saved to your{' '}
-                      <Link to="/mistakes" className="font-semibold underline underline-offset-4">
-                        Mistake Bank
-                      </Link>
-                      , ready to practise.
+                  {game.opening !== undefined && (
+                    <p className="text-sm text-muted-foreground">
+                      <span className="font-medium text-foreground">{game.opening.name}</span>
+                      {game.opening.eco !== undefined && ` · ${game.opening.eco}`}
                     </p>
                   )}
+
+                  {counts !== undefined && (
+                    <table className="w-full text-sm">
+                      <caption className="sr-only">
+                        Move quality, you against {opponentName}
+                      </caption>
+                      <thead>
+                        <tr className="text-xs text-muted-foreground">
+                          <th className="text-left font-medium" scope="col">
+                            Move
+                          </th>
+                          <th className="w-14 text-right font-medium" scope="col">
+                            You
+                          </th>
+                          <th className="w-14 text-right font-medium" scope="col">
+                            Them
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {QUALITY_ORDER.map((quality) => (
+                          <tr key={quality} className="border-t">
+                            <th scope="row" className="py-1.5 text-left font-normal">
+                              <span className="inline-flex items-center gap-2">
+                                <QualityGlyph quality={quality} size="sm" labelled={false} />
+                                {QUALITY_LABEL[quality]}
+                              </span>
+                            </th>
+                            <td className="text-right tabular-nums">{counts[youAre][quality]}</td>
+                            <td className="text-right text-muted-foreground tabular-nums">
+                              {counts[opponentColor][quality]}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+
+                  <div className="rounded-xl bg-muted/60 p-3 text-sm">
+                    {game.mistakeCount === 0 ? (
+                      <p>Nothing to add to your Mistake Bank from this game. Well played.</p>
+                    ) : (
+                      <p>
+                        {plural(game.mistakeCount, 'position')} saved to your{' '}
+                        <Link to="/mistakes" className="font-semibold underline underline-offset-4">
+                          Mistake Bank
+                        </Link>
+                        , ready to practise.
+                      </p>
+                    )}
+                  </div>
+
+                  <Button asChild variant="outline" size="sm" className="w-full">
+                    <Link to="/analysis">
+                      <Microscope className="size-4" aria-hidden="true" />
+                      Analyse further with the engine
+                    </Link>
+                  </Button>
                 </div>
+              )}
 
-                <Button asChild variant="outline" size="sm" className="w-full">
-                  <Link to="/analysis">
-                    <Microscope className="size-4" aria-hidden="true" />
-                    Analyse further with the engine
-                  </Link>
-                </Button>
-              </div>
-            )}
-
-            {tab === 'key' && (
-              <div>
-                {moments.length === 0 ? (
-                  <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-                    No turning points of your own in this game. You did not give away a position.
-                  </p>
-                ) : (
-                  <ol className="space-y-3">
-                    {moments.map((moment) => (
-                      <li key={moment.ply} className="rounded-xl border p-3">
-                        <div className="flex items-center gap-2 text-sm font-semibold">
-                          <QualityGlyph
-                            quality={moment.move.quality ?? 'mistake'}
+              {tab === 'key' && (
+                <div>
+                  {moments.length === 0 ? (
+                    <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+                      No turning points of your own in this game. You did not give away a position.
+                    </p>
+                  ) : (
+                    <ol className="space-y-3">
+                      {moments.map((moment) => (
+                        <li key={moment.ply} className="rounded-xl border p-3">
+                          <div className="flex items-center gap-2 text-sm font-semibold">
+                            <QualityGlyph
+                              quality={moment.move.quality ?? 'mistake'}
+                              size="sm"
+                              labelled={false}
+                            />
+                            Move {moment.move.moveNumber}:{' '}
+                            <span className="san">{moment.move.san}</span>
+                          </div>
+                          {moment.move.explanation !== undefined && (
+                            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                              {moment.move.explanation}
+                            </p>
+                          )}
+                          <Button
+                            variant="outline"
                             size="sm"
-                            labelled={false}
-                          />
-                          Move {moment.move.moveNumber}:{' '}
-                          <span className="san">{moment.move.san}</span>
-                        </div>
-                        {moment.move.explanation !== undefined && (
-                          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-                            {moment.move.explanation}
-                          </p>
-                        )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="mt-2 h-8 text-xs"
-                          onClick={() => {
-                            setPly(moment.ply)
-                            setOrientation(youAre)
-                          }}
-                        >
-                          Show the position before it
-                        </Button>
-                        <RetryButton move={moment.move} onRetry={setRetrying} />
-                        <PictureItButton />
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </div>
-            )}
+                            className="mt-2 h-8 text-xs"
+                            onClick={() => {
+                              setPly(moment.ply)
+                              setOrientation(youAre)
+                            }}
+                          >
+                            Show the position before it
+                          </Button>
+                          <RetryButton move={moment.move} onRetry={setRetrying} />
+                          {canThink && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="mt-2 ml-2 h-8 text-xs"
+                              onClick={() => {
+                                startThink(moment.ply)
+                                setOrientation(youAre)
+                              }}
+                            >
+                              <Lightbulb className="size-3.5" aria-hidden="true" />
+                              Think
+                            </Button>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
+              )}
 
-            {tab === 'mv' && (
-              <ol className="grid grid-cols-[2rem_1fr_1fr] items-center gap-y-0.5 text-sm">
-                {pairs.map((pair) => (
-                  <li key={pair.number} className="contents">
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {pair.number}.
-                    </span>
-                    <MoveCell
-                      move={pair.white}
-                      current={pair.white !== undefined && pair.white.ply + 1 === ply}
-                      onSelect={setPly}
-                    />
-                    <MoveCell
-                      move={pair.black}
-                      current={pair.black !== undefined && pair.black.ply + 1 === ply}
-                      onSelect={setPly}
-                    />
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
-        </aside>
+              {tab === 'mv' && (
+                <ol className="grid grid-cols-[2rem_1fr_1fr] items-center gap-y-0.5 text-sm">
+                  {pairs.map((pair) => (
+                    <li key={pair.number} className="contents">
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {pair.number}.
+                      </span>
+                      <MoveCell
+                        move={pair.white}
+                        current={pair.white !== undefined && pair.white.ply + 1 === ply}
+                        onSelect={setPly}
+                      />
+                      <MoveCell
+                        move={pair.black}
+                        current={pair.black !== undefined && pair.black.ply + 1 === ply}
+                        onSelect={setPly}
+                      />
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </aside>
+        )}
       </div>
       {retrying !== undefined && (
         <RetryPosition

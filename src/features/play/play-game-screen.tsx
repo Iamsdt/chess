@@ -5,15 +5,17 @@ import {
   Flag,
   Handshake,
   Library,
+  Lightbulb,
   RotateCcw,
   Scale,
   Swords,
   Undo2,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { Board } from '@/board'
 import { detectOpening } from '@/chess'
+import { usePublishCoachContext } from '@/coach/context/screen-context'
 import {
   Badge,
   Button,
@@ -35,8 +37,10 @@ import {
   TabsTrigger,
   useTheme,
 } from '@/design'
-import { emptyBoardShapes } from '@/domain'
+import { emptyBoardShapes, START_FEN } from '@/domain'
 import type { BoardShapes, Square } from '@/domain'
+import type { Engine } from '@/engine'
+import { ThinkBar, ThinkPanel, thinkSageCopy, useThink } from '@/think'
 
 import { formatTimeControl, remainingAt } from './clock'
 import { headline, TERMINATION_COPY } from './components/game-over-dialog'
@@ -66,17 +70,88 @@ import type { ReactNode } from 'react'
 
 export interface PlayGameScreenProps {
   readonly storage?: PlayStorage
+  /** Injected by tests so Think can run against a fake engine with no worker. */
+  readonly engine?: Engine | undefined
 }
 
-export function PlayGameScreen({ storage }: PlayGameScreenProps = {}) {
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  return ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+}
+
+export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
   const controller = usePlayGame(storage === undefined ? {} : { storage })
   const { load, settings, nowMs, review, actions } = controller
   const { pieceSet } = useTheme()
   const [resignOpen, setResignOpen] = useState(false)
   const [flipped, setFlipped] = useState(false)
+  // Think is a view over the live game, not a state of it: nothing here touches the
+  // reducer, so the game, its clock and its autosave carry on exactly as they were.
+  const [thinking, setThinking] = useState(false)
+  // Checking a candidate with the engine is help, and the game says so for the rest of the
+  // session. The saved game has no field for it yet, so this does not survive a reload.
+  const [assisted, setAssisted] = useState(false)
 
   const state = load.status === 'ready' ? load.state : null
   const game = state?.game ?? null
+  const canThink = state !== null && state.phase === 'playing' && isYourTurn(state)
+  const exitThink = useCallback(() => {
+    setThinking(false)
+  }, [])
+  const think = useThink(game?.fen ?? START_FEN, { engine, onExit: exitThink })
+  const thinkActive = thinking && canThink
+  const { exit: leaveThink, step: thinkStep, status: thinkStatus } = think
+
+  // A flag, a resignation or a draw ends the game under Think: close it with the game.
+  useEffect(() => {
+    if (thinking && !canThink) leaveThink()
+  }, [thinking, canThink, leaveThink])
+
+  if (thinkStatus === 'checking' && !assisted) setAssisted(true)
+
+  useEffect(() => {
+    if (!thinkActive) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      if (isTypingTarget(event.target)) return
+      const actions: Readonly<Record<string, 'first' | 'prev' | 'next' | 'last' | undefined>> = {
+        ArrowLeft: 'prev',
+        ArrowRight: 'next',
+        Home: 'first',
+        End: 'last',
+      }
+      const action = actions[event.key]
+      if (action === undefined) return
+      event.preventDefault()
+      thinkStep(action)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [thinkActive, thinkStep])
+
+  // What Sage sees. During a live game it sees the board but no engine lines: the engine is
+  // the opponent, so its analysis would be the answer.
+  const sideYouPlay = state?.config.youPlay ?? 'white'
+  usePublishCoachContext(
+    state === null || game === null
+      ? null
+      : {
+          position: { fen: game.fen, orientation: sideYouPlay },
+          look: thinkActive ? 'Think · live game' : 'Live game',
+          panel: thinkActive
+            ? { ctx: 'Think', ...thinkSageCopy(sideYouPlay) }
+            : {
+                ctx: `Live game · you are ${sideYouPlay === 'white' ? 'White' : 'Black'}`,
+                intro:
+                  'I stay quiet while you play. On your turn, press Think to try moves on this board without playing them.',
+                introNote: 'Checking candidates with the engine marks the game as assisted.',
+                tries: ['What is my opponent threatening?', 'Which opening is this?'],
+              },
+        },
+  )
 
   const legalMoves = useMemo(
     () => (game === null ? new Map<Square, readonly Square[]>() : buildLegalMoveMap(game)),
@@ -179,6 +254,15 @@ export function PlayGameScreen({ storage }: PlayGameScreenProps = {}) {
           ? ''
           : `${lastMove.color === you ? 'You played' : 'Stockfish played'} ${lastMove.san}.`
 
+  const statusText =
+    state.phase === 'game-over'
+      ? 'Game over.'
+      : state.thinking
+        ? 'Stockfish is thinking…'
+        : yourTurn
+          ? 'Your move.'
+          : 'Waiting for Stockfish.'
+
   const evalLabel =
     state.config.showEvaluation && state.evalCp !== null
       ? `${state.evalCp > 0 ? '+' : ''}${(state.evalCp / 100).toFixed(1)}`
@@ -196,7 +280,12 @@ export function PlayGameScreen({ storage }: PlayGameScreenProps = {}) {
               Training wheels
             </Badge>
           ) : null}
-          {evalLabel === null ? null : (
+          {assisted ? (
+            <Badge variant="outline" className="border-q-mistake/50 text-q-mistake">
+              Assisted
+            </Badge>
+          ) : null}
+          {evalLabel === null || thinkActive ? null : (
             <Badge variant="muted" aria-label={`Evaluation ${evalLabel}`}>
               {evalLabel}
             </Badge>
@@ -224,22 +313,41 @@ export function PlayGameScreen({ storage }: PlayGameScreenProps = {}) {
           <div className="w-full max-w-[min(100%,calc(100dvh-200px))] space-y-2 sm:space-y-2.5 lg:max-w-[min(100%,70vh)]">
             {strip(orientation === you ? opponent : you)}
             <div className="overflow-hidden rounded-xl shadow-[0_18px_40px_-18px_rgba(30,40,30,.25)] ring-1 ring-border">
-              <Board
-                fen={game.fen}
-                orientation={orientation}
-                movable={yourTurn && state.pending === null ? you : 'none'}
-                legalMoves={legalMoves}
-                isPromotion={(from, to) => promotesOn(game, from, to)}
-                onMove={actions.play}
-                shapes={shapes}
-                coordinates={settings.board.coordinates}
-                animationSpeed={settings.board.animation}
-                pieceSet={pieceSet}
-                label="Sparring board"
-                announcement={announcement}
-              />
+              {thinkActive ? (
+                <Board
+                  {...think.board}
+                  orientation={orientation}
+                  coordinates={settings.board.coordinates}
+                  pieceSet={pieceSet}
+                  label="Sparring board, Think"
+                />
+              ) : (
+                <Board
+                  fen={game.fen}
+                  orientation={orientation}
+                  movable={yourTurn && state.pending === null ? you : 'none'}
+                  legalMoves={legalMoves}
+                  isPromotion={(from, to) => promotesOn(game, from, to)}
+                  onMove={actions.play}
+                  shapes={shapes}
+                  coordinates={settings.board.coordinates}
+                  animationSpeed={settings.board.animation}
+                  pieceSet={pieceSet}
+                  label="Sparring board"
+                  announcement={announcement}
+                />
+              )}
             </div>
             {strip(orientation)}
+            <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 text-[13px] text-muted-foreground">
+              {thinkActive ? (
+                <ThinkBar think={think} />
+              ) : (
+                <span aria-live="polite">
+                  <b className="font-semibold text-foreground">{statusText}</b>
+                </span>
+              )}
+            </div>
             {state.error === null ? null : (
               <p role="alert" className="text-sm text-destructive">
                 {state.error}
@@ -248,157 +356,192 @@ export function PlayGameScreen({ storage }: PlayGameScreenProps = {}) {
           </div>
         </section>
 
-        <Card className="flex min-h-0 flex-col overflow-hidden p-0 lg:max-h-[calc(100dvh-56px-48px)]">
-          <div className="flex items-center gap-2 border-b px-3 py-2.5 sm:px-4 sm:py-3">
-            <div className="min-w-0 leading-tight">
-              <div className="truncate text-sm font-semibold">{opening?.name ?? 'Out of book'}</div>
-              <div className="text-xs text-muted-foreground">
-                {opening?.eco ?? 'Your own game from here'}
+        {thinkActive ? (
+          <div className="flex min-w-0 flex-col gap-2">
+            <ThinkPanel think={think} />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="min-h-11 self-start text-muted-foreground sm:min-h-0"
+              onClick={() => {
+                setResignOpen(true)
+              }}
+            >
+              <Flag aria-hidden="true" />
+              Resign
+            </Button>
+          </div>
+        ) : (
+          <Card className="flex min-h-0 flex-col overflow-hidden p-0 lg:max-h-[calc(100dvh-56px-48px)]">
+            <div className="flex items-center gap-2 border-b px-3 py-2.5 sm:px-4 sm:py-3">
+              <div className="min-w-0 leading-tight">
+                <div className="truncate text-sm font-semibold">
+                  {opening?.name ?? 'Out of book'}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {opening?.eco ?? 'Your own game from here'}
+                </div>
               </div>
             </div>
-          </div>
 
-          <Tabs defaultValue="moves" className="min-h-0 flex-1">
-            <TabsList className="mx-3 mt-2">
-              <TabsTrigger value="moves">Moves</TabsTrigger>
-              <TabsTrigger value="options">Options</TabsTrigger>
-            </TabsList>
-            <TabsContent value="moves" className="min-h-0 flex-1 overflow-auto p-2">
-              <MoveList moves={game.history} label="Moves played" />
-            </TabsContent>
-            <TabsContent value="options" className="min-h-0 flex-1 space-y-2 overflow-auto p-4">
-              <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-                Training wheels, the evaluation and take-backs are set before the game on the setup
-                screen, and stay fixed for the game so a decision cannot be changed after seeing the
-                position.
-              </p>
-              <dl className="space-y-1 text-xs">
-                <Row term="Training wheels" value={state.config.trainingWheels ? 'On' : 'Off'} />
-                <Row term="Evaluation" value={state.config.showEvaluation ? 'Shown' : 'Hidden'} />
-                <Row term="Take-backs" value={state.config.allowTakebacks ? 'Allowed' : 'Off'} />
-                <Row term="Take-backs used" value={String(state.takebacks)} />
-              </dl>
-            </TabsContent>
-          </Tabs>
-
-          {state.phase === 'game-over' ? (
-            <div className="space-y-3 border-t p-3 sm:p-4 bg-muted/20" aria-label="Game result">
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <h2
-                    className={cn(
-                      'text-base font-bold sm:text-lg',
-                      headline(state.result, you) === 'You won'
-                        ? 'text-reward'
-                        : headline(state.result, you) === 'Stockfish won'
-                          ? 'text-cta'
-                          : 'text-foreground',
-                    )}
-                  >
-                    {headline(state.result, you)}
-                  </h2>
-                  <span className="badge font-mono text-xs font-semibold">
-                    {`${state.result} ${TERMINATION_COPY[state.termination]}`.trim()}
-                  </span>
-                </div>
-                <p aria-live="polite" className="text-xs text-muted-foreground leading-relaxed">
-                  {review.status === 'queued'
-                    ? 'The full review is queued and will run in the background. Your mistakes go to the Mistake Bank when it finishes.'
-                    : review.status === 'failed'
-                      ? `${review.message} The game is saved, so you can start the review from your games list.`
-                      : 'Saving the game…'}
+            <Tabs defaultValue="moves" className="min-h-0 flex-1">
+              <TabsList className="mx-3 mt-2">
+                <TabsTrigger value="moves">Moves</TabsTrigger>
+                <TabsTrigger value="options">Options</TabsTrigger>
+              </TabsList>
+              <TabsContent value="moves" className="min-h-0 flex-1 overflow-auto p-2">
+                <MoveList moves={game.history} label="Moves played" />
+              </TabsContent>
+              <TabsContent value="options" className="min-h-0 flex-1 space-y-2 overflow-auto p-4">
+                <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+                  Training wheels, the evaluation and take-backs are set before the game on the
+                  setup screen, and stay fixed for the game so a decision cannot be changed after
+                  seeing the position.
                 </p>
-              </div>
+                <dl className="space-y-1 text-xs">
+                  <Row term="Training wheels" value={state.config.trainingWheels ? 'On' : 'Off'} />
+                  <Row term="Evaluation" value={state.config.showEvaluation ? 'Shown' : 'Hidden'} />
+                  <Row term="Take-backs" value={state.config.allowTakebacks ? 'Allowed' : 'Off'} />
+                  <Row term="Take-backs used" value={String(state.takebacks)} />
+                </dl>
+              </TabsContent>
+            </Tabs>
 
-              <div className="space-y-2 pt-1">
-                <CtaButton asChild className="w-full min-h-[40px] font-semibold">
-                  <Link to="/play">
-                    <RotateCcw className="mr-1.5 size-4" aria-hidden="true" />
-                    New game
-                  </Link>
-                </CtaButton>
+            {state.phase === 'game-over' ? (
+              <div className="space-y-3 border-t bg-muted/20 p-3 sm:p-4" aria-label="Game result">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2
+                      className={cn(
+                        'text-base font-bold sm:text-lg',
+                        headline(state.result, you) === 'You won'
+                          ? 'text-reward'
+                          : headline(state.result, you) === 'Stockfish won'
+                            ? 'text-cta'
+                            : 'text-foreground',
+                      )}
+                    >
+                      {headline(state.result, you)}
+                    </h2>
+                    <span className="badge font-mono text-xs font-semibold">
+                      {`${state.result} ${TERMINATION_COPY[state.termination]}`.trim()}
+                    </span>
+                  </div>
+                  <p aria-live="polite" className="text-xs leading-relaxed text-muted-foreground">
+                    {review.status === 'queued'
+                      ? 'The full review is queued and will run in the background. Your mistakes go to the Mistake Bank when it finishes.'
+                      : review.status === 'failed'
+                        ? `${review.message} The game is saved, so you can start the review from your games list.`
+                        : 'Saving the game…'}
+                  </p>
+                </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  {state.gameId !== undefined && review.status === 'queued' ? (
+                <div className="space-y-2 pt-1">
+                  <CtaButton asChild className="min-h-[40px] w-full font-semibold">
+                    <Link to="/play">
+                      <RotateCcw className="mr-1.5 size-4" aria-hidden="true" />
+                      New game
+                    </Link>
+                  </CtaButton>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {review.status === 'queued' ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        asChild
+                        className="min-h-[36px] text-xs sm:text-sm"
+                      >
+                        <Link to="/games/review" search={{ id: state.gameId }}>
+                          <FileText className="mr-1.5 size-3.5" aria-hidden="true" />
+                          Open review
+                        </Link>
+                      </Button>
+                    ) : null}
                     <Button
                       variant="outline"
                       size="sm"
                       asChild
-                      className="min-h-[36px] text-xs sm:text-sm"
+                      className={cn(
+                        'min-h-[36px] text-xs sm:text-sm',
+                        !(review.status === 'queued') && 'col-span-2',
+                      )}
                     >
-                      <Link to="/games/review" search={{ id: state.gameId }}>
-                        <FileText className="mr-1.5 size-3.5" aria-hidden="true" />
-                        Open review
+                      <Link to="/games">
+                        <Library className="mr-1.5 size-3.5" aria-hidden="true" />
+                        My games
                       </Link>
                     </Button>
-                  ) : null}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2 border-t p-3">
+                <Button
+                  className="min-h-11 w-full sm:min-h-9"
+                  disabled={!canThink}
+                  onClick={() => {
+                    think.restart()
+                    setThinking(true)
+                  }}
+                >
+                  <Lightbulb aria-hidden="true" />
+                  Think
+                </Button>
+                <div className="grid grid-cols-2 gap-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    asChild
-                    className={cn(
-                      'min-h-[36px] text-xs sm:text-sm',
-                      !(state.gameId !== undefined && review.status === 'queued') && 'col-span-2',
-                    )}
+                    disabled={!canTakeBack(state)}
+                    onClick={actions.takeback}
                   >
-                    <Link to="/games">
-                      <Library className="mr-1.5 size-3.5" aria-hidden="true" />
-                      My games
-                    </Link>
+                    <Undo2 aria-hidden="true" />
+                    Take back
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={state.phase !== 'playing' || state.drawOffer === 'pending'}
+                    onClick={actions.offerDraw}
+                  >
+                    <Handshake aria-hidden="true" />
+                    Offer draw
                   </Button>
                 </div>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-2 border-t p-3">
-              <div className="grid grid-cols-2 gap-2">
+                {claimable === null ? null : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={actions.claimDraw}
+                  >
+                    <Scale aria-hidden="true" />
+                    Claim the draw
+                  </Button>
+                )}
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
-                  disabled={!canTakeBack(state)}
-                  onClick={actions.takeback}
+                  className="w-full text-muted-foreground"
+                  disabled={state.phase !== 'playing'}
+                  onClick={() => {
+                    setResignOpen(true)
+                  }}
                 >
-                  <Undo2 aria-hidden="true" />
-                  Take back
+                  <Flag aria-hidden="true" />
+                  Resign
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={state.phase !== 'playing' || state.drawOffer === 'pending'}
-                  onClick={actions.offerDraw}
-                >
-                  <Handshake aria-hidden="true" />
-                  Offer draw
-                </Button>
+                <p aria-live="polite" className="min-h-4 text-center text-xs text-muted-foreground">
+                  {state.drawOffer === 'pending'
+                    ? 'Draw offered. Stockfish is considering it.'
+                    : state.drawOffer === 'declined'
+                      ? 'Stockfish would rather play on.'
+                      : ''}
+                </p>
               </div>
-              {claimable === null ? null : (
-                <Button variant="outline" size="sm" className="w-full" onClick={actions.claimDraw}>
-                  <Scale aria-hidden="true" />
-                  Claim the draw
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full text-muted-foreground"
-                disabled={state.phase !== 'playing'}
-                onClick={() => {
-                  setResignOpen(true)
-                }}
-              >
-                <Flag aria-hidden="true" />
-                Resign
-              </Button>
-              <p aria-live="polite" className="min-h-4 text-center text-xs text-muted-foreground">
-                {state.drawOffer === 'pending'
-                  ? 'Draw offered. Stockfish is considering it.'
-                  : state.drawOffer === 'declined'
-                    ? 'Stockfish would rather play on.'
-                    : ''}
-              </p>
-            </div>
-          )}
-        </Card>
+            )}
+          </Card>
+        )}
       </div>
 
       <GuardDialog

@@ -8,13 +8,11 @@ import {
 } from '@/domain'
 
 import { CoachError, type CoachDelta, type CoachPort, type CoachSendOptions } from './port'
-import { SHOWCASE_SCRIPT } from './showcase-script'
 
 /**
  * A `CoachPort` that answers from a script.
  *
- * Why it exists beyond tests: S09 ships before any provider does, so this is
- * what the panel runs on in development, in the gallery and in e2e. It streams
+ * A test double: the app never answers from a script. It streams
  * the way a real provider does — a chunk at a time, abortable at every chunk —
  * so nothing in the UI is written against a shape only a mock can produce.
  */
@@ -49,8 +47,6 @@ const FORK_FEN = 'r4rk1/pp3ppp/2p5/6n1/3P4/2P5/PP3P1P/R3Q1K1 b - - 0 17'
  * the prototype's canned replies so the mock reads like the approved design.
  */
 export const DEFAULT_MOCK_SCRIPT: readonly MockCoachReply[] = [
-  // Showcase replies first so their exact prompts win over the looser patterns below.
-  ...SHOWCASE_SCRIPT,
   {
     match: /knight|fork/i,
     text: "It's one pattern. After you castle, your **queen often sits a knight-jump away from your king**. Here's the game from Tuesday.",

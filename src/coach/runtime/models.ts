@@ -172,3 +172,29 @@ export async function testConnection(
     return { ok: false, message: toCoachError(error, context).message }
   }
 }
+
+export type ProbeResult =
+  | { readonly kind: 'ok'; readonly ids: readonly string[] }
+  | { readonly kind: 'http'; readonly status: number }
+  | { readonly kind: 'network' }
+
+/**
+ * The bare "GET {base}/models" check behind Settings' Test connection. Unlike
+ * {@link listModels} it keeps the HTTP status and tells "answered with an error" apart from
+ * "never answered", because those need different advice. Never throws.
+ */
+export async function probeModels(
+  config: CoachModelConfig,
+  deps: ListDeps = {},
+): Promise<ProbeResult> {
+  const doFetch = deps.fetch ?? ((url: string, init?: RequestInit) => fetch(url, init))
+  const { url, headers } = requestFor(config)
+  try {
+    const response = await doFetch(url, { headers, signal: AbortSignal.timeout(LIST_TIMEOUT_MS) })
+    if (!response.ok) return { kind: 'http', status: response.status }
+    const body: unknown = await response.json().catch(() => undefined)
+    return { kind: 'ok', ids: parseModels(config, body).map((m) => m.id) }
+  } catch {
+    return { kind: 'network' }
+  }
+}

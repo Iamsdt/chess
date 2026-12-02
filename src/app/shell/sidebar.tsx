@@ -14,6 +14,9 @@ import type { ShellScreen } from '../screens'
 const importSidebarLive = () => importLazy(() => import('./sidebar-live'))
 
 const ProfileLabel = lazy(async () => ({ default: (await importSidebarLive()).ProfileLabel }))
+const MistakeCountBadge = lazy(async () => ({
+  default: (await importSidebarLive()).MistakeCountBadge,
+}))
 
 export interface SidebarProps {
   screen: ShellScreen
@@ -37,15 +40,9 @@ function NavBadgeMark({ item, mini }: { item: NavItem; mini: boolean }) {
     )
   }
   return (
-    <span
-      className={cn(
-        'ml-auto rounded-full bg-destructive-soft px-2 font-mono text-[11px] font-medium text-destructive',
-        mini && 'absolute top-1.5 right-2 size-2 overflow-hidden p-0 text-[0px]',
-      )}
-      {...(mini ? { 'aria-hidden': true } : {})}
-    >
-      {item.badge.count}
-    </span>
+    <Suspense fallback={null}>
+      <MistakeCountBadge mini={mini} />
+    </Suspense>
   )
 }
 

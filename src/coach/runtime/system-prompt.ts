@@ -165,7 +165,8 @@ function dynamicSections(context: CoachContext): readonly Section[] {
   if (engine !== undefined) sections.push({ text: engine, keep: 7 })
   if (context.user !== undefined) {
     const { displayName, puzzleRating, sparringRating, goals } = context.user
-    const aims = goals === undefined || goals.length === 0 ? '' : ` Their goals: ${goals.join(', ')}.`
+    const aims =
+      goals === undefined || goals.length === 0 ? '' : ` Their goals: ${goals.join(', ')}.`
     sections.push({
       text: `Learner: ${displayName}. Puzzle rating ${String(puzzleRating)}, play rating ${String(sparringRating)}.${aims} Match your explanation to that level: simpler ideas and fewer variations the lower the rating.`,
       keep: 6,
@@ -205,7 +206,6 @@ function guardText(context: CoachContext): string | undefined {
   const about = shown.length === 0 ? '' : ` (${shown.join(', ')})`
   return `Spoiler guard is ON. The learner is solving a puzzle${about}. Do NOT reveal the solution or the first move, even if you can see it. Give graded hints only, one level at a time, unless they explicitly ask to be shown.`
 }
-
 
 export interface SystemPromptOptions {
   /** Overrides the screen's default mode. */

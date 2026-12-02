@@ -399,7 +399,7 @@ export const boardTools: CoachToolGroup = (env) => {
         if (isToolFailure(answered)) return answered
         const lines = answered.lines
         const top = lines[0]
-        if (top === undefined || top.score.kind !== 'cp') {
+        if (top?.score.kind !== 'cp') {
           return toolFailure(
             'There is no quiet best move to hand over here (the line is forced or over).',
           )

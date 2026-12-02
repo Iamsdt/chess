@@ -201,7 +201,7 @@ describe('ProgressScreen', () => {
   it('renders heading with accessible name "Growth"', async () => {
     renderProgressScreen()
     expect(await screen.findByRole('heading', { level: 1, name: 'Growth' })).toBeInTheDocument()
-    expect(screen.getByText('Only you vs you. No leaderboards, ever.')).toBeInTheDocument()
+    expect(screen.getByText('Only you against you. No leaderboards, ever.')).toBeInTheDocument()
   })
 
   it('passes automated accessibility checks, empty and filled', async () => {
@@ -270,7 +270,6 @@ describe('ProgressScreen', () => {
     expect(screen.getByRole('heading', { level: 3, name: /Getting stronger/i })).toBeInTheDocument()
     const trainLinks = screen.getAllByRole('link', { name: /Train this/i })
     expect(trainLinks[0]).toHaveAttribute('href', '/puzzles')
-    expect(screen.getByRole('button', { name: /Ask Sage about Mate in 2/ })).toBeInTheDocument()
   })
 
   it('switches time range and re-labels the comparison', async () => {

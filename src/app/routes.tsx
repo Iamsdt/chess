@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, lazyRouteComponent } from '@tanstack/react-router'
+import { createRootRoute, createRoute, lazyRouteComponent, Navigate } from '@tanstack/react-router'
 
 import { RootDocument, ShellLayout, ShellNotFound } from './layouts'
 import { importLazy } from './lazy-import'
@@ -48,9 +48,9 @@ function screenRoute<Id extends ScreenId>(id: Id, path: (typeof SCREENS)[Id]['pa
   return createRoute({ getParentRoute: () => shellRoute, path, component: componentFor(id) })
 }
 
-/** `/learn/lesson?id=…` — which lesson to open. Anything else in the query is ignored. */
-function lessonSearch(search: Record<string, unknown>): { id?: string } {
-  return typeof search.id === 'string' && search.id !== '' ? { id: search.id } : {}
+/** `/drills/calc?rung=…` — which rung to open; without it the ladder's overview shows. */
+function calcSearch(search: Record<string, unknown>): { rung?: string } {
+  return typeof search.rung === 'string' && search.rung !== '' ? { rung: search.rung } : {}
 }
 
 /** `/games/review?id=…` — which game to review. */
@@ -65,11 +65,26 @@ const reviewRoute = createRoute({
   validateSearch: reviewSearch,
 })
 
-const lessonRoute = createRoute({
+const calcRoute = createRoute({
   getParentRoute: () => shellRoute,
-  path: SCREENS.lesson.path,
-  component: componentFor('lesson'),
-  validateSearch: lessonSearch,
+  path: SCREENS.calc.path,
+  component: componentFor('calc'),
+  validateSearch: calcSearch,
+})
+
+const learnRedirectTarget = () => <Navigate to={SCREENS.calc.path} replace />
+
+/** The course map is gone; its old addresses land on the ladder. */
+const learnRedirect = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/learn',
+  component: learnRedirectTarget,
+})
+
+const learnSplatRedirect = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/learn/$',
+  component: learnRedirectTarget,
 })
 
 const shellRoutes = [
@@ -80,10 +95,11 @@ const shellRoutes = [
   screenRoute('puzzle', '/puzzles/solve'),
   screenRoute('puzzle-rush', '/puzzles/rush'),
   screenRoute('session-summary', '/puzzles/summary'),
-  screenRoute('learn', '/learn'),
-  lessonRoute,
+  learnRedirect,
+  learnSplatRedirect,
   screenRoute('endgames', '/drills/endgames'),
   screenRoute('vision', '/drills/vision'),
+  calcRoute,
   screenRoute('mistakes', '/mistakes'),
   screenRoute('games', '/games'),
   reviewRoute,
@@ -119,17 +135,9 @@ const jobsDevRoute = createRoute({
   component: lazyRouteComponent(() => importLazy(() => import('@/jobs/dev-panel')), 'JobsDevPanel'),
 })
 
-/** Sage feature preview: every planned feature with a button that demos it on the mock. */
-const sageLabRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/dev/sage',
-  component: lazyRouteComponent(() => importLazy(() => import('@/coach/dev')), 'SageLab'),
-})
-
 export const routeTree = rootRoute.addChildren([
   shellRoute.addChildren(shellRoutes),
   onboardingRoute,
   kitchenSinkRoute,
   jobsDevRoute,
-  sageLabRoute,
 ])

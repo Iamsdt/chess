@@ -82,7 +82,7 @@ export function SessionSummary({ navigate }: SessionSummaryProps) {
           }
           action={
             <Button
-              className="btn btn-cta"
+              className="btn btn-default"
               onClick={() => {
                 navigate('/puzzles/solve')
               }}
@@ -238,7 +238,7 @@ export function SessionSummary({ navigate }: SessionSummaryProps) {
             Done for today
           </Button>
           <Button
-            className="btn btn-cta w-full sm:w-auto"
+            className="btn btn-default w-full sm:w-auto"
             onClick={() => {
               navigate('/puzzles/solve')
             }}

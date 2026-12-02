@@ -145,7 +145,7 @@ export function EndgameWorkspace({
     <>
       {/* Drill Board Section */}
       <section
-        className="flex flex-1 min-w-0 items-center justify-center h-full max-h-[calc(100dvh-56px-32px)]"
+        className="flex h-full max-h-[calc(100dvh-56px-32px)] min-w-0 flex-1 items-center justify-center"
         aria-label="Drill board"
       >
         <div className="w-full max-w-[min(100%,calc(100dvh-56px-48px-90px),620px)] space-y-2 sm:space-y-2.5">
@@ -174,7 +174,7 @@ export function EndgameWorkspace({
           </div>
 
           {/* Board Container */}
-          <div className="overflow-hidden rounded-xl shadow-[0_18px_40px_-18px_rgba(30,40,30,.45)] ring-1 ring-border aspect-square">
+          <div className="aspect-square overflow-hidden rounded-xl shadow-[0_18px_40px_-18px_rgba(30,40,30,.45)] ring-1 ring-border">
             {session === null ? (
               <EmptyState
                 icon={Box}
@@ -240,14 +240,16 @@ export function EndgameWorkspace({
 
       {/* Drill Details & Actions */}
       <aside
-        className="card flex w-full flex-col overflow-hidden shrink-0 h-full max-h-[calc(100dvh-56px-32px)] max-lg:order-2 lg:w-80 xl:w-[360px]"
+        className="card flex h-full max-h-[calc(100dvh-56px-32px)] w-full shrink-0 flex-col overflow-hidden max-lg:order-2 lg:w-80 xl:w-[360px]"
         aria-label="Drill details"
       >
-        <div className="border-b p-3.5 sm:p-4 shrink-0">
+        <div className="shrink-0 border-b p-3.5 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="eyebrow">{ENDGAME_CATEGORY_LABELS[drill.category]} · drill</p>
-              <h2 className="mt-0.5 text-base leading-snug font-bold sm:text-lg">{drill.headline}</h2>
+              <h2 className="mt-0.5 text-base leading-snug font-bold sm:text-lg">
+                {drill.headline}
+              </h2>
             </div>
             <div className="flex flex-wrap gap-1.5">
               <span className="badge badge-reward text-xs">Par {String(drill.par)}</span>
@@ -262,7 +264,7 @@ export function EndgameWorkspace({
         </div>
 
         {/* Drill Action Buttons */}
-        <div className="border-b bg-muted/20 p-3 sm:px-4 shrink-0">
+        <div className="shrink-0 border-b bg-muted/20 p-3 sm:px-4">
           <div className="grid grid-cols-3 gap-2">
             <Button
               variant="outline"

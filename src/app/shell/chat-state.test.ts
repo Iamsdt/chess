@@ -5,9 +5,9 @@ import { readStoredChatState, writeStoredChatState } from './chat-storage'
 
 import type { ChatScreen } from '../screens'
 
-const wide: ChatScreen = { initial: 'open', quick: [] }
-const startsClosed: ChatScreen = { initial: 'closed', quick: [] }
-const noPanel: ChatScreen = { initial: 'none', quick: [] }
+const wide: ChatScreen = { initial: 'open', tries: [] }
+const startsClosed: ChatScreen = { initial: 'closed', tries: [] }
+const noPanel: ChatScreen = { initial: 'none', tries: [] }
 
 describe('chat panel state', () => {
   beforeEach(() => {

@@ -1,6 +1,5 @@
 import {
   BoardLensIcon,
-  BookIcon,
   CastleIcon,
   CrossedSwordsIcon,
   KnightIcon,
@@ -15,10 +14,11 @@ import {
 
 import type { NavId, ScreenId } from './screens'
 
-/** A count, a dot or a short tag beside a sidebar entry. Counts are static until S15
- *  supplies real numbers; the tag marks a section held back from this release. */
+/** A dot, a short tag, or a count read from the learner's data beside a sidebar entry.
+ *  `live` names which stored count to show; nothing is drawn while it is zero. The tag
+ *  marks a section held back from this release. */
 export type NavBadge =
-  { readonly count: number } | { readonly dot: true } | { readonly label: string }
+  { readonly live: 'mistakes' } | { readonly dot: true } | { readonly label: string }
 
 export interface NavItem {
   readonly id: NavId
@@ -43,19 +43,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { id: 'play', label: 'Play', icon: KnightIcon, screen: 'play-setup', key: 'p' },
       { id: 'puzzles', label: 'Puzzles', icon: CrossedSwordsIcon, screen: 'puzzles', key: 'z' },
       {
-        id: 'learn',
-        label: 'Learn',
-        icon: BookIcon,
-        screen: 'learn',
-        key: 'l',
-      },
-      {
         id: 'mistakes',
         label: 'Mistakes',
         icon: ToppledKingIcon,
         screen: 'mistakes',
         key: 'm',
-        badge: { count: 7 },
+        badge: { live: 'mistakes' },
       },
     ],
   },

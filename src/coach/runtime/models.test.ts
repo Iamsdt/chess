@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { isCoachError } from '../port'
 
-import { listModels, testConnection } from './models'
+import { listModels, probeModels, testConnection } from './models'
 
 import type { LanguageModel } from 'ai'
 
@@ -143,5 +143,31 @@ describe('testConnection', () => {
       baseUrl: 'http://x.test/v1',
     })
     expect(result).toEqual({ ok: false, message: 'Pick or type a model name first.' })
+  })
+})
+
+describe('probeModels', () => {
+  const config = { provider: 'openai', model: 'gpt-5-mini', apiKey: 'sk-x' } as const
+
+  it('returns the ids and sends a bearer key', async () => {
+    const fetcher = vi.fn((_url: string, _init?: RequestInit) =>
+      Promise.resolve(jsonResponse({ data: [{ id: 'gpt-5-mini' }] })),
+    )
+    expect(await probeModels(config, { fetch: fetcher })).toEqual({
+      kind: 'ok',
+      ids: ['gpt-5-mini'],
+    })
+    expect(fetcher.mock.calls[0]?.[0]).toBe('https://api.openai.com/v1/models')
+    expect(fetcher.mock.calls[0]?.[1]?.headers).toEqual({ authorization: 'Bearer sk-x' })
+  })
+
+  it('keeps the status of an error answer', async () => {
+    const fetcher = vi.fn(() => Promise.resolve(jsonResponse({}, 401)))
+    expect(await probeModels(config, { fetch: fetcher })).toEqual({ kind: 'http', status: 401 })
+  })
+
+  it('reports a network failure without throwing', async () => {
+    const fetcher = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+    expect(await probeModels(config, { fetch: fetcher })).toEqual({ kind: 'network' })
   })
 })

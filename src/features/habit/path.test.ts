@@ -8,7 +8,6 @@ function input(overrides: Partial<PathInput> = {}): PathInput {
     dueMistakes: 0,
     totalMistakes: 0,
     weakestTheme: undefined,
-    nextLesson: undefined,
     reviewTarget: undefined,
     reviewedToday: false,
     dailyMinutes: 5,
@@ -115,45 +114,6 @@ describe('planPath · starting practice directly', () => {
   })
 })
 
-describe('planPath · lessons', () => {
-  const nextLesson = { id: 'lesson-forks', title: 'Forks', minutes: 6 }
-
-  it('puts the next lesson in the day, after the daily puzzle, naming the lesson to open', () => {
-    const steps = planPath(input({ nextLesson }))
-    expect(ids(steps)).toEqual(['daily-puzzle', 'lesson', 'puzzles'])
-    expect(steps[1]).toMatchObject({
-      title: 'Lesson: Forks',
-      minutes: 6,
-      href: '/learn/lesson',
-      lessonId: 'lesson-forks',
-      done: false,
-    })
-  })
-
-  it('is done once a lesson session happened today, and not for other practice', () => {
-    expect(planPath(input({ nextLesson, todayKinds: ['lesson'] }))[1]?.done).toBe(true)
-    expect(planPath(input({ nextLesson, todayKinds: ['vision-drill'] }))[1]?.done).toBe(false)
-  })
-
-  it('leaves the lesson out when there is none to offer', () => {
-    expect(ids(planPath(input()))).not.toContain('lesson')
-  })
-
-  it('keeps the day to four steps with a lesson, and keeps due mistakes in it', () => {
-    const steps = planPath(
-      input({
-        nextLesson,
-        totalMistakes: 9,
-        dueMistakes: 9,
-        reviewTarget: { id: 'g1', opponent: 'Stockfish 1200' },
-        dailyMinutes: 30,
-      }),
-    )
-    expect(steps).toHaveLength(4)
-    expect(ids(steps)).toEqual(['daily-puzzle', 'lesson', 'puzzles', 'mistakes'])
-  })
-})
-
 describe('planPath · reviewing a game', () => {
   const reviewTarget = { id: 'game-7', opponent: 'Stockfish 1200' }
 
@@ -212,14 +172,6 @@ describe('planPath · fixture profiles', () => {
       expected: ['daily-puzzle', 'mistakes'],
     },
     {
-      name: 'learner mid-course',
-      input: input({
-        dailyMinutes: 15,
-        nextLesson: { id: 'lesson-1', title: 'Forks', minutes: 5 },
-      }),
-      expected: ['daily-puzzle', 'lesson'],
-    },
-    {
       name: 'player with an unreviewed game',
       input: input({ dailyMinutes: 15, reviewTarget: { id: 'g1', opponent: 'Stockfish 1200' } }),
       expected: ['daily-puzzle', 'review'],
@@ -231,15 +183,14 @@ describe('planPath · fixture profiles', () => {
         totalMistakes: 20,
         dueMistakes: 6,
         weakestTheme: { id: 'pin', label: 'Pins' },
-        nextLesson: { id: 'lesson-2', title: 'Pins', minutes: 6 },
         reviewTarget: { id: 'g2', opponent: 'Stockfish 1500' },
       }),
       expected: ['daily-puzzle', 'mistakes'],
     },
   ]
 
-  it('covers exactly six fixture profiles', () => {
-    expect(profiles).toHaveLength(6)
+  it('covers exactly five fixture profiles', () => {
+    expect(profiles).toHaveLength(5)
   })
 
   it.each(profiles)('plans a sensible day for the $name', ({ input: profile, expected }) => {

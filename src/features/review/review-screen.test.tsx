@@ -14,6 +14,7 @@ import { axe } from 'vitest-axe'
 import { clearAllData, gamesRepo } from '@/data'
 import { ThemeProvider } from '@/design'
 import { domainError, err, ok } from '@/domain'
+import type { Engine } from '@/engine'
 
 import { GAME_ID, SCHOLARS, gameFrom, scripted } from './review-fixtures'
 import { createReviewHandler } from './review-job'
@@ -46,10 +47,14 @@ beforeAll(() => {
 
 const axeOptions = { rules: { 'color-contrast': { enabled: false } } }
 
-function renderReview(path = `/games/review?id=${GAME_ID}`) {
+function renderReview(path = `/games/review?id=${GAME_ID}`, engine?: Engine) {
   const root = createRootRoute()
   const routes = [
-    createRoute({ getParentRoute: () => root, path: '/games/review', component: ReviewScreen }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/games/review',
+      component: () => <ReviewScreen engine={engine} />,
+    }),
     createRoute({ getParentRoute: () => root, path: '/games', component: () => <div>Games</div> }),
     createRoute({
       getParentRoute: () => root,
@@ -196,6 +201,17 @@ describe('ReviewScreen', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /Show the position before it/ }))
       expect(screen.getByText('5 / 7')).toBeInTheDocument()
+    })
+
+    it('starts Think on the position before a key moment, and leaves without spoiling it', async () => {
+      renderReview(`/games/review?id=${GAME_ID}`, {} as Engine)
+      await screen.findByRole('tabpanel')
+      fireEvent.click(screen.getByRole('tab', { name: 'Key moments' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Think' }))
+
+      expect(await screen.findByLabelText('Review board, Think')).toBeInTheDocument()
+      expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument()
+      expect(screen.queryByText(/Nge7 was the engine/)).not.toBeInTheDocument()
     })
 
     it('offers to retry the turning point, on the position before it', async () => {

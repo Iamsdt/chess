@@ -7,15 +7,17 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 
 import { gamesRepo, newGameId, settingsRepo } from '@/data'
 import { ThemeProvider } from '@/design'
-import { makeEngineEval, ok, START_FEN, toJobId, toTimestamp, toUci } from '@/domain'
+import { makeEngineEval, makeEngineLine, now, ok, START_FEN, toJobId, toUci } from '@/domain'
 import type { EngineEval, EngineLine, Result } from '@/domain'
+import { createEngine, type Engine, type EngineEnvironment } from '@/engine'
+import { createFakeEngineFleet } from '@/engine/testing/fake-engine'
 
 import { createPlayState, playReducer } from './machine'
 import { createSavedGame } from './persistence'
@@ -80,11 +82,15 @@ const ports: PlayPorts = {
   random: () => 0.99,
 }
 
-function renderAt(path: '/play' | '/play/game') {
+function renderAt(path: '/play' | '/play/game', engine?: Engine) {
   const rootRoute = createRootRoute()
   const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: '/play', component: PlaySetupScreen }),
-    createRoute({ getParentRoute: () => rootRoute, path: '/play/game', component: PlayGameScreen }),
+    createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/play/game',
+      component: () => <PlayGameScreen engine={engine} />,
+    }),
     createRoute({
       getParentRoute: () => rootRoute,
       path: '/games',
@@ -178,11 +184,12 @@ async function setupFormReady() {
   return screen.findByRole('slider', { name: 'Opponent rating' })
 }
 
-async function seed(): Promise<void> {
-  const state = playReducer(
-    createPlayState(config(), newGameId(), toTimestamp(1_700_000_000_000)),
-    { type: 'start', at: toTimestamp(1_700_000_000_000) },
-  )
+async function seed(overrides: Partial<PlayConfig> = {}): Promise<void> {
+  const at = now()
+  const state = playReducer(createPlayState(config(overrides), newGameId(), at), {
+    type: 'start',
+    at,
+  })
   await createSavedGame(state)
 }
 
@@ -222,5 +229,96 @@ describe('the game screen', () => {
     await screen.findByRole('grid', { name: 'Sparring board' })
     const results = await axe(container, axeOptions)
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
+
+const ENVIRONMENT: EngineEnvironment = {
+  hardwareConcurrency: 8,
+  deviceMemoryGb: 8,
+  hasSharedArrayBuffer: true,
+  crossOriginIsolated: true,
+}
+
+describe('Think in a live game', () => {
+  it('opens on the current position and Done returns to the same game, clock still running', async () => {
+    const user = userEvent.setup()
+    await seed({ timeControl: { kind: 'increment', initialMs: 600_000, incrementMs: 0 } })
+    renderAt('/play/game')
+    await screen.findByRole('grid', { name: 'Sparring board' })
+    expect(screen.getByText('Your move.')).toBeVisible()
+    const clock = () => screen.getByLabelText('You clock').textContent
+
+    await user.click(screen.getByRole('button', { name: 'Think' }))
+    expect(await screen.findByText('Add at least one candidate.')).toBeVisible()
+    expect(screen.getByRole('grid', { name: 'Sparring board, Think' })).toBeVisible()
+    expect(screen.queryByRole('grid', { name: 'Sparring board' })).not.toBeInTheDocument()
+    // Thinking is not a pause: the learner's clock is still on the screen, and still running.
+    const before = clock()
+    await waitFor(
+      () => {
+        expect(clock()).not.toBe(before)
+      },
+      { timeout: 3000 },
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+    expect(await screen.findByRole('grid', { name: 'Sparring board' })).toBeVisible()
+    expect(screen.getByText('Your move.')).toBeVisible()
+    expect(screen.getByText(/No moves yet/)).toBeVisible()
+    expect(screen.queryByText('Assisted')).not.toBeInTheDocument()
+  })
+
+  it('marks the game as assisted once a candidate is checked with the engine', async () => {
+    const user = userEvent.setup()
+    await seed()
+    const fleet = createFakeEngineFleet({ autoFinishOnStop: true })
+    const engine = createEngine({ spawn: fleet.factory, environment: ENVIRONMENT, baseUrl: '/' })
+    renderAt('/play/game', engine)
+    await screen.findByRole('grid', { name: 'Sparring board' })
+
+    await user.click(screen.getByRole('button', { name: 'Think' }))
+    const think = within(await screen.findByRole('grid', { name: 'Sparring board, Think' }))
+    fireEvent.click(think.getByRole('gridcell', { name: /e2/ }))
+    fireEvent.click(think.getByRole('gridcell', { name: /e4/ }))
+    await user.click(await screen.findByRole('button', { name: 'Good' }))
+    await user.click(screen.getByRole('button', { name: 'Check with engine' }))
+
+    expect(await screen.findByText('Assisted')).toBeVisible()
+    await waitFor(() => {
+      expect(fleet.clients[0]?.current).toBeTruthy()
+    })
+    await act(async () => {
+      fleet.clients[0]?.current?.finish({
+        depth: 14,
+        lines: [
+          makeEngineLine({
+            multipv: 1,
+            depth: 14,
+            score: { kind: 'cp', value: 30 },
+            pv: ['e2e4', 'e7e5'].map(toUci),
+          }),
+        ],
+      })
+      await Promise.resolve()
+    })
+    await user.click(await screen.findByRole('button', { name: 'Done' }))
+    // Back in the game, still assisted, and nothing was played.
+    expect(await screen.findByRole('grid', { name: 'Sparring board' })).toBeVisible()
+    expect(screen.getByText('Assisted')).toBeVisible()
+    expect(screen.getByText(/No moves yet/)).toBeVisible()
+    await engine.shutdown()
+  })
+
+  it('closes Think when the game ends under it', async () => {
+    const user = userEvent.setup()
+    await seed()
+    renderAt('/play/game')
+    await screen.findByRole('grid', { name: 'Sparring board' })
+    await user.click(screen.getByRole('button', { name: 'Think' }))
+    await screen.findByText('Add at least one candidate.')
+    await user.click(screen.getByRole('button', { name: /Resign/ }))
+    await user.click(await screen.findByRole('button', { name: 'Resign and review' }))
+    expect(await screen.findByRole('heading', { name: 'Stockfish won' })).toBeVisible()
+    expect(screen.queryByText('Add at least one candidate.')).not.toBeInTheDocument()
   })
 })

@@ -18,7 +18,6 @@ import {
   kvRepo,
   gamesRepo,
   mistakesRepo,
-  packsRepo,
   profileRepo,
   puzzlesRepo,
   sessionsRepo,
@@ -43,7 +42,6 @@ import {
   toTimestamp,
 } from '@/domain'
 import { advanceStreak } from '@/features/habit'
-import { testPack } from '@/features/learn/learn-fixtures'
 
 import { TodayScreen } from './today-screen'
 
@@ -90,11 +88,6 @@ function renderTodayScreen() {
     path: '/friends/live',
     component: () => <div>Friends Live</div>,
   })
-  const dummyLesson = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/learn/lesson',
-    component: () => <div>Lesson</div>,
-  })
   const dummyOpenings = createRoute({
     getParentRoute: () => rootRoute,
     path: '/openings',
@@ -131,7 +124,6 @@ function renderTodayScreen() {
     dummyPuzzles,
     dummyMistakes,
     dummyFriends,
-    dummyLesson,
     dummyOpenings,
     dummySolve,
     dummyPlay,
@@ -155,7 +147,7 @@ const DAY = 86_400_000
 const todayString = () => new Date().toISOString().slice(0, 10)
 
 async function addSession(
-  kind: 'daily-puzzle' | 'adaptive-puzzles' | 'sparring' | 'lesson',
+  kind: 'daily-puzzle' | 'adaptive-puzzles' | 'sparring',
   minutes: number,
   id: string,
 ) {
@@ -266,12 +258,12 @@ describe('TodayScreen', () => {
     expect(heading).toHaveTextContent(/^Good (morning|afternoon|evening)$/)
 
     expect(screen.getByRole('heading', { level: 2, name: "Today's path" })).toBeInTheDocument()
-    expect(screen.getByText('Daily puzzle')).toBeInTheDocument()
-    expect(screen.getByText('Solve a few puzzles')).toBeInTheDocument()
-    expect(screen.getByText(/0 of 3/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Daily puzzle, 2 min' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Solve a few puzzles, 5 min' })).toBeInTheDocument()
+    expect(screen.getByText(/0 of 3 done/)).toBeInTheDocument()
     expect(screen.getByText(/0 of 15 min today/)).toBeInTheDocument()
 
-    expect(screen.getByText('Start your streak today')).toBeInTheDocument()
+    expect(screen.getByText(/start your streak today/)).toBeInTheDocument()
     expect(screen.getByText(/Solve a few rated puzzles/)).toBeInTheDocument()
     expect(screen.getByText(/Nothing saved yet/)).toBeInTheDocument()
     expect(screen.getByText(/shows up here/)).toBeInTheDocument()
@@ -294,11 +286,9 @@ describe('TodayScreen', () => {
     await addSession('daily-puzzle', 2, 's-daily')
     renderTodayScreen()
 
-    expect(await screen.findByText(/1 of 3/)).toBeInTheDocument()
-    const path = screen.getByRole('list', { name: '', hidden: true })
-    expect(path).toBeDefined()
-    expect(screen.getByText('Done')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Start · 5 min/ })).toBeInTheDocument()
+    expect(await screen.findByText(/1 of 3 done/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Daily puzzle, 2 min, done' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Solve a few puzzles, 5 min' })).toBeInTheDocument()
   })
 
   it('finishes the day when every step is done, and offers a game for anyone with time', async () => {
@@ -308,9 +298,15 @@ describe('TodayScreen', () => {
     await addSession('sparring', 8, 's-game')
     renderTodayScreen()
 
-    expect(await screen.findByText(/3 of 3/)).toBeInTheDocument()
-    expect(screen.getByText(/That's today's path/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Play' })).toHaveAttribute('href', '/play')
+    expect(await screen.findByText(/3 of 3 done/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Play a game against Stockfish, 10 min, done' }),
+    ).toHaveAttribute('href', '/play')
+    // The game is played, so the Play card turns into a way back to it.
+    expect(screen.getByRole('link', { name: 'Review your games' })).toHaveAttribute(
+      'href',
+      '/games',
+    )
   })
 
   it('puts a due mistake on the board as the next step', async () => {
@@ -322,9 +318,8 @@ describe('TodayScreen', () => {
     renderTodayScreen()
 
     expect(
-      await screen.findByRole('heading', { level: 3, name: 'Give a mistake a second chance' }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: /Mistake review: White to play/ })).toBeInTheDocument()
+      await screen.findByRole('link', { name: 'Give a mistake a second chance, 1 min' }),
+    ).toHaveAttribute('href', '/mistakes')
     expect(screen.getByText('vs Stockfish 1200')).toBeInTheDocument()
     expect(screen.getByText(/1 due · 1 saved/)).toBeInTheDocument()
   })
@@ -334,7 +329,7 @@ describe('TodayScreen', () => {
     await seedThemes()
     renderTodayScreen()
 
-    expect(await screen.findByText('Sharpen mate in 2')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Sharpen mate in 2/ })).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { level: 3, name: 'Mate in 2 is your toughest theme' }),
     ).toBeInTheDocument()
@@ -345,26 +340,12 @@ describe('TodayScreen', () => {
     )
   })
 
-  it('leaves lessons out of the day while Learn is coming soon', async () => {
-    await seedProfile()
-    await packsRepo.install(testPack())
-    await addSession('daily-puzzle', 2, 's-daily')
-    renderTodayScreen()
-
-    // The path re-renders as its data arrives, so wait for it to settle rather than grab
-    // the first paint.
-    await waitFor(() => {
-      expect(screen.getByText('Daily puzzle')).toBeInTheDocument()
-    })
-    expect(screen.queryByText('Lesson: Pins')).not.toBeInTheDocument()
-  })
-
   it('starts the daily puzzle itself, so Start lands on a puzzle and not a menu', async () => {
     await seedProfile()
     await puzzlesRepo.bulkUpsert([makePuzzle({ id: toPuzzleId('p-daily') })])
     renderTodayScreen()
 
-    fireEvent.click(await screen.findByRole('button', { name: /Start · 2 min/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Daily puzzle, 2 min' }))
 
     expect(await screen.findByText('Solve')).toBeInTheDocument()
     await waitFor(async () => {
@@ -384,8 +365,7 @@ describe('TodayScreen', () => {
     renderTodayScreen()
 
     // The weak theme is worked out once the attempts' puzzles have loaded.
-    await screen.findByText('Sharpen mate in 2')
-    fireEvent.click(screen.getByRole('button', { name: /Start · 5 min/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Sharpen mate in 2, 5 min/ }))
     expect(await screen.findByText('Solve')).toBeInTheDocument()
     await waitFor(async () => {
       expect((await sessionsRepo.findActive('theme-puzzles'))?.kind).toBe('theme-puzzles')
@@ -408,11 +388,9 @@ describe('TodayScreen', () => {
     )
     renderTodayScreen()
 
-    expect(await screen.findByText('Review your game against Stockfish 1200')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Start · 5 min/ })).toHaveAttribute(
-      'href',
-      '/games/review?id=g-new',
-    )
+    expect(
+      await screen.findByRole('link', { name: 'Review your game against Stockfish 1200, 5 min' }),
+    ).toHaveAttribute('href', '/games/review?id=g-new')
   })
 
   it('ticks the review off when a game was reviewed today', async () => {
@@ -432,21 +410,45 @@ describe('TodayScreen', () => {
     )
     renderTodayScreen()
 
-    expect(await screen.findByText('Review a game')).toBeInTheDocument()
-    expect(screen.getAllByText('Done')).toHaveLength(3)
+    expect(
+      await screen.findByRole('link', { name: 'Review a game, 5 min, done' }),
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /, done$/ })).toHaveLength(2)
   })
 
   it('reads the name, rating, streak, week and goal from what is stored', async () => {
     await seedWeek()
     renderTodayScreen()
 
-    expect(await screen.findByText('1 day streak')).toBeInTheDocument()
+    expect(await screen.findByText(/day streak/)).toHaveTextContent('1 day streak')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/, Ada$/)
     expect(screen.getByText('1460')).toBeInTheDocument()
     expect(screen.getByText('+60')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /last 30 days, up 60/ })).toBeInTheDocument()
     expect(screen.getByText(/6 of 15 min today/)).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'This week' })).toHaveTextContent(/practised/)
+  })
+
+  it('shows the daily puzzle on a plain board: no arrows, no theme, no rating', async () => {
+    await seedProfile()
+    await puzzlesRepo.bulkUpsert([
+      makePuzzle({ id: toPuzzleId('p-daily'), theme: 'skewer', rating: 1873 }),
+    ])
+    const { container } = renderTodayScreen()
+
+    expect(await screen.findByRole('img', { name: /Daily puzzle: .* to move/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start puzzle' })).toBeInTheDocument()
+    expect(container.querySelector('.vb-arrows')).toBeNull()
+    expect(screen.queryByText(/skewer/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/1873/)).not.toBeInTheDocument()
+  })
+
+  it('says so plainly when the puzzle set is not on this device', async () => {
+    renderTodayScreen()
+    expect(await screen.findByRole('link', { name: 'Bring in the puzzles' })).toHaveAttribute(
+      'href',
+      '/puzzles',
+    )
   })
 
   it('passes basic accessibility audit, empty and full', async () => {
@@ -459,7 +461,7 @@ describe('TodayScreen', () => {
     await seedThemes()
     await seedDueMistake()
     const full = renderTodayScreen()
-    await screen.findByText('1 day streak')
+    await screen.findByText(/day streak/)
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 3, name: /toughest theme/ })).toBeInTheDocument()
     })

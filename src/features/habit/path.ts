@@ -9,10 +9,9 @@ import type { SessionKind } from '@/domain'
  * the Mistake Bank — when nothing is waiting any more.
  */
 
-export type PathStepId =
-  'daily-puzzle' | 'weak-theme' | 'puzzles' | 'lesson' | 'mistakes' | 'play' | 'review'
+export type PathStepId = 'daily-puzzle' | 'weak-theme' | 'puzzles' | 'mistakes' | 'play' | 'review'
 
-export type PathLink = '/puzzles' | '/mistakes' | '/play' | '/games/review' | '/learn/lesson'
+export type PathLink = '/puzzles' | '/mistakes' | '/play' | '/games/review'
 
 /** Which puzzle set a step starts, so "Start" lands on a puzzle and not on a menu. */
 export type PuzzleLaunch =
@@ -29,8 +28,6 @@ export interface PathStep {
   readonly href: PathLink
   /** Set on puzzle steps: the set to open before going to the solver. */
   readonly launch?: PuzzleLaunch
-  /** Set on the lesson step: which lesson to open. */
-  readonly lessonId?: string
   /** Set on the review step: which game to open. */
   readonly gameId?: string
 }
@@ -43,9 +40,6 @@ export interface PathInput {
   readonly totalMistakes: number
   /** The theme the user is weakest at, when there is enough data to say. */
   readonly weakestTheme: { readonly id: string; readonly label: string } | undefined
-  /** The lesson worth doing next, if any is installed and unfinished. */
-  readonly nextLesson:
-    { readonly id: string; readonly title: string; readonly minutes: number } | undefined
   /** The most recent game that has not been reviewed, if there is one. */
   readonly reviewTarget: { readonly id: string; readonly opponent: string } | undefined
   /** A game was reviewed today, so the step counts as done. */
@@ -72,18 +66,6 @@ export function planPath(input: PathInput): PathStep[] {
       launch: { kind: 'daily-puzzle' },
     },
   ]
-
-  if (input.nextLesson !== undefined) {
-    steps.push({
-      id: 'lesson',
-      title: `Lesson: ${input.nextLesson.title}`,
-      detail: 'Learn it by playing the moves. It picks up where you left off.',
-      minutes: input.nextLesson.minutes,
-      done: didToday(input, 'lesson'),
-      href: '/learn/lesson',
-      lessonId: input.nextLesson.id,
-    })
-  }
 
   if (input.weakestTheme !== undefined) {
     const name = input.weakestTheme.label.toLowerCase()

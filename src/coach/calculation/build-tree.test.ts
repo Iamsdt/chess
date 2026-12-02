@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { createGame, legalMoves } from '@/chess'
-import { toFen, type EngineLine, type Fen } from '@/domain'
 import { createScriptedEngine, type EngineScript } from '@/coach/testing/scripted-engine'
+import { toFen, type EngineLine, type Fen } from '@/domain'
 
 import { buildCalculationTree, TREE_MAX_PLIES, TREE_NODE_BUDGET, toCoachEval } from './build-tree'
 import { childrenMap, replayTree } from './tree-model'

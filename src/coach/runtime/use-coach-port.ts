@@ -2,35 +2,35 @@ import { useMemo } from 'react'
 
 import { settingsRepo, useSettings } from '@/data'
 
-import { createMockCoach } from '../mock-coach'
-
 import { createAiSdkCoach } from './ai-sdk-port'
 import { isConfigured, PROVIDER_PRESETS } from './providers'
+import { createUnconfiguredCoach } from './unconfigured-port'
 import { vault } from './vault'
 
 import type { CoachPort } from '../port'
 
 /**
- * S21 · Which port answers: the real model, or the scripted demo.
+ * S21 · Which port answers: the real model, or a plain "no model connected" reply.
  *
  * Why the real port is used whenever a connection is configured, even while the vault is
  * locked: the alternative is silently falling back to canned replies, which would look like a
- * working coach that ignores the question. A locked vault surfaces on the first send as "your
+ * working coach that ignores the question. With nothing configured at all, the answer says so
+ * and points to Settings; Sage never answers from a script. A locked vault surfaces on the first send as "your
  * key is locked, unlock it in Settings", which is true and fixable.
  *
- * Why `live` is returned beside the port: the panel's status line can say "demo" without the
- * panel learning anything about providers.
+ * Why `live` is returned beside the port: the panel can say "not connected" without learning
+ * anything about providers.
  */
 export interface CoachPortHandle {
   readonly port: CoachPort
-  /** False while the scripted demo is answering. */
+  /** False while no model is connected. */
   readonly live: boolean
 }
 
 export function useCoachPort(): CoachPortHandle {
   const { coach } = useSettings()
 
-  const demo = useMemo(() => createMockCoach(), [])
+  const unconfigured = useMemo(() => createUnconfiguredCoach(), [])
   const real = useMemo(
     () =>
       createAiSdkCoach(async () => {
@@ -56,5 +56,5 @@ export function useCoachPort(): CoachPortHandle {
     baseUrl: coach.baseUrl,
     hasKey: coach.hasKey,
   })
-  return { port: live ? real : demo, live }
+  return { port: live ? real : unconfigured, live }
 }

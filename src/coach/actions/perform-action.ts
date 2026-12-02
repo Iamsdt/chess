@@ -29,6 +29,8 @@ export interface ActionPorts {
     readonly color: Color
   }) => Promise<Result<{ readonly added: boolean }>>
   readonly savePlan: (items: readonly string[]) => Promise<Result<void>>
+  /** Writes a takeaway to the notes table in the browser's database. */
+  readonly saveNote: (text: string) => Promise<Result<void>>
 }
 
 /** The line the card shows once the action went through. */
@@ -86,9 +88,16 @@ export async function performAction(
     }
     case 'open-lesson':
       return invalid('performAction.open-lesson', attachment.unavailable ?? 'Lessons are not ready')
-    // Notes and spend confirmations belong to the memory and cost features; the card
-    // acknowledges them and leaves the write to the caller that owns the store.
-    case 'save-note':
+    case 'save-note': {
+      const text = attachment.items[0] ?? attachment.detail
+      if (text === undefined || text.trim() === '') {
+        return invalid('performAction.save-note', 'This note is empty')
+      }
+      const saved = await ports.saveNote(text.trim())
+      if (!saved.ok) return saved
+      return ok({ message: 'Saved to your notes' })
+    }
+    // A spend confirmation only acknowledges: the cost meter reads usage on its own.
     case 'confirm-spend':
       return ok({})
   }

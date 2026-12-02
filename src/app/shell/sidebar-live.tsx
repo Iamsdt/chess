@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 
-import { useAllAttempts, useAllSessions, useProfile, useStreak } from '@/data'
+import { useAllAttempts, useAllSessions, useMistakeCount, useProfile, useStreak } from '@/data'
+import { cn } from '@/design'
 import { localDateOf, toTimestamp } from '@/domain'
 import { viewStreak } from '@/features/habit'
 import { GARDEN_STAGES, gardenFor, practiceMsByDay } from '@/features/progress/progress-stats'
@@ -83,5 +84,22 @@ export function ProfileLabel({ compact }: { readonly compact: boolean }) {
         <span className="block text-xs text-muted-foreground">Local profile</span>
       </span>
     </>
+  )
+}
+
+/** How many positions sit in the mistake bank; nothing at all while the bank is empty. */
+export function MistakeCountBadge({ mini }: { readonly mini: boolean }) {
+  const count = useMistakeCount()
+  if (count === undefined || count === 0) return null
+  return (
+    <span
+      className={cn(
+        'ml-auto rounded-full bg-destructive-soft px-2 font-mono text-[11px] font-medium text-destructive',
+        mini && 'absolute top-1.5 right-2 size-2 overflow-hidden p-0 text-[0px]',
+      )}
+      {...(mini ? { 'aria-hidden': true } : {})}
+    >
+      {count}
+    </span>
   )
 }

@@ -43,6 +43,8 @@ export interface CoachThreadProps {
   readonly loading?: boolean | undefined
   /** Shown when the thread has no messages at all. */
   readonly empty?: ReactNode
+  /** Rendered first inside the scroll area, before any message: the screen's intro. */
+  readonly lead?: ReactNode
   readonly today?: Timestamp | undefined
   readonly locale?: string | undefined
   readonly className?: string
@@ -129,6 +131,7 @@ export function CoachThread({
   renderPreview,
   loading = false,
   empty,
+  lead,
   today,
   locale,
   className,
@@ -199,6 +202,9 @@ export function CoachThread({
         data-slot="coach-thread"
         className={cn('min-h-0 flex-1 overflow-auto px-4 py-5', className)}
       >
+        {lead === undefined ? null : (
+          <div className={cn('space-y-3.5', rows.length > 0 && 'mb-5')}>{lead}</div>
+        )}
         {loading ? (
           <ThreadSkeleton />
         ) : rows.length === 0 ? (

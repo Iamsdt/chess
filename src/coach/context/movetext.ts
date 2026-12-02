@@ -1,6 +1,6 @@
-import { estimateTokens } from '../runtime/system-prompt'
-
 import type { PlayedMove } from '@/chess'
+
+import { estimateTokens } from '../runtime/system-prompt'
 
 /**
  * Move lists as plain movetext, for the one part of the context that grows with the game.

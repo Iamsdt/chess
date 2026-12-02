@@ -8,9 +8,7 @@ import {
   Flame,
   Flower2,
   HeartHandshake,
-  HelpCircle,
   Leaf,
-  MessageCircle,
   Puzzle,
   RotateCcw,
   ShieldCheck,
@@ -19,9 +17,9 @@ import {
   Trees,
   TrendingUp,
 } from 'lucide-react'
-import { useContext, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
-import { ChatPanelContext } from '@/app/shell/shell-contexts'
+import { usePublishCoachContext } from '@/coach/context/screen-context'
 import {
   useAllAttempts,
   useAllSessions,
@@ -32,7 +30,7 @@ import {
   usePuzzlesByIds,
   useStreak,
 } from '@/data'
-import { Button, cn, toast } from '@/design'
+import { Button, cn, PageHeader } from '@/design'
 import { localDateOf, toTimestamp, type PuzzleId } from '@/domain'
 import { viewStreak } from '@/features/habit'
 
@@ -359,7 +357,6 @@ function skillDelta(skill: ThemeSkill): string {
  * Nothing is invented: with no data a card says what it is waiting for.
  */
 export function ProgressScreen() {
-  const chatPanel = useContext(ChatPanelContext)
   const [timeRange, setTimeRange] = useState<TimeRange>('30d')
   // Fixed per visit, so the charts do not shift while the page is open.
   const [now] = useState(() => toTimestamp(Date.now()))
@@ -432,30 +429,42 @@ export function ProgressScreen() {
 
   const model = loaded?.model
 
+  const rangeLabel = RANGES.find((range) => range.id === timeRange)?.label ?? ''
+  usePublishCoachContext({
+    look: `Growth · ${rangeLabel.toLowerCase()}`,
+    panel: {
+      ctx: `Growth · ${rangeLabel.toLowerCase()}`,
+      intro:
+        'Only you against you. I compare this stretch with the one before, and point at one thing to work on.',
+      tries: ['Am I getting better?', 'What are my weak spots?'],
+    },
+  })
+
   const header = (
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <p className="label">Only you vs you. No leaderboards, ever.</p>
-        <h1 className="page-title mt-1">Growth</h1>
-      </div>
-      <div className="seg flex w-full sm:w-auto" role="group" aria-label="Time range">
-        {RANGES.map((range) => (
-          <button
-            key={range.id}
-            type="button"
-            className={cn(
-              'min-h-[36px] flex-1 sm:min-h-0 sm:flex-none',
-              timeRange === range.id && 'is-active',
-            )}
-            onClick={() => {
-              setTimeRange(range.id)
-            }}
-          >
-            {range.label}
-          </button>
-        ))}
-      </div>
-    </header>
+    <PageHeader
+      title="Growth"
+      description="Only you against you. No leaderboards, ever."
+      actions={
+        <div className="seg flex w-full sm:w-auto" role="group" aria-label="Time range">
+          {RANGES.map((range) => (
+            <button
+              key={range.id}
+              type="button"
+              className={cn(
+                'min-h-11 flex-1 whitespace-nowrap sm:min-h-0 sm:flex-none',
+                timeRange === range.id && 'is-active',
+              )}
+              onClick={() => {
+                setTimeRange(range.id)
+              }}
+            >
+              {range.label}
+            </button>
+          ))}
+        </div>
+      }
+      className="w-full"
+    />
   )
 
   if (model === undefined) {
@@ -490,7 +499,6 @@ export function ProgressScreen() {
     .sort((a, b) => a.score - b.score)
     .filter((skill) => !strongest.includes(skill) || model.skills.length <= 3)
     .slice(0, 3)
-  const weakestSkill = weakest[0]
   const radarSummary = `Theme mastery. ${model.skills.map((skill) => `${themeLabel(skill.theme)} ${String(skill.score)}`).join(', ')}.`
 
   return (
@@ -649,8 +657,7 @@ export function ProgressScreen() {
                       className={cn(
                         'mx-auto grid size-8 place-items-center rounded-full sm:size-9',
                         reached && 'bg-primary text-primary-foreground',
-                        current &&
-                          'border-[2.5px] border-cta bg-card text-cta shadow-[0_0_0_5px_rgba(224,103,60,.12)]',
+                        current && 'border-[2.5px] border-cta bg-card text-cta',
                         !reached &&
                           !current &&
                           'border border-dashed bg-card text-muted-foreground',
@@ -696,7 +703,7 @@ export function ProgressScreen() {
                 <p className="mt-2 text-xs text-muted-foreground">
                   {garden.daysToNext} more {garden.daysToNext === 1 ? 'day' : 'days'}.
                   {streak !== undefined && streak.freezesAvailable > 0
-                    ? ' 1 freeze saved in case life gets busy.'
+                    ? ` ${String(streak.freezesAvailable)} ${streak.freezesAvailable === 1 ? 'freeze' : 'freezes'} saved in case life gets busy.`
                     : ''}
                 </p>
               </div>
@@ -720,18 +727,6 @@ export function ProgressScreen() {
                   <Droplets className="size-[18px]" aria-hidden="true" />
                   Water it today
                 </Link>
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="h-11 min-h-[44px] w-full text-muted-foreground sm:w-auto"
-                onClick={() => {
-                  chatPanel?.open()
-                  toast('How does the chess garden grow? Asked Sage.')
-                }}
-              >
-                <HelpCircle className="size-4" aria-hidden="true" />
-                How it grows
               </Button>
             </div>
           </div>
@@ -780,23 +775,6 @@ export function ProgressScreen() {
               </div>
             </div>
           ))}
-        </div>
-
-        {/* Mock: span comes from the visualization ladder (coach-agent.md §10.3) once it stores results. */}
-        <div
-          data-slot="visualization-span"
-          className="card mt-3 flex items-center gap-3 p-3 sm:max-w-sm sm:p-4"
-        >
-          <div className="min-w-0 flex-1">
-            <div className="label truncate text-[11px] sm:text-xs">Visualization span</div>
-            <div className="mt-1 font-display text-xl font-bold tabular-nums sm:text-2xl">
-              6 plies
-            </div>
-            <div className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
-              The longest line you follow at 80% or better
-            </div>
-          </div>
-          <span className="badge shrink-0">Sample · mock</span>
         </div>
       </section>
 
@@ -962,20 +940,6 @@ export function ProgressScreen() {
                   </li>
                 ))}
               </ul>
-            )}
-            {weakestSkill !== undefined && (
-              <button
-                type="button"
-                className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-cta hover:underline"
-                aria-label={`Ask Sage about ${themeLabel(weakestSkill.theme)}`}
-                onClick={() => {
-                  chatPanel?.open()
-                  toast(`Asking Sage about ${themeLabel(weakestSkill.theme)}`)
-                }}
-              >
-                <MessageCircle className="size-3.5" aria-hidden="true" />
-                Ask Sage about {themeLabel(weakestSkill.theme)}
-              </button>
             )}
           </div>
         </div>

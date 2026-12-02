@@ -65,5 +65,5 @@ export function createHarness(fen?: string): ToolHarness {
 export async function callTool(tools: ToolSet, name: string, input: unknown): Promise<unknown> {
   const tool = tools[name]
   if (tool?.execute === undefined) throw new Error(`No executable tool "${name}"`)
-  return tool.execute(input, { toolCallId: name, messages: [], context: undefined })
+  return await tool.execute(input, { toolCallId: name, messages: [], context: undefined })
 }

@@ -28,7 +28,7 @@ export interface TreeViewProps {
 function chipClass(node: CalcNode, props: TreeViewProps): string {
   const selected = props.selectedId === node.id
   return cn(
-    'inline-flex items-center justify-between gap-1.5 rounded-full border px-2.5 text-xs transition-all outline-none shadow-2xs',
+    'inline-flex items-center justify-between gap-1.5 rounded-full border px-2.5 text-xs shadow-2xs transition-all outline-none',
     'focus-visible:ring-2 focus-visible:ring-ring',
     TAG_STYLE[node.tag].chip,
     props.pathIds.has(node.id) && 'border-2',
@@ -45,7 +45,9 @@ function ChipBody({ node }: { readonly node: CalcNode }) {
   return (
     <>
       <span className="truncate font-semibold text-foreground">{node.san}</span>
-      <span className="text-muted-foreground/80 tabular-nums text-[11px] font-medium">{formatEval(node.eval)}</span>
+      <span className="text-[11px] font-medium text-muted-foreground/80 tabular-nums">
+        {formatEval(node.eval)}
+      </span>
     </>
   )
 }

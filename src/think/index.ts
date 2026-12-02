@@ -15,6 +15,7 @@ export * from './model'
 export { CHECK_FAILED, runThinkCheck, type CheckProgress } from './engine-check'
 export { notesFor, thinkNotes, useThinkNotes, type ThinkNote } from './notes'
 export { ThinkNotes } from './think-notes'
+export { thinkSageCopy } from './sage-copy'
 export { CandidateTag, ThinkBar, ThinkPanel, type ThinkPanelProps } from './think-panel'
 export {
   useThink,

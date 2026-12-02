@@ -1,10 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { makeCoachContext, makeCoachMessage } from '@/domain'
+import type { CoachThreadRow } from '@/data'
+import { makeCoachContext, makeCoachMessage, toThreadId } from '@/domain'
 
 import { CoachError, type CoachDelta, type CoachPort } from './port'
-import { applyCoachDelta, useCoach } from './use-coach'
+import { applyCoachDelta, threadRow, useCoach, type CoachThreadStore } from './use-coach'
 
 const CONTEXT = makeCoachContext()
 
@@ -162,7 +163,7 @@ describe('useCoach', () => {
     consoleError.mockRestore()
   })
 
-  it('starts a new thread, greets, and keeps the old one in history', async () => {
+  it('starts an empty new thread and keeps the old one in history', async () => {
     const { port } = slowPort(['ok'])
     const { result } = renderHook(() => useCoach({ port, context: CONTEXT }))
     act(() => {
@@ -177,7 +178,7 @@ describe('useCoach', () => {
       result.current.newThread()
     })
     expect(result.current.threadId).not.toBe(firstThread)
-    expect(result.current.messages).toHaveLength(1)
+    expect(result.current.messages).toHaveLength(0)
     expect(result.current.threads.map((thread) => thread.id)).toContain(firstThread)
 
     act(() => {
@@ -204,5 +205,61 @@ describe('applyCoachDelta · restart', () => {
     expect(next.quickReplies).toEqual([])
     expect(next.mode).toBe('grandmaster')
     expect(next.status).toBe('streaming')
+  })
+})
+
+describe('useCoach persistence', () => {
+  function memoryStore(rows: CoachThreadRow[] = []) {
+    const saved: CoachThreadRow[] = []
+    const store: CoachThreadStore = {
+      list: () => Promise.resolve(rows),
+      save: (row) => {
+        saved.push(row)
+        return Promise.resolve()
+      },
+    }
+    return { store, saved }
+  }
+
+  it('lists stored chats in the history and opens on a fresh one', async () => {
+    const id = toThreadId('stored-thread')
+    const old = makeCoachMessage({ threadId: id, role: 'user', text: 'Why forks?' })
+    const { store } = memoryStore([{ id, messages: [old], updatedAt: old.createdAt }])
+    const { result } = renderHook(() =>
+      useCoach({ port: slowPort([]).port, context: CONTEXT, store }),
+    )
+
+    await waitFor(() => {
+      expect(result.current.threads.map((thread) => thread.id)).toContain(id)
+    })
+    expect(result.current.messages).toHaveLength(0)
+    act(() => {
+      result.current.openThread(id)
+    })
+    expect(result.current.messages[0]?.text).toBe('Why forks?')
+  })
+
+  it('writes a chat back once the reply has finished, never half-written', async () => {
+    const { store, saved } = memoryStore()
+    const { port } = slowPort(['Look ', 'for checks.'])
+    const { result } = renderHook(() => useCoach({ port, context: CONTEXT, store }))
+    expect(saved).toHaveLength(0)
+
+    act(() => {
+      result.current.send('What now?')
+    })
+    await waitFor(() => {
+      expect(result.current.status).toBe('idle')
+    })
+    await waitFor(() => {
+      expect(saved.at(-1)?.messages.map((m) => m.text)).toEqual(['What now?', 'Look for checks.'])
+    })
+    expect(saved.every((row) => row.messages.every((m) => m.status !== 'streaming'))).toBe(true)
+  })
+
+  it('keeps nothing until the user has said something', () => {
+    const id = toThreadId('t')
+    const sage = makeCoachMessage({ threadId: id, role: 'sage', text: 'Hello' })
+    expect(threadRow(id, undefined, [sage])).toBeNull()
   })
 })

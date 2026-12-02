@@ -3,10 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 
-import { makeCoachContext, makeCoachMessage, toMessageId, toThreadId } from '@/domain'
+import { makeCoachContext, makeCoachMessage, toFen, toMessageId, toThreadId } from '@/domain'
 import type { CoachMessage } from '@/domain'
 
 import { createMockCoach } from '../mock-coach'
+import { createUnconfiguredCoach } from '../runtime/unconfigured-port'
 
 import { CoachPanel, type CoachContextBase } from './coach-panel'
 import { CoachThread, VIRTUALIZE_AFTER_ROWS } from './coach-thread'
@@ -22,23 +23,40 @@ function liveRegion(container: HTMLElement): HTMLElement {
   return region
 }
 
-describe('CoachPanel', () => {
-  it('renders a seeded thread with its divider, bubbles, card and quick replies', () => {
-    render(<CoachPanel context={BASE} seedScreen="home" port={instantMock()} />)
+const INTRO = {
+  ctx: 'Today · your plan',
+  intro: 'Today’s plan is short.',
+  introNote: 'Tell me if you’d rather do endgames.',
+  tries: ['Plan my week', 'What should I work on?'],
+} as const
+const START = toFen('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1')
 
-    expect(screen.getByText('Today')).toBeInTheDocument()
-    expect(screen.getByText(/one step from finishing today/)).toBeInTheDocument()
-    expect(screen.getByText(/Why do I keep losing to knight tricks/)).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: /Black knight on g5/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Yes, 8 fork puzzles' })).toBeInTheDocument()
-    expect(screen.getByText(/Sage sees:/)).toBeInTheDocument()
+describe('CoachPanel', () => {
+  it('opens on the screen’s intro, the position Sage is looking at and Try asking', () => {
+    render(
+      <CoachPanel
+        context={BASE}
+        port={instantMock()}
+        {...INTRO}
+        look={{ fen: START, label: 'Daily puzzle' }}
+      />,
+    )
+    expect(screen.getByText('Today · your plan')).toBeInTheDocument()
+    expect(screen.getByText('Today’s plan is short.')).toBeInTheDocument()
+    expect(screen.getByText('Tell me if you’d rather do endgames.')).toBeInTheDocument()
+    const looking = screen.getByText('Looking at').closest('[data-slot="coach-looking-at"]')
+    expect(looking).toHaveTextContent('Daily puzzle')
+    expect(looking).toHaveTextContent('Black to move')
+    expect(screen.getByText('Try asking')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Plan my week' })).toBeInTheDocument()
+    // Nothing scripted: no persona switcher, no seeded conversation.
+    expect(screen.queryByRole('button', { name: /mode/i })).not.toBeInTheDocument()
+    expect(screen.queryAllByRole('article')).toHaveLength(0)
   })
 
   it('streams a reply and announces it once, as prose, in the live region', async () => {
     const user = userEvent.setup()
-    const { container } = render(
-      <CoachPanel context={BASE} seedScreen="puzzle" port={instantMock()} />,
-    )
+    const { container } = render(<CoachPanel context={BASE} port={instantMock()} {...INTRO} />)
 
     await user.type(screen.getByLabelText('Message Sage'), 'Why is my knight bad?')
     await user.click(screen.getByRole('button', { name: 'Send' }))
@@ -52,18 +70,19 @@ describe('CoachPanel', () => {
     expect(liveRegion(container).textContent).not.toContain('**')
   })
 
-  it('shows the typing indicator while Sage composes', async () => {
+  it('sends a Try asking question with one tap, and keeps the intro above it', async () => {
     const user = userEvent.setup()
     const { container } = render(
       <CoachPanel
         context={BASE}
-        seedScreen="home"
         port={createMockCoach({ thinkingMs: 400, chunkMs: 0 })}
+        {...INTRO}
       />,
     )
     await user.click(screen.getByRole('button', { name: 'What should I work on?' }))
     expect(container.querySelector('[data-slot="coach-typing"]')).not.toBeNull()
     expect(liveRegion(container)).toHaveTextContent('Sage is writing')
+    expect(screen.getByText('Today’s plan is short.')).toBeInTheDocument()
     await waitFor(() => {
       expect(container.querySelector('[data-slot="coach-typing"]')).toBeNull()
     })
@@ -74,8 +93,8 @@ describe('CoachPanel', () => {
     render(
       <CoachPanel
         context={BASE}
-        seedScreen="home"
         port={createMockCoach({ thinkingMs: 400, chunkMs: 0 })}
+        {...INTRO}
       />,
     )
     await user.click(screen.getByRole('button', { name: 'Plan my week' }))
@@ -86,21 +105,26 @@ describe('CoachPanel', () => {
     })
   })
 
-  it('renders the bring-your-own-key state with an inert composer', () => {
-    const { container } = render(<CoachPanel context={BASE} hasKey={false} />)
-    expect(container.querySelector('[data-slot="coach-no-key"]')).not.toBeNull()
-    expect(screen.getByText('Needs your API key')).toBeInTheDocument()
-    expect(screen.getByLabelText('Message Sage')).toBeDisabled()
-    expect(screen.getByRole('link', { name: 'Add API key' })).toBeInTheDocument()
+  it('says plainly that no model is connected, and points to Settings', async () => {
+    const user = userEvent.setup()
+    render(
+      <CoachPanel context={BASE} port={createUnconfiguredCoach()} connected={false} {...INTRO} />,
+    )
+    expect(screen.getByRole('link', { name: 'No model connected' })).toHaveAttribute(
+      'href',
+      '/settings#coach',
+    )
+    await user.click(screen.getByRole('button', { name: 'Plan my week' }))
+    expect(await screen.findByText('Settings → Sage model')).toBeInTheDocument()
   })
 
-  it('invites a first question when there is no seed', () => {
+  it('invites a first question when the screen has no intro', () => {
     render(<CoachPanel context={BASE} port={instantMock()} />)
-    expect(screen.getByText('Ask Sage anything')).toBeInTheDocument()
+    expect(screen.getByText(/Ask Sage anything/)).toBeInTheDocument()
   })
 
   it('shows a skeleton while the screen works out what Sage can see', () => {
-    const { container } = render(<CoachPanel context={BASE} seedScreen="home" loading />)
+    const { container } = render(<CoachPanel context={BASE} port={instantMock()} loading />)
     expect(container.querySelector('[data-slot="coach-thread-skeleton"]')).not.toBeNull()
   })
 
@@ -109,7 +133,7 @@ describe('CoachPanel', () => {
     render(
       <CoachPanel
         context={BASE}
-        quickReplies={['Ask anything']}
+        tries={['Ask anything']}
         port={createMockCoach({
           thinkingMs: 0,
           script: [{ text: '', failWith: 'Sage could not reach your provider just now.' }],
@@ -125,7 +149,7 @@ describe('CoachPanel', () => {
 
   it('flips the no-spoilers and engine toggles', async () => {
     const user = userEvent.setup()
-    render(<CoachPanel context={BASE} seedScreen="puzzle" port={instantMock()} />)
+    render(<CoachPanel context={BASE} port={instantMock()} />)
     const spoilers = screen.getByRole('button', { name: 'No spoilers' })
     const engine = screen.getByRole('button', { name: 'Engine' })
     expect(spoilers).toHaveAttribute('aria-pressed', 'true')
@@ -136,33 +160,40 @@ describe('CoachPanel', () => {
     expect(engine).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('attaches the current position and lets it be removed', async () => {
+  it('starts a new conversation that keeps the intro and drops the messages', async () => {
     const user = userEvent.setup()
-    render(
-      <CoachPanel
-        context={BASE}
-        seedScreen="puzzle"
-        attachmentLabel="Current position"
-        port={instantMock()}
-      />,
-    )
-    expect(screen.getByText(/Current position/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Remove attachment' }))
-    expect(screen.queryByText(/Current position/)).not.toBeInTheDocument()
+    render(<CoachPanel context={BASE} port={instantMock()} {...INTRO} />)
+    await user.click(screen.getByRole('button', { name: 'Plan my week' }))
+    expect(await screen.findAllByText('Plan my week')).toHaveLength(2)
+    await user.click(screen.getByRole('button', { name: 'New conversation' }))
+    expect(screen.getAllByText('Plan my week')).toHaveLength(1)
+    expect(screen.getByText('Today’s plan is short.')).toBeInTheDocument()
   })
 
-  it('starts a new chat that greets and clears the thread', async () => {
+  it('shows what Sage sees from the context it will send', async () => {
     const user = userEvent.setup()
-    render(<CoachPanel context={BASE} seedScreen="home" port={instantMock()} />)
-    await user.click(screen.getByRole('button', { name: 'New chat' }))
-    expect(screen.getByText('Fresh start. What are we working on?')).toBeInTheDocument()
-    expect(screen.queryByText(/Why do I keep losing to knight tricks/)).not.toBeInTheDocument()
+    const cleared: string[] = []
+    render(
+      <CoachPanel
+        context={{ ...BASE, summary: 'Earlier chats asked about: forks' }}
+        port={instantMock()}
+        onClearLayer={(layer) => {
+          cleared.push(layer)
+        }}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'What Sage sees' }))
+    const sheet = await screen.findByRole('dialog')
+    const summary = within(sheet).getByText('Earlier chats asked about: forks')
+    expect(summary).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('button', { name: 'Clear Summary' }))
+    expect(cleared).toEqual(['summary'])
   })
 
   it('only renders a close button when the shell gives it one', async () => {
     const user = userEvent.setup()
     const { rerender } = render(<CoachPanel context={BASE} port={instantMock()} />)
-    expect(screen.queryByRole('button', { name: 'Close chat' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close coach' })).not.toBeInTheDocument()
 
     let closed = 0
     rerender(
@@ -174,13 +205,18 @@ describe('CoachPanel', () => {
         }}
       />,
     )
-    await user.click(screen.getByRole('button', { name: 'Close chat' }))
+    await user.click(screen.getByRole('button', { name: 'Close coach' }))
     expect(closed).toBe(1)
   })
 
   it('has no axe violations', async () => {
     const { container } = render(
-      <CoachPanel context={BASE} seedScreen="review" port={instantMock()} />,
+      <CoachPanel
+        context={BASE}
+        port={instantMock()}
+        {...INTRO}
+        look={{ fen: START, label: 'Daily puzzle' }}
+      />,
     )
     const results = await axe(container, { rules: { 'color-contrast': { enabled: false } } })
     expect(results.violations).toEqual([])

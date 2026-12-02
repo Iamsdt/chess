@@ -1,10 +1,11 @@
-import { ArrowLeft, HeartPulse, Hourglass, Timer, TriangleAlert, X, Zap } from 'lucide-react'
+import { ArrowLeft, HeartPulse, Hourglass, Timer, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
-import { Badge, Button, EmptyState, PageHeader, cn } from '@/design'
+import { Button, EmptyState, PageHeader, cn } from '@/design'
 
 import { PuzzleAttribution } from '../components/puzzle-attribution'
 import { SolverBoard } from '../components/solver-board'
+import { Tile } from '../components/tile'
 import { RUSH_LIVES, type PuzzleSessionKind, type RushDuration } from '../session'
 import { usePuzzleSession } from '../use-puzzle-session'
 
@@ -193,7 +194,7 @@ function RushRun({
           }
           action={
             <Button
-              className="btn btn-cta"
+              className="btn btn-default"
               onClick={() => {
                 navigate('/puzzles')
               }}
@@ -220,7 +221,7 @@ function RushRun({
               : `${String(summary.solved)} solved, best streak ${String(summary.bestStreak)}.`}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Button className="btn btn-cta" onClick={onChangeMode}>
+            <Button className="btn btn-default" onClick={onChangeMode}>
               Another run
             </Button>
             <Button
@@ -249,57 +250,6 @@ function RushRun({
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
         <section className="flex justify-center" aria-label="Rush board">
           <div className="board-size w-full max-w-[min(100%,calc(100dvh-200px))] space-y-2 sm:space-y-3 lg:max-w-[min(100%,70vh)]">
-            <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2.5 sm:gap-5">
-              {runner.timeLeftMs === null ? (
-                <Badge variant="lilac">
-                  <HeartPulse aria-hidden className="size-3.5" />
-                  Survival
-                </Badge>
-              ) : (
-                <div
-                  className={cn(
-                    'clock is-running !rounded-xl !px-3 !py-1 text-2xl sm:!px-4 sm:!py-1.5 sm:text-3xl',
-                    runner.timeLeftMs < 30_000 && 'is-low',
-                  )}
-                  role="timer"
-                  aria-label={`Time left: ${formatClock(runner.timeLeftMs)}`}
-                >
-                  {formatClock(runner.timeLeftMs)}
-                </div>
-              )}
-              <div className="flex items-baseline gap-1.5 sm:gap-2">
-                <span className="font-display text-3xl leading-none font-bold tabular-nums sm:text-4xl">
-                  {summary?.solved ?? 0}
-                </span>
-                <span className="text-xs text-muted-foreground sm:text-sm">solved</span>
-              </div>
-              <div className="flex items-center gap-2 sm:gap-3">
-                <span className="inline-flex items-center gap-1 rounded-lg bg-reward-soft px-2 py-0.5 font-display text-base font-bold text-reward-ink sm:px-2.5 sm:py-1 sm:text-lg">
-                  <Zap aria-hidden className="size-3.5 sm:size-4" />x{runner.state?.streak ?? 0}
-                </span>
-                <div
-                  className="flex items-center gap-1"
-                  role="img"
-                  aria-label={`Strikes: ${String(RUSH_LIVES - lives)} of ${String(RUSH_LIVES)} used`}
-                >
-                  {Array.from({ length: RUSH_LIVES }, (_unused, index) =>
-                    index < RUSH_LIVES - lives ? (
-                      <span
-                        key={index}
-                        className="grid size-5 place-items-center rounded-full bg-destructive-soft text-destructive sm:size-6"
-                      >
-                        <X aria-hidden className="size-3 sm:size-3.5" />
-                      </span>
-                    ) : (
-                      <span
-                        key={index}
-                        className="size-5 rounded-full border-2 border-dashed sm:size-6"
-                      />
-                    ),
-                  )}
-                </div>
-              </div>
-            </div>
             <SolverBoard
               solve={runner.solve}
               focus={[]}
@@ -318,7 +268,38 @@ function RushRun({
           className="card flex min-h-0 flex-col overflow-auto p-4 sm:p-5 lg:max-h-[calc(100dvh-56px-48px)]"
           aria-label="Run panel"
         >
-          <h2 className="text-sm font-semibold">This run</h2>
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="This run">
+            {runner.timeLeftMs === null ? (
+              <Tile tone="cand-b" label="Mode" value="∞" sub="No clock" />
+            ) : (
+              <Tile
+                tone="cand-b"
+                label="Time"
+                value={
+                  <span
+                    role="timer"
+                    aria-label={`Time left: ${formatClock(runner.timeLeftMs)}`}
+                    className={cn(runner.timeLeftMs < 30_000 && 'text-q-blunder')}
+                  >
+                    {formatClock(runner.timeLeftMs)}
+                  </span>
+                }
+              />
+            )}
+            <Tile tone="cand-c" label="Solved" value={summary?.solved ?? 0} />
+            <Tile
+              tone="q-blunder"
+              label="Strikes"
+              value={
+                <span
+                  aria-label={`Strikes: ${String(RUSH_LIVES - lives)} of ${String(RUSH_LIVES)} used`}
+                >
+                  {RUSH_LIVES - lives === 0 ? '0' : '✕'.repeat(RUSH_LIVES - lives)}
+                </span>
+              }
+            />
+          </div>
+          <h2 className="mt-4 text-sm font-semibold">Results</h2>
           <ol className="mt-3 flex flex-wrap gap-1 sm:gap-1.5" aria-label="Results so far">
             {(runner.state?.results ?? []).map((result, index) => (
               <li

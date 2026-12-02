@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { makeCoachContext, START_FEN, toFen } from '@/domain'
 import { createScriptedEngine } from '@/coach/testing/scripted-engine'
+import { makeCoachContext, START_FEN, toFen } from '@/domain'
 
 import { positionTools } from './position'
 
@@ -15,18 +15,20 @@ const italian = toFen('r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w 
 function setUp(fen = START_FEN) {
   const scripted = createScriptedEngine(() => ({}))
   const env: CoachToolEnv = {
-    context: makeCoachContext({ position: { fen: fen as never, orientation: 'white' } }),
+    context: makeCoachContext({ position: { fen: fen, orientation: 'white' } }),
     emit: () => undefined,
     signal: new AbortController().signal,
     engine: scripted.engine,
   }
   const tools = positionTools(env)
   const run = async (name: string, input: unknown): Promise<Record<string, unknown>> => {
-    const tool = tools[name]
-    const execute = tool?.execute as (i: unknown, o: unknown) => Promise<Record<string, unknown>>
-    return execute(input, OPTIONS)
+    const result: unknown = await tools[name]?.execute?.(input, OPTIONS)
+    return result as Record<string, unknown>
   }
-  return { run, dispose: scripted.dispose }
+  return {
+    run,
+    dispose: () => scripted.dispose(),
+  }
 }
 
 describe('legalMoves', () => {

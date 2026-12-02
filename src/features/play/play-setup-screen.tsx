@@ -4,10 +4,11 @@ import { useEffect, useId, useMemo, useState } from 'react'
 
 import { Board } from '@/board'
 import { validateFen } from '@/chess'
-import { newGameId, profileRepo, settingsRepo } from '@/data'
+import { usePublishCoachContext } from '@/coach/context/screen-context'
+import { newGameId, profileRepo, settingsRepo, useRecentGames } from '@/data'
 import { Badge, Button, Card, CardContent, CtaButton, Input, PageHeader, useTheme } from '@/design'
 import { now, START_FEN } from '@/domain'
-import type { Color, EnginePersonality, Fen, TimeControl } from '@/domain'
+import type { Color, EnginePersonality, Fen, GameResult, TimeControl } from '@/domain'
 
 import { formatTimeControl } from './clock'
 import { OptionGroup } from './components/option-group'
@@ -222,6 +223,15 @@ export function PlaySetupScreen({ storage = defaultPlayStorage }: PlaySetupScree
     await navigate({ to: '/play/game' })
   }
 
+  usePublishCoachContext({
+    look: 'Game setup',
+    panel: {
+      ctx: 'Game setup',
+      intro: 'Pick a level that beats you about half the time. That is where you learn the most.',
+      tries: ['Which level should I pick?'],
+    },
+  })
+
   const fillPercent =
     ((rating - OPPONENT_RATING_MIN) / (OPPONENT_RATING_MAX - OPPONENT_RATING_MIN)) * 100
 
@@ -241,7 +251,7 @@ export function PlaySetupScreen({ storage = defaultPlayStorage }: PlaySetupScree
       <PageHeader
         eyebrow="Sparring · no rating at stake"
         title="New game"
-        description="Stockfish runs in your browser. Every game is reviewed afterwards, win or lose."
+        description="Stockfish runs in your browser. On your turn, Think lets you try moves without playing them. Every game is reviewed afterwards."
         actions={
           <Button variant="ghost" size="sm" asChild>
             <Link to="/games">
@@ -479,8 +489,56 @@ export function PlaySetupScreen({ storage = defaultPlayStorage }: PlaySetupScree
               )}
             </CardContent>
           </Card>
+          <RecentGames />
         </aside>
       </div>
     </div>
+  )
+}
+
+function outcomeLabel(result: GameResult, youPlay: Color): string {
+  if (result === '*') return 'unfinished'
+  if (result === '1/2-1/2') return 'drawn'
+  return (result === '1-0') === (youPlay === 'white') ? 'won' : 'lost'
+}
+
+/** The last few sparring games, from your own history. Nothing is shown before the first. */
+function RecentGames() {
+  const recent = useRecentGames(12)
+  const games = (recent ?? []).filter((game) => game.source === 'sparring').slice(0, 4)
+  return (
+    <Card>
+      <CardContent className="p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">Recent games</h2>
+          <Link to="/games" className="text-xs text-muted-foreground hover:text-foreground">
+            All →
+          </Link>
+        </div>
+        {games.length === 0 ? (
+          <p className="mt-2 text-xs text-muted-foreground">No games yet.</p>
+        ) : (
+          <ul className="mt-2 divide-y">
+            {games.map((game) => (
+              <li key={game.id} className="flex items-center justify-between gap-2 py-2">
+                <span className="min-w-0 text-sm">
+                  <span className="block truncate font-medium">
+                    vs {game.youPlay === 'white' ? game.black.name : game.white.name}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {Math.ceil(game.plyCount / 2)} moves · {outcomeLabel(game.result, game.youPlay)}
+                  </span>
+                </span>
+                <Button variant="outline" size="sm" className="min-h-11 sm:min-h-8" asChild>
+                  <Link to="/games/review" search={{ id: game.id }}>
+                    Open
+                  </Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   )
 }

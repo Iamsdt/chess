@@ -7,16 +7,19 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 
 import { kvRepo, mistakesRepo, srsCardsRepo } from '@/data'
 import { ThemeProvider } from '@/design'
-import { toTimestamp } from '@/domain'
+import { makeEngineLine, toTimestamp, toUci, type EngineScore } from '@/domain'
+import { createEngine, type EngineEnvironment } from '@/engine'
+import { createFakeEngineFleet, type FakeEngineFleet } from '@/engine/testing/fake-engine'
 import { lineMistake, newCard } from '@/features/srs/fixtures'
+import { thinkNotes } from '@/think'
 
-import { MistakesScreen } from './mistakes-screen'
+import { MistakesScreen, type MistakesScreenProps } from './mistakes-screen'
 
 beforeAll(() => {
   class ResizeObserverStub implements ResizeObserver {
@@ -41,12 +44,12 @@ const axeOptions = { rules: { 'color-contrast': { enabled: false } } }
 
 const DAY = 86_400_000
 
-function renderMistakesScreen() {
+function renderMistakesScreen(props: MistakesScreenProps = {}) {
   const rootRoute = createRootRoute()
   const mistakesRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/mistakes',
-    component: MistakesScreen,
+    component: () => <MistakesScreen {...props} />,
   })
   const routeTree = rootRoute.addChildren([mistakesRoute])
   const history = createMemoryHistory({ initialEntries: ['/mistakes'] })
@@ -59,14 +62,47 @@ function renderMistakesScreen() {
   )
 }
 
+const ENVIRONMENT: EngineEnvironment = {
+  hardwareConcurrency: 8,
+  deviceMemoryGb: 8,
+  hasSharedArrayBuffer: true,
+  crossOriginIsolated: true,
+}
+const cp = (value: number): EngineScore => ({ kind: 'cp', value })
+// White's answer to ...Qe7 in the fixture position: Qxe5+, Qxe5.
+const REFUTATION = [
+  makeEngineLine({ multipv: 1, depth: 14, score: cp(300), pv: ['d5e5', 'e7e5'].map(toUci) }),
+]
+
+function fakeEngine() {
+  const fleet = createFakeEngineFleet({ autoFinishOnStop: true })
+  const engine = createEngine({ spawn: fleet.factory, environment: ENVIRONMENT, baseUrl: '/' })
+  return { fleet, engine }
+}
+
+async function firstSearch(fleet: FakeEngineFleet) {
+  await waitFor(() => {
+    expect(fleet.clients[0]?.current).toBeTruthy()
+  })
+  const search = fleet.clients[0]?.current
+  if (search == null) throw new Error('no search')
+  return search
+}
+
+const click = (square: string) => {
+  const target = document.querySelector(`[data-square="${square}"]`)
+  if (target === null) throw new Error(`no square ${square}`)
+  fireEvent.click(target)
+}
+
 /** One mistake with its card; `dueDays` is relative to now, negative for overdue. */
 async function seed(
   id: string,
   dueDays: number,
-  options: { theme?: string; state?: 'new' | 'review'; origin?: string } = {},
+  options: { state?: 'new' | 'review'; origin?: string } = {},
 ): Promise<void> {
-  const { theme = 'fork', state = 'new', origin = `vs Stockfish ${id}` } = options
-  await mistakesRepo.add(lineMistake(id, { themes: [theme], originLabel: origin }))
+  const { state = 'new', origin = `vs Stockfish ${id}` } = options
+  await mistakesRepo.add(lineMistake(id, { originLabel: origin }))
   await srsCardsRepo.put(
     newCard(id, {
       state,
@@ -82,67 +118,34 @@ beforeEach(async () => {
   await mistakesRepo.clear()
   await srsCardsRepo.clear()
   await kvRepo.clear()
+  thinkNotes.clear()
 })
 
 describe('MistakesScreen', () => {
   it('shows a calm empty state before anything is banked', async () => {
     renderMistakesScreen()
     expect(await screen.findByText('Nothing in the bank yet')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'Mistake Bank' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Mistakes' })).toBeInTheDocument()
   })
 
-  it('renders the due hero, schedule strip and pipeline from stored cards', async () => {
-    await seed('a', -1)
-    await seed('b', -2, { state: 'review' })
-    await seed('c', 1, { state: 'review' })
-    await seed('d', 3, { state: 'review' })
+  it('lists each mistake as a card: what you played, where from, what it cost', async () => {
+    await seed('a', -1, { origin: 'vs Fork Bot' })
     renderMistakesScreen()
-
-    expect(
-      await screen.findByRole('heading', { level: 2, name: /2\s*due today/i }),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/1 new, 1 you've seen before/)).toBeInTheDocument()
-
-    const strip = within(screen.getByText('Coming up').parentElement!)
-    expect(strip.getByText('Tomorrow').previousSibling).toHaveTextContent('1')
-    expect(strip.getByText('In 3 days').previousSibling).toHaveTextContent('1')
-
-    const pipeline = screen.getByRole('heading', { level: 2, name: /From missed to mastered/i })
-    expect(pipeline).toBeInTheDocument()
-    expect(screen.getByText(/4 positions/)).toBeInTheDocument()
-    expect(screen.getByText('Not tried yet')).toBeInTheDocument()
-    expect(screen.getByText('Recalled 3 times in a row')).toBeInTheDocument()
-  })
-
-  it('builds theme chips from the bank and filters the positions', async () => {
-    await seed('a', -1, { theme: 'fork', origin: 'vs Fork Bot' })
-    await seed('b', -1, { theme: 'pin', origin: 'vs Pin Bot' })
-    renderMistakesScreen()
-
-    expect(await screen.findByRole('button', { name: /^Fork · 1$/ })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /^Pin · 1$/ }))
-    expect(screen.getByText('vs Pin Bot')).toBeInTheDocument()
-    expect(screen.queryByText('vs Fork Bot')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /^All · 2$/ }))
+    expect(await screen.findByText('You played 21…Qe7')).toBeInTheDocument()
     expect(screen.getByText('vs Fork Bot')).toBeInTheDocument()
-  })
-
-  it('toggles the explanation behind the reveal button', async () => {
-    await seed('a', -1)
-    renderMistakesScreen()
-    const reveal = await screen.findByRole('button', { name: /Reveal the better idea/i })
-    expect(screen.getByText(/Reveal after you try/i)).toBeInTheDocument()
-    fireEvent.click(reveal)
-    expect(await screen.findByText(/The knight had nothing to do on g5/i)).toBeInTheDocument()
+    expect(screen.getByText('MB-01')).toBeInTheDocument()
+    expect(screen.getByText('Black to move')).toBeInTheDocument()
+    expect(screen.getByText('Fix it →')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Due today' })).toHaveTextContent('1 due today')
   })
 
   it('pages the list with a real Show more', async () => {
-    for (let i = 0; i < 8; i += 1) await seed(`m${String(i)}`, -1)
+    for (let i = 0; i < 11; i += 1) await seed(`m${String(i)}`, -1)
     renderMistakesScreen()
     const more = await screen.findByRole('button', { name: /Show more \(2 left\)/ })
-    expect(screen.getAllByRole('article')).toHaveLength(6)
+    expect(screen.getAllByRole('article')).toHaveLength(9)
     fireEvent.click(more)
-    expect(screen.getAllByRole('article')).toHaveLength(8)
+    expect(screen.getAllByRole('article')).toHaveLength(11)
   })
 
   it('"Not today" moves every due card to tomorrow', async () => {
@@ -154,7 +157,7 @@ describe('MistakesScreen', () => {
     })
   })
 
-  it('starts a review from the hero, shows the recap on a miss, and saves the result', async () => {
+  it('starts a review from the bar, shows the recap on a miss, and saves the result', async () => {
     await seed('a', -1)
     renderMistakesScreen()
     fireEvent.click(await screen.findByRole('button', { name: /Start review/ }))
@@ -165,7 +168,6 @@ describe('MistakesScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show me' }))
     expect(await screen.findByText('The idea you missed')).toBeInTheDocument()
     expect(screen.getByText('Qf3+', { selector: '.san' })).toBeInTheDocument()
-    expect(screen.getByText(/Back again in a few minutes/)).toBeInTheDocument()
 
     await waitFor(async () => {
       const card = await srsCardsRepo.get(newCard('a').id)
@@ -180,11 +182,6 @@ describe('MistakesScreen', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Start review/ }))
     await screen.findByTestId('review-session')
 
-    const click = (square: string) => {
-      const target = document.querySelector(`[data-square="${square}"]`)
-      if (target === null) throw new Error(`no square ${square}`)
-      fireEvent.click(target)
-    }
     click('f6')
     click('f3')
     // The scripted reply (Kg1) arrives a beat later; then the finishing move.
@@ -198,29 +195,123 @@ describe('MistakesScreen', () => {
     expect(await screen.findByText("That's the idea")).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /See how it went/ }))
     expect(await screen.findByTestId('review-done')).toBeInTheDocument()
-    expect(screen.getByText(/1 of 1 recalled/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Back to the bank' }))
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Mistake Bank' }),
-    ).toBeInTheDocument()
-  })
-
-  it('"Try it" opens a single position even when it is not due', async () => {
-    await seed('a', 5, { state: 'review' })
-    renderMistakesScreen()
-    fireEvent.click(await screen.findByRole('button', { name: 'Try it' }))
-    expect(await screen.findByTestId('review-session')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Leave review' }))
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Mistake Bank' }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mistakes' })).toBeInTheDocument()
   })
 
   it('passes accessibility audit', async () => {
     await seed('a', -1)
     const { container } = renderMistakesScreen()
-    await screen.findByRole('heading', { level: 2, name: /due today/i })
+    await screen.findByText('You played 21…Qe7')
     const results = await axe(container, axeOptions)
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
+
+describe('fixing a mistake', () => {
+  it('rejects the played move, accepts the better one and schedules the card', async () => {
+    await seed('a', 5, { state: 'review' })
+    renderMistakesScreen()
+    fireEvent.click(await screen.findByRole('button', { name: /You played/ }))
+    expect(await screen.findByText(/Find a better move than Qe7/)).toBeInTheDocument()
+
+    click('f6')
+    click('e7')
+    expect((await screen.findAllByText(/is the move from the game/)).length).toBeGreaterThan(0)
+
+    click('f6')
+    click('f3')
+    expect(await screen.findByText('Fixed.')).toBeInTheDocument()
+    await waitFor(async () => {
+      const card = await srsCardsRepo.get(newCard('a').id)
+      expect(card?.reps).toBe(4)
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the bank' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mistakes' })).toBeInTheDocument()
+  })
+
+  it('"Why is it bad?" plays the move, then steps the engine\'s reply line and tells Sage', async () => {
+    await seed('a', 5, { state: 'review' })
+    const { fleet, engine } = fakeEngine()
+    renderMistakesScreen({ engine })
+    fireEvent.click(await screen.findByRole('button', { name: /You played/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Why is Qe7 bad?' }))
+
+    expect((await screen.findAllByText(/Asking the engine/)).length).toBeGreaterThan(0)
+    const search = await firstSearch(fleet)
+    // The engine is asked about the position after the learner's move, not before it.
+    expect(search.request.fen).toContain('5r2/p3qrk1/')
+    await act(async () => {
+      search.finish({ depth: 14, lines: REFUTATION })
+      await Promise.resolve()
+    })
+
+    // Step 1: your move is on the board.
+    expect(await screen.findByText('Move 1/3')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next move' }))
+    expect(screen.getByText('Move 2/3')).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(screen.getByText('Move 3/3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next move' })).toBeDisabled()
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(screen.getByText('Move 2/3')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Start of line' }))
+    expect(screen.getByText('Before your move')).toBeInTheDocument()
+
+    const [note] = thinkNotes.get()
+    expect(note?.text).toBe(
+      'After 21…Qe7, White replies 22.Qxe5+, taking a piece with check. The engine’s line: 22.Qxe5+ Qxe5. It rates 21…Qe7 +3.00, bad for Black.',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Find a better move' }))
+    expect(thinkNotes.get()).toHaveLength(0)
+    expect(screen.getByText(/Find a better move than Qe7/)).toBeInTheDocument()
+    await engine.shutdown()
+  })
+
+  it("clears Sage's note when the screen is left mid-line", async () => {
+    await seed('a', 5, { state: 'review' })
+    const { fleet, engine } = fakeEngine()
+    renderMistakesScreen({ engine })
+    fireEvent.click(await screen.findByRole('button', { name: /You played/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Why is Qe7 bad?' }))
+    const search = await firstSearch(fleet)
+    await act(async () => {
+      search.finish({ depth: 14, lines: REFUTATION })
+      await Promise.resolve()
+    })
+    await screen.findByText('Move 1/3')
+    expect(thinkNotes.get()).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the bank' }))
+    expect(thinkNotes.get()).toHaveLength(0)
+    await engine.shutdown()
+  })
+
+  it('says so plainly when the engine fails, and offers another go', async () => {
+    await seed('a', 5, { state: 'review' })
+    const { fleet, engine } = fakeEngine()
+    renderMistakesScreen({ engine })
+    fireEvent.click(await screen.findByRole('button', { name: /You played/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Why is Qe7 bad?' }))
+    const search = await firstSearch(fleet)
+    await act(async () => {
+      search.finish({ lines: [], score: null, bestMove: null })
+      await Promise.resolve()
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('The engine could not finish')
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    await engine.shutdown()
+  })
+
+  it('"Think instead" opens Think on the position and Done comes back', async () => {
+    await seed('a', 5, { state: 'review' })
+    const { engine } = fakeEngine()
+    renderMistakesScreen({ engine })
+    fireEvent.click(await screen.findByRole('button', { name: /You played/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Think instead' }))
+    expect(await screen.findByText('Add at least one candidate.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(await screen.findByText(/Find a better move than Qe7/)).toBeInTheDocument()
+    await engine.shutdown()
   })
 })

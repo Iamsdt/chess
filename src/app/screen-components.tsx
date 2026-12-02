@@ -54,13 +54,12 @@ export const SCREEN_COMPONENTS: Partial<Record<ScreenId, FunctionComponent>> = {
     'MistakesScreen',
   ),
   review: lazyRouteComponent(() => importLazy(() => import('@/features/review')), 'ReviewScreen'),
-  learn: lazyRouteComponent(() => importLazy(() => import('@/features/learn')), 'LearnScreen'),
-  lesson: lazyRouteComponent(() => importLazy(() => import('@/features/learn')), 'LessonScreen'),
   endgames: lazyRouteComponent(
     () => importLazy(() => import('@/features/drills')),
     'EndgamesScreen',
   ),
   vision: lazyRouteComponent(() => importLazy(() => import('@/features/drills')), 'VisionScreen'),
+  calc: lazyRouteComponent(() => importLazy(() => import('@/features/drills')), 'LadderScreen'),
   openings: lazyRouteComponent(
     () => importLazy(() => import('@/features/openings')),
     'OpeningsScreen',

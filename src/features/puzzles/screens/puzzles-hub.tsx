@@ -1,28 +1,20 @@
-import {
-  Crosshair,
-  Download,
-  HeartPulse,
-  Puzzle as PuzzleIcon,
-  RefreshCw,
-  SlidersHorizontal,
-  Timer,
-  TriangleAlert,
-} from 'lucide-react'
+import { Download, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useCallback, useState } from 'react'
 
-import { Badge, Button, EmptyState, PageHeader, StatCard } from '@/design'
+import { Button, cn, EmptyState, PageHeader } from '@/design'
 
 import { ProgressDots } from '../components/progress-dots'
-import { PuzzleAttribution } from '../components/puzzle-attribution'
 import { ThemeMasteryGrid } from '../components/theme-mastery-grid'
+import { Tile } from '../components/tile'
 import { createContentImportPort, type PuzzleImportPort } from '../ports'
 import { startNewSession } from '../queue'
-import { configFor, progressDots, sessionSummary } from '../session'
-import { usePuzzleHub, usePuzzleImport, type HubData } from '../use-puzzle-hub'
+import { configFor, progressDots } from '../session'
+import { usePuzzleHub, usePuzzleImport } from '../use-puzzle-hub'
 
-import { formatDelta, formatPercent } from './format'
+import { formatPercent } from './format'
 
 import type { NavigateTo } from './navigation'
+import type { ReactNode } from 'react'
 
 /**
  * The Puzzles hub: where the user is, and the four ways in.
@@ -59,9 +51,18 @@ export function PuzzlesHub({ navigate, importPort }: PuzzlesHubProps) {
 
   const header = (
     <PageHeader
-      eyebrow="Puzzles"
-      title={<span aria-label="Puzzles">Sharpen your eye</span>}
-      description="Short sets, tuned to you. Play the move, don't just read it."
+      title="Puzzles"
+      description="Short sets, tuned to you. Play the move, don’t just read it. After each one you can Think about the moves you didn’t play."
+      actions={
+        <Button
+          className="btn btn-default h-11 sm:h-9"
+          onClick={() => {
+            navigate('/puzzles/rush')
+          }}
+        >
+          Puzzle rush
+        </Button>
+      }
     />
   )
 
@@ -110,7 +111,7 @@ export function PuzzlesHub({ navigate, importPort }: PuzzlesHubProps) {
           action={
             <div className="flex flex-col items-center gap-2">
               <Button
-                className="btn btn-cta"
+                className="btn btn-default"
                 onClick={importing.start}
                 disabled={importing.status === 'running'}
               >
@@ -132,22 +133,115 @@ export function PuzzlesHub({ navigate, importPort }: PuzzlesHubProps) {
     )
   }
 
+  const resume = data.resume
+  const dots = resume === null ? [] : progressDots(resume.state)
+  const done = resume === null ? 0 : resume.state.results.length
+  const goal = resume?.state.config.goal ?? 10
+  const dailySolved = data.daily?.attempt?.solved === true
+
+  const startDaily = (): void => {
+    setStarting('daily')
+    void startNewSession(configFor('daily-puzzle')).then(() => {
+      navigate('/puzzles/solve')
+    })
+  }
+
   return (
     <div className="page @container">
       {header}
-      <HubHero data={data} navigate={navigate} />
-      <ModeCards data={data} navigate={navigate} />
-      <section className="@container mt-6 sm:mt-8" aria-labelledby="themes-heading">
-        <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
-          <h2 id="themes-heading" className="font-display text-lg font-bold sm:text-xl">
-            Themes
-          </h2>
-          <span className="text-xs text-muted-foreground">
-            From your own attempts · choose one to practise it
-          </span>
+
+      <section className="card mt-5 p-3 sm:mt-6 sm:p-4" aria-label="Your numbers">
+        <div className="grid grid-cols-2 gap-2.5 @[640px]:grid-cols-4">
+          <Tile
+            tone="cand-b"
+            label="Puzzle rating"
+            value={Math.round(data.rating.rating)}
+            sub={`Highest ${String(data.bests.highestRating)}`}
+          />
+          <Tile
+            tone="cand-c"
+            label="Solve rate"
+            value={formatPercent(data.solveRate)}
+            sub="Last 50 puzzles"
+          />
+          <Tile
+            tone="cand-a"
+            label="Best rush"
+            value={Math.max(data.bests.rush3, data.bests.rush5)}
+            sub="Solved in one run"
+          />
+          <Tile
+            tone="cand-d"
+            label="Solve streak"
+            value={data.bests.solveStreak}
+            sub="First tries in a row"
+          />
         </div>
+      </section>
+
+      <SectionHead id="train-h" title="Ways to train" />
+      <div className="grid gap-3.5 @[560px]:grid-cols-2 @[860px]:grid-cols-3">
+        <ItemCard
+          code="AD"
+          pill={resume === null ? 'Fresh set' : `${String(done)} of ${String(goal)}`}
+          title="Adaptive set"
+          sub={
+            data.focusTheme === null
+              ? 'Ten puzzles tuned to a 75% solve rate. No clock.'
+              : `Ten puzzles tuned to a 75% solve rate. Leans on ${data.focusTheme} today.`
+          }
+          foot={`${data.rung.band[0]?.toUpperCase() ?? ''}${data.rung.band.slice(1)} band, rung ${String(data.rung.subLevel)}`}
+          go={resume === null ? 'Start' : 'Continue'}
+          onGo={() => {
+            navigate('/puzzles/solve')
+          }}
+        >
+          {dots.length === 0 ? null : <ProgressDots className="mt-3" dots={dots} shape="bar" />}
+        </ItemCard>
+        {data.daily === null ? null : (
+          <ItemCard
+            code="DP"
+            pill={dailySolved ? 'Solved' : 'Waiting'}
+            ok={dailySolved}
+            title="Daily puzzle"
+            sub={
+              dailySolved
+                ? 'A new one arrives tomorrow morning.'
+                : 'The same puzzle for everyone today, whatever your rating.'
+            }
+            foot="One position"
+            go={dailySolved ? 'Again' : 'Start'}
+            onGo={startDaily}
+          />
+        )}
+        <ItemCard
+          code="RU"
+          pill="3 or 5 min"
+          title="Puzzle rush"
+          sub="Solve as many as you can. Three strikes and the run is over."
+          foot={`Best: ${String(Math.max(data.bests.rush3, data.bests.rush5))}`}
+          go="Start"
+          onGo={() => {
+            navigate('/puzzles/rush')
+          }}
+        />
+        <ItemCard
+          code="SV"
+          pill="No clock"
+          title="Survival"
+          sub="Puzzles keep coming until three misses."
+          foot={`Best: ${String(data.bests.survival)}`}
+          go="Start"
+          onGo={() => {
+            navigate('/puzzles/rush')
+          }}
+        />
+      </div>
+
+      <section className="@container" aria-labelledby="themes-heading">
+        <SectionHead id="themes-heading" title="Themes" note="Choose one to practise it" />
         {data.mastery.length === 0 ? (
-          <p className="mt-4 text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Solve a few puzzles and your themes will show up here, weakest first.
           </p>
         ) : (
@@ -155,216 +249,82 @@ export function PuzzlesHub({ navigate, importPort }: PuzzlesHubProps) {
         )}
         {starting === null ? null : (
           <p className="mt-3 text-xs text-muted-foreground" role="status">
-            Putting a {starting} set together…
+            {starting === 'daily'
+              ? 'Opening today’s puzzle…'
+              : `Putting a ${starting} set together…`}
           </p>
         )}
       </section>
-      <PersonalBests data={data} />
     </div>
   )
 }
 
-function HubHero({ data, navigate }: { readonly data: HubData; readonly navigate: NavigateTo }) {
-  const resume = data.resume
-  const dots = resume === null ? [] : progressDots(resume.state)
-  const done = resume === null ? 0 : resume.state.results.length
-  const goal = resume?.state.config.goal ?? 10
-
+function SectionHead({
+  id,
+  title,
+  note,
+}: {
+  readonly id: string
+  readonly title: string
+  readonly note?: string
+}) {
   return (
-    <section
-      className="card @container mt-5 overflow-hidden border-cta/30 sm:mt-6"
-      aria-labelledby="hero-heading"
-    >
-      <div className="grid gap-4 p-4 sm:gap-6 sm:p-6 lg:p-7 @[640px]:grid-cols-[minmax(0,1fr)_220px]">
-        <div>
-          {data.focusTheme === null ? null : (
-            <Badge variant="cta">
-              <Crosshair aria-hidden className="size-3.5" />
-              Today's focus: {data.focusTheme}
-            </Badge>
-          )}
-          <h2
-            id="hero-heading"
-            className="mt-2 font-display text-xl leading-[1.05] font-bold tracking-tight sm:mt-3 sm:text-2xl md:text-[30px]"
-          >
-            {resume === null ? 'Start an adaptive set' : 'Carry on where you left off'}
-          </h2>
-          <p className="mt-2 max-w-[46ch] text-sm text-muted-foreground">
-            Difficulty is tuned so you solve about 75%: hard enough to grow, easy enough to enjoy.
-            Your set is drawn from the {data.rung.band} band, rung {data.rung.subLevel}.
-          </p>
-          <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-3 sm:mt-5 sm:gap-x-8">
-            <div>
-              <dt className="label">Puzzle rating</dt>
-              <dd className="font-display text-xl font-bold tabular-nums sm:text-2xl">
-                {Math.round(data.rating.rating)}
-              </dd>
-            </div>
-            <div>
-              <dt className="label">Solve rate, last 50</dt>
-              <dd className="font-display text-xl font-bold tabular-nums sm:text-2xl">
-                {formatPercent(data.solveRate)}
-              </dd>
-            </div>
-            <div>
-              <dt className="label">This set</dt>
-              <dd className="font-display text-xl font-bold tabular-nums sm:text-2xl">
-                {done}
-                <span className="text-base font-semibold text-muted-foreground"> of {goal}</span>
-              </dd>
-            </div>
-          </dl>
-          <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-5">
-            <Button
-              className="btn btn-cta"
-              onClick={() => {
-                navigate('/puzzles/solve')
-              }}
-            >
-              <PuzzleIcon aria-hidden className="size-[18px]" />
-              {resume === null ? 'Start adaptive puzzles' : 'Continue adaptive puzzles'}
-            </Button>
-          </div>
-          {dots.length === 0 ? null : (
-            <ProgressDots className="mt-4 sm:mt-5" dots={dots} shape="bar" />
-          )}
-        </div>
-        <DailyCard data={data} navigate={navigate} />
-      </div>
-    </section>
-  )
-}
-
-function DailyCard({ data, navigate }: { readonly data: HubData; readonly navigate: NavigateTo }) {
-  if (data.daily === null) return null
-  const { puzzle, attempt } = data.daily
-  const solved = attempt?.solved === true
-
-  return (
-    <aside className="rounded-xl bg-accent/50 p-4" aria-labelledby="daily-heading">
-      <p className="label">Daily puzzle</p>
-      <h3 id="daily-heading" className="mt-1 text-base font-bold">
-        {solved ? 'Solved today' : 'Waiting for you'}
-      </h3>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {solved
-          ? 'A new one arrives tomorrow morning.'
-          : 'The same puzzle for everyone today, whatever your rating.'}
-      </p>
-      {solved ? (
-        <PuzzleAttribution className="mt-3" puzzle={puzzle} revealed />
-      ) : (
-        <Button
-          className="mt-3"
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            navigate('/puzzles/solve')
-          }}
-        >
-          Open the solver
-        </Button>
-      )}
-    </aside>
-  )
-}
-
-function ModeCards({ data, navigate }: { readonly data: HubData; readonly navigate: NavigateTo }) {
-  const modes = [
-    {
-      key: 'adaptive',
-      icon: SlidersHorizontal,
-      title: 'Adaptive',
-      description: 'Sets of 10, tuned to a 75% solve rate. No clock.',
-      note:
-        data.resume === null
-          ? 'Fresh set'
-          : `${String(data.resume.state.results.length)} of 10 · resume`,
-      path: '/puzzles/solve' as const,
-    },
-    {
-      key: 'rush',
-      icon: Timer,
-      title: 'Puzzle Rush',
-      description: '3 or 5 minutes. Solve as many as you can. Three strikes.',
-      note: `Your best: ${String(Math.max(data.bests.rush3, data.bests.rush5))}`,
-      path: '/puzzles/rush' as const,
-    },
-    {
-      key: 'survival',
-      icon: HeartPulse,
-      title: 'Survival',
-      description: 'No clock. Puzzles keep coming until three misses.',
-      note: `Your best: ${String(data.bests.survival)}`,
-      path: '/puzzles/rush' as const,
-    },
-  ]
-
-  return (
-    <section className="@container mt-6 sm:mt-8" aria-labelledby="modes-heading">
-      <h2 id="modes-heading" className="font-display text-lg font-bold sm:text-xl">
-        Ways to train
+    <div className="mt-7 mb-3 flex items-baseline gap-2">
+      <h2 id={id} className="m-0 text-[17px] font-semibold tracking-tight">
+        {title}
       </h2>
-      <div className="mt-3 grid gap-3 sm:mt-4 sm:gap-4 @[480px]:grid-cols-2 @[640px]:grid-cols-3">
-        {modes.map((mode) => (
-          <button
-            key={mode.key}
-            type="button"
-            className="card card-hover flex cursor-pointer flex-col p-4 text-left sm:p-5"
-            onClick={() => {
-              navigate(mode.path)
-            }}
-          >
-            <span className="grid size-9 place-items-center rounded-xl bg-accent text-primary sm:size-10">
-              <mode.icon aria-hidden className="size-4 sm:size-5" />
-            </span>
-            <span className="mt-2.5 text-base font-bold sm:mt-3 sm:text-lg">{mode.title}</span>
-            <span className="mt-1 text-sm text-muted-foreground">{mode.description}</span>
-            <span className="mt-auto pt-3 text-xs text-muted-foreground sm:pt-4">{mode.note}</span>
-          </button>
-        ))}
-      </div>
-    </section>
+      {note === undefined ? null : <span className="text-[13px] text-faint">{note}</span>}
+    </div>
   )
 }
 
-function PersonalBests({ data }: { readonly data: HubData }) {
-  const lastSession = data.resume === null ? null : sessionSummary(data.resume.state)
-
+/** The prototype's `.card.item`: a code, a state pill, a title, a line, a footer with the verb. */
+function ItemCard({
+  code,
+  pill,
+  ok = false,
+  title,
+  sub,
+  foot,
+  go,
+  onGo,
+  children,
+}: {
+  readonly code: string
+  readonly pill: string
+  readonly ok?: boolean
+  readonly title: string
+  readonly sub: string
+  readonly foot: string
+  readonly go: string
+  readonly onGo: () => void
+  readonly children?: ReactNode
+}) {
   return (
-    <section className="card mt-6 p-4 sm:mt-8 sm:p-5" aria-labelledby="bests-heading">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 id="bests-heading" className="font-display text-base font-bold sm:text-lg">
-            Your personal bests
-          </h2>
-          <p className="text-xs text-muted-foreground sm:text-sm">
-            Only you vs. you. No leaderboards here.
-          </p>
-        </div>
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard
-          label="Highest rating"
-          value={data.bests.highestRating}
-          hint={`now ${String(Math.round(data.rating.rating))}`}
-        />
-        <StatCard
-          label="Rush"
-          value={Math.max(data.bests.rush3, data.bests.rush5)}
-          hint="solved in one run"
-        />
-        <StatCard label="Survival" value={data.bests.survival} hint="in a row" />
-        <StatCard
-          label="Solve streak"
-          value={data.bests.solveStreak}
-          hint={
-            lastSession === null
-              ? 'first-try solves in a row'
-              : `this set: ${formatDelta(lastSession.ratingDelta)} rating`
-          }
-        />
-      </div>
-    </section>
+    <button
+      type="button"
+      onClick={onGo}
+      className="card card-hover flex min-h-11 min-w-0 cursor-pointer flex-col p-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="font-mono text-xs text-muted-foreground">{code}</span>
+        <span
+          className={cn(
+            'inline-flex h-6 items-center rounded-full border px-2.5 text-xs whitespace-nowrap',
+            ok ? 'text-q-best' : 'text-muted-foreground',
+          )}
+        >
+          {pill}
+        </span>
+      </span>
+      <span className="mt-2 text-[15px] font-semibold">{title}</span>
+      <span className="text-[13px] text-muted-foreground">{sub}</span>
+      {children}
+      <span aria-hidden="true" className="h-3" />
+      <span className="mt-auto flex justify-between gap-2 border-t pt-3 text-[12.5px] text-muted-foreground [&>*:first-child]:mt-0">
+        <span className="min-w-0">{foot}</span>
+        <span className="shrink-0 font-medium text-foreground">{go} →</span>
+      </span>
+    </button>
   )
 }

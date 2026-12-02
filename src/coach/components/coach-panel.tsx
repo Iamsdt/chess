@@ -1,68 +1,62 @@
-import {
-  Brain,
-  Eye,
-  KeyRound,
-  PanelRightClose,
-  Plus,
-  SlidersHorizontal,
-  SquarePen,
-} from 'lucide-react'
+import { Brain, Eye, PanelRightClose, SquarePen } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { Button, cn, EmptyState, SimpleTooltip, TooltipProvider } from '@/design'
-import { now as nowTimestamp } from '@/domain'
-import type { CoachContext, CoachMode, CoachPositionAttachment, Timestamp } from '@/domain'
+import { Button, cn, SimpleTooltip, TooltipProvider } from '@/design'
+import type { CoachContext, CoachPositionAttachment, Fen, Timestamp } from '@/domain'
 
-import { newThreadId } from '../ids'
-import { createMockCoach } from '../mock-coach'
+import { describeLayers, type ContextLayerId } from '../context/layers'
 import { defaultModeFor } from '../modes'
-import { seedThreadFor, type CoachSeedScreen } from '../seeds'
-import { useCoach } from '../use-coach'
+import { useCoach, type CoachThreadStore } from '../use-coach'
 
 import { CoachComposer } from './coach-composer'
+import { CoachMarkdown } from './coach-markdown'
 import { CoachThread } from './coach-thread'
 import { MemorySheet } from './memory-sheet'
-import { ModeChip } from './mode-chip'
+import { PositionPreview } from './position-preview'
 import { ThreadHistory } from './thread-history'
 
 import type { CoachPort } from '../port'
 import type { ReactNode } from 'react'
 
 /**
- * Everything inside the Sage panel.
+ * Everything inside the Sage panel (prototype `redesign.html`, "Sage panel").
  *
- * S04 owns the panel's chrome — whether it is a column, an overlay or closed —
- * and mounts this as the contents. This component draws the header, the thread
- * and the composer, and knows nothing about routing or about which provider is
- * answering.
+ * The shell owns whether the panel is a column, an overlay or closed, and mounts this as the
+ * contents. Per screen it shows an intro written for that screen, a "Looking at" mini-board
+ * when the screen has a position, "Try asking" questions and the composer. Nothing in it is
+ * scripted: replies come from the port, and the port is the learner's own model or a plain
+ * "no model connected" answer.
  */
 
 /** The context minus the two switches the composer itself owns. */
 export type CoachContextBase = Omit<CoachContext, 'spoilerGuard' | 'allowEngineLines'>
 
+export interface CoachPanelLook {
+  readonly fen: Fen
+  readonly label: string
+}
+
 export interface CoachPanelProps {
-  /** Defaults to a scripted `MockCoach`; S21 passes its provider port here. */
-  readonly port?: CoachPort | undefined
+  readonly port: CoachPort
   readonly context: CoachContextBase
-  /** Which prototype seed the thread opens with. Changing it starts a new thread. */
-  readonly seedScreen?: CoachSeedScreen | undefined
-  /** Overrides the seed's "Sage sees:" line. */
-  readonly contextSummary?: string | undefined
-  /** The prototype's one-off banner under the header. */
-  readonly note?: ReactNode
-  /** Label for the composer's position chip, e.g. "Current position". */
-  readonly attachmentLabel?: string | undefined
-  readonly quickReplies?: readonly string[] | undefined
-  /** False renders the bring-your-own-key state; the composer stays visible but inert. */
-  readonly hasKey?: boolean | undefined
-  /** True while scripted replies answer instead of a model, so the status line can say so. */
-  readonly demo?: boolean | undefined
+  /** Where chats are kept; the browser's database in the app. Left out, chats last a session. */
+  readonly store?: CoachThreadStore | undefined
+  /** The line under Sage's name. */
+  readonly ctx?: string | undefined
+  /** Sage's opening message for this screen, and a quieter second paragraph. */
+  readonly intro?: string | undefined
+  readonly introNote?: string | undefined
+  readonly tries?: readonly string[] | undefined
+  /** The position Sage is looking at, drawn small under the intro. */
+  readonly look?: CoachPanelLook | undefined
+  /** False while no model is connected: the header says so and links to Settings. */
+  readonly connected?: boolean | undefined
   readonly settingsHref?: string | undefined
-  /** Swap the static position preview for S08's board once it exists. */
+  /** Forget one memory layer ("What Sage sees" → Clear). Session is handled here. */
+  readonly onClearLayer?: ((layer: Exclude<ContextLayerId, 'session'>) => void) | undefined
   readonly renderAttachment?: ((attachment: CoachPositionAttachment) => ReactNode) | undefined
-  /** Rendered only when given, because S04 owns whether the panel can be closed. */
+  /** Rendered only when given, because the shell owns whether the panel can be closed. */
   readonly onClose?: (() => void) | undefined
-  /** The screen is still working out what Sage can see. */
   readonly loading?: boolean | undefined
   readonly defaultSpoilerGuard?: boolean | undefined
   readonly defaultAllowEngineLines?: boolean | undefined
@@ -70,52 +64,125 @@ export interface CoachPanelProps {
   readonly locale?: string | undefined
   readonly className?: string
   /**
-   * Sends `text` as if the user typed it, each time `id` changes. How a page outside the
-   * panel (the `/dev/sage` showcase) asks a question without reaching into the composer.
-   */
-  readonly prompt?: { readonly id: number; readonly text: string } | undefined
-  /**
    * Rendered above the thread: what a screen wants Sage to show beside its board right
    * now, such as Think's per-candidate notes. Not part of the conversation.
    */
   readonly pinned?: ReactNode
 }
 
-function NoKeyNotice({ settingsHref }: { readonly settingsHref: string }) {
+function SageDot({ large = false }: { readonly large?: boolean }) {
   return (
-    <div className="rounded-2xl border border-dashed p-4 text-sm" data-slot="coach-no-key">
-      <div className="flex items-center gap-2 font-semibold">
-        <KeyRound className="size-4 text-cta" />
-        Bring your own key
+    <span
+      aria-hidden="true"
+      className={cn(
+        'grid shrink-0 place-items-center rounded-lg bg-primary text-reward',
+        large ? 'size-9' : 'mt-0.5 size-6',
+      )}
+    >
+      <Brain className={large ? 'size-4.5' : 'size-3.5'} />
+    </span>
+  )
+}
+
+function IntroBubble({
+  intro,
+  note,
+}: {
+  readonly intro: string
+  readonly note?: string | undefined
+}) {
+  return (
+    <div className="flex gap-3" data-slot="coach-intro">
+      <SageDot />
+      <div className="min-w-0 flex-1 rounded-xl border bg-card px-3.5 py-3 text-[13.5px] leading-relaxed">
+        <p>{intro}</p>
+        {note === undefined ? null : <p className="mt-2 text-muted-foreground">{note}</p>}
       </div>
-      <p className="mt-1.5 text-muted-foreground">
-        Sage runs on a key you provide. It is encrypted in this browser and only ever sent to the
-        provider you chose.
-      </p>
-      <Button asChild size="sm" className="mt-3">
-        <a href={settingsHref}>
-          <Plus />
-          Add API key
-        </a>
-      </Button>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Everything else in Chess King works without it.
-      </p>
     </div>
   )
 }
 
-function CoachPanelContents({
+function LookingAt({ look }: { readonly look: CoachPanelLook }) {
+  const toMove = look.fen.split(' ')[1] === 'b' ? 'Black' : 'White'
+  const attachment: CoachPositionAttachment = {
+    kind: 'position',
+    fen: look.fen,
+    orientation: 'white',
+    highlight: [],
+    focus: [],
+    arrows: [],
+  }
+  return (
+    <div
+      className="flex items-center gap-3 rounded-xl border border-dashed p-2.5 text-xs text-muted-foreground"
+      data-slot="coach-looking-at"
+    >
+      <div className="w-22 shrink-0 overflow-hidden rounded-sm shadow-[0_0_0_1px_var(--border)]">
+        <PositionPreview attachment={attachment} />
+      </div>
+      <div className="min-w-0">
+        <b className="block text-[13px] font-medium text-foreground">Looking at</b>
+        <span className="block truncate">{look.label}</span>
+        {toMove} to move
+      </div>
+    </div>
+  )
+}
+
+function TryAsking({
+  tries,
+  compact,
+  onAsk,
+  disabled,
+}: {
+  readonly tries: readonly string[]
+  readonly compact: boolean
+  readonly onAsk: (text: string) => void
+  readonly disabled: boolean
+}) {
+  if (tries.length === 0) return null
+  return (
+    <div
+      className={cn('shrink-0 px-4 pt-1 pb-3', compact && 'flex flex-wrap gap-1.5')}
+      data-slot="coach-try"
+    >
+      <div className={cn('text-xs text-muted-foreground', compact ? 'w-full' : 'mb-2')}>
+        Try asking
+      </div>
+      {tries.map((text) => (
+        <button
+          key={text}
+          type="button"
+          disabled={disabled}
+          onClick={() => {
+            onAsk(text)
+          }}
+          className={cn(
+            'cursor-pointer border bg-card text-left font-medium transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60',
+            compact
+              ? 'rounded-full px-3 py-1.5 text-xs'
+              : 'block w-full rounded-lg px-3.5 py-2.5 text-[13px] not-first-of-type:mt-2',
+          )}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function CoachPanel({
   port,
   context,
-  seedScreen,
-  contextSummary,
-  note,
-  attachmentLabel,
-  quickReplies,
-  hasKey = true,
-  demo = false,
+  store,
+  ctx,
+  intro,
+  introNote,
+  tries = [],
+  look,
+  connected = true,
   settingsHref = '/settings#coach',
+  onClearLayer,
   renderAttachment,
   onClose,
   loading = false,
@@ -124,23 +191,12 @@ function CoachPanelContents({
   now,
   locale,
   className,
-  prompt,
   pinned,
 }: CoachPanelProps) {
-  const clock = now ?? nowTimestamp
   const [spoilerGuard, setSpoilerGuard] = useState(defaultSpoilerGuard)
   const [allowEngineLines, setAllowEngineLines] = useState(defaultAllowEngineLines)
-  const [attachment, setAttachment] = useState(attachmentLabel)
   const [blunderWarning, setBlunderWarning] = useState(false)
   const [memoryOpen, setMemoryOpen] = useState(false)
-  const [modeOverride, setModeOverride] = useState<CoachMode | undefined>(undefined)
-
-  // The mock is created once so its rotation through the script survives re-renders.
-  const fallbackPort = useMemo(() => createMockCoach(), [])
-  // Built once per mount; the wrapper below remounts this when the screen changes.
-  const [seed] = useState(() =>
-    seedScreen === undefined ? undefined : seedThreadFor(seedScreen, newThreadId(), clock()),
-  )
 
   const fullContext = useMemo<CoachContext>(
     () => ({
@@ -153,70 +209,74 @@ function CoachPanelContents({
   )
 
   const coach = useCoach({
-    port: port ?? fallbackPort,
+    port,
     context: fullContext,
-    ...(seed === undefined ? {} : { seed }),
+    ...(store === undefined ? {} : { store }),
     ...(now === undefined ? {} : { now }),
   })
 
-  // Override wins, then what Sage last answered in, then the screen's default (§3).
-  const latestMode = [...coach.messages].reverse().find((m) => m.role === 'sage' && m.mode)?.mode
-  const mode = modeOverride ?? latestMode ?? defaultModeFor(context.screen)
-  const paused = mode === 'paused'
-
-  const busy = coach.status === 'thinking' || coach.status === 'streaming'
-
-  const sentPrompt = useRef<number | undefined>(undefined)
-  const { send } = coach
+  // A screen change starts a fresh chat with that screen's intro; the old one stays in history.
+  const { newThread } = coach
+  const screenRef = useRef(context.screen)
   useEffect(() => {
-    if (prompt === undefined || sentPrompt.current === prompt.id) return
-    sentPrompt.current = prompt.id
-    send(prompt.text)
-  }, [prompt, send])
-  const summary = contextSummary ?? seed?.contextSummary
-  const replies = quickReplies ?? seed?.quickReplies
+    if (screenRef.current === context.screen) return
+    screenRef.current = context.screen
+    newThread()
+  }, [context.screen, newThread])
 
-  // Online is the avatar's green dot; text only when there is something else to say.
-  const statusLine = !hasKey
-    ? 'Needs your API key'
-    : busy
-      ? 'Writing…'
-      : demo
-        ? 'Demo replies'
-        : undefined
+  const paused = defaultModeFor(context.screen) === 'paused'
+  const busy = coach.status === 'thinking' || coach.status === 'streaming'
+  const layers = useMemo(
+    () => describeLayers(fullContext, coach.messages),
+    [fullContext, coach.messages],
+  )
+
+  const statusLine = busy ? 'Writing…' : connected ? ctx : 'No model connected'
+
+  const lead = (
+    <>
+      {intro === undefined ? null : <IntroBubble intro={intro} note={introNote} />}
+      {look === undefined ? null : <LookingAt look={look} />}
+      {pinned}
+    </>
+  )
 
   return (
     <TooltipProvider delayDuration={300}>
       <section
-        aria-label="Chat with Sage"
+        aria-label="Sage, your chess coach"
         data-slot="coach-panel"
         className={cn('flex min-h-0 flex-1 flex-col bg-card', className)}
       >
-        <header className="flex items-center gap-3 border-b px-4 py-3">
-          <div className="relative grid size-10 place-items-center rounded-2xl bg-primary text-reward">
-            <Brain className="size-5" />
-            <span
-              aria-hidden="true"
-              className={cn(
-                'absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-card',
-                hasKey ? 'bg-success' : 'bg-muted-foreground',
-              )}
-            />
-          </div>
-          <div className="min-w-0 flex-1 leading-tight">
-            <div className="font-display text-base font-bold">Sage</div>
-            <div className="flex items-center gap-1.5">
-              <ModeChip mode={mode} onChange={setModeOverride} />
-              {statusLine === undefined ? null : (
-                <span className="truncate text-xs text-muted-foreground">{statusLine}</span>
-              )}
+        <header className="flex h-16 shrink-0 items-center gap-2 border-b pr-3 pl-4">
+          <SageDot large />
+          <div className="min-w-0 flex-1 leading-snug">
+            <div className="truncate font-semibold">
+              Sage{' '}
+              <span className="text-sm font-normal text-muted-foreground">(your chess coach)</span>
             </div>
+            {statusLine === undefined ? null : (
+              <div className="truncate text-xs text-muted-foreground" data-slot="coach-ctx">
+                {connected || busy ? (
+                  statusLine
+                ) : (
+                  <a href={settingsHref} className="underline underline-offset-2">
+                    {statusLine}
+                  </a>
+                )}
+              </div>
+            )}
           </div>
-          <SimpleTooltip content="Coach settings" side="bottom">
-            <Button asChild variant="ghost" size="icon-sm">
-              <a href={settingsHref} aria-label="Coach settings">
-                <SlidersHorizontal />
-              </a>
+          <SimpleTooltip content="What Sage sees" side="bottom">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="What Sage sees"
+              onClick={() => {
+                setMemoryOpen(true)
+              }}
+            >
+              <Eye />
             </Button>
           </SimpleTooltip>
           <ThreadHistory
@@ -225,38 +285,24 @@ function CoachPanelContents({
             onOpen={coach.openThread}
             locale={locale}
           />
-          <SimpleTooltip content="New chat" side="bottom">
-            <Button variant="ghost" size="icon-sm" aria-label="New chat" onClick={coach.newThread}>
+          <SimpleTooltip content="New conversation" side="bottom">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="New conversation"
+              onClick={newThread}
+            >
               <SquarePen />
             </Button>
           </SimpleTooltip>
           {onClose === undefined ? null : (
-            <SimpleTooltip content="Close chat" side="bottom">
-              <Button variant="ghost" size="icon-sm" aria-label="Close chat" onClick={onClose}>
+            <SimpleTooltip content="Close coach" side="bottom">
+              <Button variant="ghost" size="icon-sm" aria-label="Close coach" onClick={onClose}>
                 <PanelRightClose />
               </Button>
             </SimpleTooltip>
           )}
         </header>
-
-        {summary === undefined ? null : (
-          <p
-            className="flex items-center gap-2 border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground"
-            data-slot="coach-context-summary"
-          >
-            <span className="min-w-0 flex-1 truncate">Sage sees: {summary}</span>
-            <button
-              type="button"
-              className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
-              onClick={() => {
-                setMemoryOpen(true)
-              }}
-            >
-              <Eye aria-hidden="true" className="size-3" />
-              Details
-            </button>
-          </p>
-        )}
 
         {paused ? (
           <div
@@ -268,49 +314,37 @@ function CoachPanelContents({
           </div>
         ) : null}
 
-        {note === undefined ? null : (
-          <div className="m-3 mb-0 flex gap-2 rounded-xl border border-reward/40 bg-reward-soft px-3 py-2.5 text-xs text-reward-ink">
-            {note}
-          </div>
-        )}
+        <CoachThread
+          messages={coach.messages}
+          status={coach.status}
+          threadLabel={coach.threadLabel}
+          onQuickReply={coach.send}
+          onRetry={coach.canRetry ? coach.retry : undefined}
+          renderPreview={renderAttachment}
+          loading={loading}
+          locale={locale}
+          lead={lead}
+          empty={
+            intro === undefined && look === undefined ? (
+              <div className="py-6 text-center text-sm text-muted-foreground">
+                <CoachMarkdown text="Ask Sage anything. **Why** a move works beats what the move is." />
+              </div>
+            ) : null
+          }
+        />
 
-        {pinned}
-
-        {hasKey ? (
-          <CoachThread
-            messages={coach.messages}
-            status={coach.status}
-            threadLabel={coach.threadLabel}
-            onQuickReply={coach.send}
-            onRetry={coach.canRetry ? coach.retry : undefined}
-            renderPreview={renderAttachment}
-            loading={loading}
-            locale={locale}
-            empty={
-              <EmptyState
-                icon={Brain}
-                title="Ask Sage anything"
-                description="Why a move works beats what the move is. Start with a why."
-              />
-            }
-          />
-        ) : (
-          <div className="min-h-0 flex-1 overflow-auto px-4 py-5">
-            <NoKeyNotice settingsHref={settingsHref} />
-          </div>
-        )}
+        <TryAsking
+          tries={tries}
+          compact={coach.messages.length > 0}
+          onAsk={coach.send}
+          disabled={busy || paused}
+        />
 
         <CoachComposer
           onSend={coach.send}
           onCancel={coach.cancel}
           busy={busy}
-          disabled={!hasKey || paused}
-          quickReplies={replies}
-          onQuickReply={coach.send}
-          attachmentLabel={attachment}
-          onRemoveAttachment={() => {
-            setAttachment(undefined)
-          }}
+          disabled={paused}
           spoilerGuard={spoilerGuard}
           onSpoilerGuardChange={setSpoilerGuard}
           allowEngineLines={allowEngineLines}
@@ -318,17 +352,17 @@ function CoachPanelContents({
           blunderWarning={blunderWarning}
           onBlunderWarningChange={setBlunderWarning}
         />
-        <MemorySheet open={memoryOpen} onOpenChange={setMemoryOpen} />
+        <MemorySheet
+          open={memoryOpen}
+          onOpenChange={setMemoryOpen}
+          layers={layers}
+          budget={fullContext.tokenBudget}
+          onClear={(layer) => {
+            if (layer === 'session') newThread()
+            else onClearLayer?.(layer)
+          }}
+        />
       </section>
     </TooltipProvider>
   )
-}
-
-/**
- * Why the wrapper: the thread is seeded once, at mount. Keying on the screen is
- * what makes "each screen opens its own conversation" true without the hook
- * silently rewriting a thread someone is in the middle of.
- */
-export function CoachPanel(props: CoachPanelProps) {
-  return <CoachPanelContents key={props.seedScreen ?? 'default'} {...props} />
 }

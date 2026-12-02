@@ -65,7 +65,14 @@ export function ShellLayout() {
 /** A URL nobody routed. Framed by the shell so a wrong link is a detour, not a dead end. */
 export function ShellNotFound() {
   return (
-    <AppShell screen={NOT_FOUND_SCREEN}>
+    <AppShell
+      screen={NOT_FOUND_SCREEN}
+      chat={
+        <Suspense fallback={<div className="flex-1" aria-busy="true" />}>
+          <CoachSlot screen={NOT_FOUND_SCREEN} />
+        </Suspense>
+      }
+    >
       <NotFoundPage />
     </AppShell>
   )

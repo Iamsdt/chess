@@ -111,6 +111,7 @@ export function GamesTable({ rows, sort, onSortChange, onExport, now }: GamesTab
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const today = now ?? Date.now()
 
+  // eslint-disable-next-line react-hooks/incompatible-library -- the virtualizer is not passed to memoised children
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
@@ -258,7 +259,7 @@ export function GamesTable({ rows, sort, onSortChange, onExport, now }: GamesTab
                       </Button>
                       <a
                         href={`/games/review?id=${encodeURIComponent(row.id)}`}
-                        className="inline-flex h-8 items-center rounded-md border bg-card px-3 text-sm font-medium shadow-xs transition hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                        className="inline-flex h-11 items-center rounded-md border bg-card px-3 text-sm font-medium shadow-xs transition hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:h-8"
                       >
                         Review
                       </a>

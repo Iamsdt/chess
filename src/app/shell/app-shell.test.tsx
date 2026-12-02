@@ -304,24 +304,25 @@ describe('Sage panel behaviour', () => {
 
   it('remembers the panel preference only from docked widths', async () => {
     const { user } = await renderShell('/', 1440)
-    await user.click(await screen.findByRole('button', { name: 'Close chat' }))
+    await user.click(await screen.findByRole('button', { name: 'Close coach' }))
 
     expect(chatPanel()).not.toBeInTheDocument()
     expect(localStorage.getItem('ck-chat')).toBe('closed')
   })
 
-  it('shows the screen context and the attachment the screen declares', async () => {
+  it('opens on the screen’s own intro and Try asking questions', async () => {
     await renderShell('/puzzles/solve', 1600)
 
-    expect(await screen.findByText(/Sage sees: puzzle 4 of 10/)).toBeVisible()
-    expect(await screen.findByText(/Attached: Puzzle 4 of 10/)).toBeVisible()
+    expect(await screen.findByText(/I can nudge you toward the idea/)).toBeVisible()
+    expect(screen.getByText('Try asking')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Which pattern is this?' })).toBeVisible()
   })
 
-  it('shows the screen note where the prototype pauses the panel', async () => {
+  it('says Sage is paused where the prototype pauses the panel', async () => {
     const { user } = await renderShell('/friends/live', 1600)
     await user.click(screen.getByRole('button', { name: 'Ask Sage' }))
 
-    expect(await screen.findByText(/Fair play: Sage is paused during live games/)).toBeVisible()
+    expect(await screen.findByText(/I’m paused during live games, for fair play/)).toBeVisible()
   })
 
   it('asks the question when a quick reply is chosen', async () => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
 
+import type { CoachThreadRow } from '@/data'
 import {
   assertValid,
   now as nowTimestamp,
@@ -12,7 +13,6 @@ import {
 
 import { newMessageId, newThreadId } from './ids'
 import { coachErrorMessage, CoachDeltaSchema, type CoachDelta, type CoachPort } from './port'
-import { NEW_THREAD_GREETING, type CoachSeedThread } from './seeds'
 
 /**
  * The thread state machine behind the panel.
@@ -22,9 +22,10 @@ import { NEW_THREAD_GREETING, type CoachSeedThread } from './seeds'
  * they are a reducer plus one async loop that can be tested without a panel
  * around them. The hook knows nothing about providers — only about a `CoachPort`.
  *
- * The seed is read once, at mount. A screen that changes which thread it opens
- * with remounts the panel under a new `key`; nothing silently rewrites a thread
- * the user is in the middle of.
+ * Persistence (coach-agent.md §6, Session layer): with a `store`, past chats are read
+ * from the browser's database at mount and listed in the history, and the open chat
+ * is written back after every finished reply. The panel always opens on a fresh chat,
+ * so each screen starts with its own intro; nothing is ever written the user did not ask.
  */
 
 export type CoachStatus = 'idle' | 'thinking' | 'streaming' | 'error'
@@ -36,6 +37,30 @@ export interface CoachThreadSummary {
   readonly title: string
   readonly updatedAt: Timestamp
   readonly messageCount: number
+}
+
+/** The slice of the threads repository the hook needs; `coachThreadsRepo` fits it. */
+export interface CoachThreadStore {
+  readonly list: () => Promise<readonly CoachThreadRow[]>
+  readonly save: (row: CoachThreadRow) => Promise<unknown>
+}
+
+/** A chat as stored: finished messages only, and only once the user has said something. */
+export function threadRow(
+  id: ThreadId,
+  label: string | undefined,
+  messages: readonly CoachMessage[],
+): CoachThreadRow | null {
+  const done = messages.filter((m) => m.status === 'complete' || m.status === 'error')
+  if (!done.some((m) => m.role === 'user')) return null
+  const last = done[done.length - 1]
+  if (last === undefined) return null
+  return {
+    id,
+    ...(label === undefined ? {} : { label }),
+    messages: done,
+    updatedAt: last.createdAt,
+  }
 }
 
 interface StoredThread {
@@ -63,6 +88,7 @@ type CoachAction =
   | { readonly type: 'retry'; readonly id: MessageId }
   | { readonly type: 'newThread'; readonly thread: StoredThread }
   | { readonly type: 'openThread'; readonly id: ThreadId }
+  | { readonly type: 'hydrate'; readonly threads: readonly StoredThread[] }
 
 /** Why a pure function: applying a delta is the one place a reply's shape changes. */
 export function applyCoachDelta(message: CoachMessage, delta: CoachDelta): CoachMessage {
@@ -171,6 +197,17 @@ function reducer(state: CoachState, action: CoachAction): CoachState {
           : state.archive,
       }
     }
+    case 'hydrate':
+      return {
+        ...state,
+        archive: [
+          ...state.archive,
+          ...action.threads.filter(
+            (thread) =>
+              thread.id !== state.threadId && !state.archive.some((t) => t.id === thread.id),
+          ),
+        ],
+      }
     case 'openThread': {
       const target = state.archive.find((thread) => thread.id === action.id)
       if (target === undefined) return state
@@ -194,7 +231,8 @@ export interface UseCoachOptions {
   readonly port: CoachPort
   /** Rebuilt by the screen on every render; the hook reads the latest on send. */
   readonly context: CoachContext
-  readonly seed?: CoachSeedThread | undefined
+  /** Where chats are kept. Left out (tests, the dev gallery), chats live for the session only. */
+  readonly store?: CoachThreadStore | undefined
   /** Injected in tests so timestamps and day dividers are deterministic. */
   readonly now?: (() => Timestamp) | undefined
 }
@@ -228,7 +266,7 @@ function summarise(thread: StoredThread): CoachThreadSummary {
 }
 
 export function useCoach(options: UseCoachOptions): UseCoachResult {
-  const { port, seed } = options
+  const { port, store } = options
   const clock = options.now ?? nowTimestamp
 
   const contextRef = useRef(options.context)
@@ -253,18 +291,44 @@ export function useCoach(options: UseCoachOptions): UseCoachResult {
     null,
   )
 
-  const [state, dispatch] = useReducer(reducer, seed, (initialSeed): CoachState => {
-    const threadId = initialSeed?.messages[0]?.threadId ?? newThreadId()
-    return {
-      threadId,
-      activeId: null,
-      label: initialSeed?.label,
-      messages: initialSeed?.messages ?? [],
-      status: 'idle',
-      error: null,
-      archive: [],
+  const [state, dispatch] = useReducer(reducer, undefined, (): CoachState => ({
+    threadId: newThreadId(),
+    activeId: null,
+    label: undefined,
+    messages: [],
+    status: 'idle',
+    error: null,
+    archive: [],
+  }))
+
+  // Past chats, read once. A store that fails to read leaves the history empty, not broken.
+  useEffect(() => {
+    if (store === undefined) return
+    let live = true
+    void store
+      .list()
+      .then((rows) => {
+        if (!live) return
+        dispatch({
+          type: 'hydrate',
+          threads: rows.map((row) => ({ id: row.id, label: row.label, messages: row.messages })),
+        })
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
     }
-  })
+  }, [store])
+
+  // Write the open chat back once a reply has finished. Only chats the user wrote in are kept,
+  // and a reply still streaming is never stored half-written.
+  useEffect(() => {
+    if (store === undefined) return
+    if (state.status === 'thinking' || state.status === 'streaming') return
+    const row = threadRow(state.threadId, state.label, state.messages)
+    if (row === null) return
+    void store.save(row).catch(() => undefined)
+  }, [store, state.threadId, state.label, state.messages, state.status])
 
   useEffect(() => {
     messagesRef.current = state.messages
@@ -344,26 +408,7 @@ export function useCoach(options: UseCoachOptions): UseCoachResult {
 
   const newThread = useCallback((): void => {
     abortRef.current?.abort()
-    const id = newThreadId()
-    dispatch({
-      type: 'newThread',
-      thread: {
-        id,
-        label: 'New chat',
-        messages: [
-          {
-            id: newMessageId(),
-            threadId: id,
-            role: 'sage',
-            text: NEW_THREAD_GREETING,
-            status: 'complete',
-            createdAt: clockRef.current(),
-            attachments: [],
-            quickReplies: [],
-          },
-        ],
-      },
-    })
+    dispatch({ type: 'newThread', thread: { id: newThreadId(), label: undefined, messages: [] } })
   }, [])
 
   const openThread = useCallback((id: ThreadId): void => {
