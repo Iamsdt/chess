@@ -1,4 +1,4 @@
-import { Download, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CalendarDays, Download, HeartPulse, RefreshCw, Target, TriangleAlert, Zap } from 'lucide-react'
 import { useCallback, useState } from 'react'
 
 import { Button, cn, EmptyState, PageHeader } from '@/design'
@@ -14,7 +14,8 @@ import { usePuzzleHub, usePuzzleImport } from '../use-puzzle-hub'
 import { formatPercent } from './format'
 
 import type { NavigateTo } from './navigation'
-import type { ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import type { CSSProperties, ReactNode } from 'react'
 
 /**
  * The Puzzles hub: where the user is, and the four ways in.
@@ -180,9 +181,10 @@ export function PuzzlesHub({ navigate, importPort }: PuzzlesHubProps) {
       </section>
 
       <SectionHead id="train-h" title="Ways to train" />
-      <div className="grid gap-3.5 @[560px]:grid-cols-2 @[860px]:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 @[760px]:grid-cols-4">
         <ItemCard
-          code="AD"
+          icon={Target}
+          tone="cand-b"
           pill={resume === null ? 'Fresh set' : `${String(done)} of ${String(goal)}`}
           title="Adaptive set"
           sub={
@@ -200,7 +202,8 @@ export function PuzzlesHub({ navigate, importPort }: PuzzlesHubProps) {
         </ItemCard>
         {data.daily === null ? null : (
           <ItemCard
-            code="DP"
+            icon={CalendarDays}
+          tone="cand-c"
             pill={dailySolved ? 'Solved' : 'Waiting'}
             ok={dailySolved}
             title="Daily puzzle"
@@ -215,7 +218,8 @@ export function PuzzlesHub({ navigate, importPort }: PuzzlesHubProps) {
           />
         )}
         <ItemCard
-          code="RU"
+          icon={Zap}
+          tone="cand-a"
           pill="3 or 5 min"
           title="Puzzle rush"
           sub="Solve as many as you can. Three strikes and the run is over."
@@ -226,7 +230,8 @@ export function PuzzlesHub({ navigate, importPort }: PuzzlesHubProps) {
           }}
         />
         <ItemCard
-          code="SV"
+          icon={HeartPulse}
+          tone="cand-d"
           pill="No clock"
           title="Survival"
           sub="Puzzles keep coming until three misses."
@@ -278,9 +283,13 @@ function SectionHead({
   )
 }
 
-/** The prototype's `.card.item`: a code, a state pill, a title, a line, a footer with the verb. */
+/**
+ * A compact way in: a tinted icon, a state pill, the name, one line, and the verb.
+ * Four of these sit in one row on a wide page and two by two on a narrow one.
+ */
 function ItemCard({
-  code,
+  icon: Icon,
+  tone,
   pill,
   ok = false,
   title,
@@ -290,7 +299,8 @@ function ItemCard({
   onGo,
   children,
 }: {
-  readonly code: string
+  readonly icon: LucideIcon
+  readonly tone: 'cand-a' | 'cand-b' | 'cand-c' | 'cand-d'
   readonly pill: string
   readonly ok?: boolean
   readonly title: string
@@ -300,30 +310,40 @@ function ItemCard({
   readonly onGo: () => void
   readonly children?: ReactNode
 }) {
+  const style = { '--c': `var(--${tone})` } as CSSProperties
   return (
     <button
       type="button"
       onClick={onGo}
-      className="card card-hover flex min-h-11 min-w-0 cursor-pointer flex-col p-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      style={style}
+      className="group card card-hover flex min-h-11 min-w-0 cursor-pointer flex-col p-3.5 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
-      <span className="flex items-center justify-between gap-2">
-        <span className="font-mono text-xs text-muted-foreground">{code}</span>
+      <span className="flex items-start justify-between gap-2">
+        <span
+          aria-hidden="true"
+          className="grid size-9 shrink-0 place-items-center rounded-lg bg-[color-mix(in_oklab,var(--c)_16%,transparent)] text-(--c) ring-1 ring-[color-mix(in_oklab,var(--c)_30%,transparent)] ring-inset"
+        >
+          <Icon className="size-[18px]" strokeWidth={2} />
+        </span>
         <span
           className={cn(
-            'inline-flex h-6 items-center rounded-full border px-2.5 text-xs whitespace-nowrap',
+            'inline-flex h-5 items-center rounded-full border px-2 text-[11px] whitespace-nowrap',
             ok ? 'text-q-best' : 'text-muted-foreground',
           )}
         >
           {pill}
         </span>
       </span>
-      <span className="mt-2 text-[15px] font-semibold">{title}</span>
-      <span className="text-[13px] text-muted-foreground">{sub}</span>
+      <span className="mt-3 text-[14.5px] font-semibold">{title}</span>
+      <span className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-muted-foreground">
+        {sub}
+      </span>
       {children}
-      <span aria-hidden="true" className="h-3" />
-      <span className="mt-auto flex justify-between gap-2 border-t pt-3 text-[12.5px] text-muted-foreground [&>*:first-child]:mt-0">
-        <span className="min-w-0">{foot}</span>
-        <span className="shrink-0 font-medium text-foreground">{go} →</span>
+      <span className="mt-auto flex items-center justify-between gap-2 pt-3 text-[12px] text-muted-foreground">
+        <span className="min-w-0 truncate">{foot}</span>
+        <span className="shrink-0 font-medium text-foreground transition-transform group-hover:translate-x-0.5">
+          {go} →
+        </span>
       </span>
     </button>
   )

@@ -98,29 +98,27 @@ describe('the blunder guard inside the machine', () => {
 
   it('lets a safe move through untouched', () => {
     const after = playReducer(quiet(), { type: 'user-move', move: 'e4', at: at(1_000) })
-    expect(after.pending).toBeNull()
+    expect(after.guardNote).toBeNull()
     expect(after.game.history).toHaveLength(1)
   })
 
-  it('holds a move that drops a piece until the player confirms it', () => {
-    // 1. e4 e5 2. Bc4 Nc6 and now 3. Bxf7+? loses the bishop after ...Kxf7.
+  it('plays a move that drops a piece and leaves a note instead of holding it', () => {
+    // 1. e4 e5 2. Nf3 Nc6 and now 3. Nxe5? drops the knight to ...Nxe5.
     const exposed = run(started({ trainingWheels: true }), [
       { type: 'user-move', move: 'e4', at: at(1_000) },
       { type: 'engine-move', uci: toUci('e7e5'), at: at(2_000) },
       { type: 'user-move', move: 'Nf3', at: at(3_000) },
       { type: 'engine-move', uci: toUci('b8c6'), at: at(4_000) },
     ])
-    const held = playReducer(exposed, { type: 'user-move', move: 'Nxe5', at: at(5_000) })
-    expect(held.pending).not.toBeNull()
-    expect(held.game.history).toHaveLength(4)
-
-    const dismissed = playReducer(held, { type: 'dismiss-pending' })
-    expect(dismissed.pending).toBeNull()
-    expect(dismissed.game.history).toHaveLength(4)
-
-    const played = playReducer(held, { type: 'confirm-pending', at: at(6_000) })
-    expect(played.pending).toBeNull()
+    const played = playReducer(exposed, { type: 'user-move', move: 'Nxe5', at: at(5_000) })
     expect(played.game.history).toHaveLength(5)
+    expect(played.guardNote).not.toBeNull()
+
+    // The note survives the engine's reply, and goes with the next move of yours.
+    const replied = playReducer(played, { type: 'engine-move', uci: toUci('c6e5'), at: at(6_000) })
+    expect(replied.guardNote).not.toBeNull()
+    const next = playReducer(replied, { type: 'user-move', move: 'd4', at: at(7_000) })
+    expect(next.guardNote).toBeNull()
   })
 
   it('stays quiet about a move the engine itself likes', () => {
@@ -132,7 +130,7 @@ describe('the blunder guard inside the machine', () => {
       { type: 'guard-context', trustedMoves: [toUci('f3e5')] },
     ])
     const played = playReducer(exposed, { type: 'user-move', move: 'Nxe5', at: at(5_000) })
-    expect(played.pending).toBeNull()
+    expect(played.guardNote).toBeNull()
     expect(played.game.history).toHaveLength(5)
   })
 })

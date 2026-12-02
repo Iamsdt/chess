@@ -272,7 +272,7 @@ export const SCREENS = {
   mistakes: {
     id: 'mistakes',
     path: '/mistakes',
-    title: 'Mistake Bank',
+    title: 'Mistakes',
     description: 'The ideas you missed in your own games, scheduled to come back.',
     nav: 'mistakes',
     frame: 'shell',

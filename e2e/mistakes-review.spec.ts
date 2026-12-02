@@ -14,7 +14,7 @@ const FEN = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1'
 async function seedBank(page: Page): Promise<void> {
   // The app creates the database on first load; seeding writes into its own stores.
   await page.goto('/mistakes')
-  await expect(page.getByRole('heading', { level: 1, name: 'Mistake Bank' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Mistakes' })).toBeVisible()
   await page.evaluate(async (fen) => {
     const now = Date.now()
     const open = await new Promise<IDBDatabase>((resolve, reject) => {

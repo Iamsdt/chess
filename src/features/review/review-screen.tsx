@@ -765,8 +765,12 @@ function Reviewed({
                           <th className="w-14 text-right font-medium" scope="col">
                             You
                           </th>
-                          <th className="w-14 text-right font-medium" scope="col">
-                            Them
+                          <th
+                            className="w-20 max-w-20 truncate text-right font-medium"
+                            scope="col"
+                            title={opponentName}
+                          >
+                            {opponentName.replace(/\s+\d+$/, '')}
                           </th>
                         </tr>
                       </thead>

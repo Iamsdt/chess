@@ -91,8 +91,12 @@ export interface PlayState {
   readonly endedAt: Timestamp | null
   /** True while the engine is searching; the board stays live so the user can look. */
   readonly thinking: boolean
-  /** A move the guard is holding back, with the warning that stopped it. */
-  readonly pending: { readonly move: MoveInput; readonly warning: GuardWarning } | null
+  /**
+   * What the guard noticed about your last move, or `null`. Training wheels never hold
+   * a move back: the move is played and this note sits under the board until your next
+   * move or a take-back.
+   */
+  readonly guardNote: GuardWarning | null
   readonly drawOffer: DrawOfferState
   readonly takebacks: number
   /** Centipawns **from White's point of view**, as of the last search of any lane. */
@@ -106,8 +110,6 @@ export interface PlayState {
 export type PlayEvent =
   | { readonly type: 'start'; readonly at: Timestamp }
   | { readonly type: 'user-move'; readonly move: MoveInput; readonly at: Timestamp }
-  | { readonly type: 'confirm-pending'; readonly at: Timestamp }
-  | { readonly type: 'dismiss-pending' }
   | { readonly type: 'engine-move'; readonly uci: Uci; readonly at: Timestamp }
   | { readonly type: 'engine-thinking'; readonly value: boolean }
   | { readonly type: 'engine-eval'; readonly evalCp: number | null }
@@ -157,7 +159,7 @@ export function createPlayState(
     termination: 'in-progress',
     endedAt: null,
     thinking: false,
-    pending: null,
+    guardNote: null,
     drawOffer: 'none',
     takebacks: 0,
     evalCp: null,
@@ -187,7 +189,7 @@ function finish(
     endedAt: at,
     clock: stopClock(state.clock, at),
     thinking: false,
-    pending: null,
+    guardNote: null,
     drawOffer: 'none',
   }
 }
@@ -228,7 +230,7 @@ function commitMove(state: PlayState, move: MoveInput, at: Timestamp): PlayState
 
   const played = applyMove(state.game, move)
   if (!played.ok) {
-    return { ...state, pending: null, error: 'That move is not legal in this position.' }
+    return { ...state, error: 'That move is not legal in this position.' }
   }
   const mover = state.game.turn
   const elapsed = state.clock.timed ? Math.max(0, at - state.clock.since) : 0
@@ -239,7 +241,6 @@ function commitMove(state: PlayState, move: MoveInput, at: Timestamp): PlayState
     clock,
     clockAfterPly: [...state.clockAfterPly, { whiteMs: clock.whiteMs, blackMs: clock.blackMs }],
     moveTimesMs: [...state.moveTimesMs, elapsed],
-    pending: null,
     error: null,
     // The engine's answer describes the position before this move, not after it.
     trustedMoves: [],
@@ -281,7 +282,7 @@ function takeback(state: PlayState, at: Timestamp): PlayState {
     moveTimesMs: state.moveTimesMs.slice(0, game.history.length),
     takebacks: state.takebacks + 1,
     thinking: false,
-    pending: null,
+    guardNote: null,
     drawOffer: 'none',
     trustedMoves: [],
     evalCp: null,
@@ -303,26 +304,13 @@ export function playReducer(state: PlayState, event: PlayEvent): PlayState {
 
     case 'user-move': {
       if (state.phase !== 'playing' || state.game.turn !== state.config.youPlay) return state
-      if (state.pending !== null) return state
-      if (state.config.trainingWheels) {
-        const warning = checkMoveForBlunder(state.game, event.move, {
-          trustedMoves: state.trustedMoves,
-        })
-        if (warning !== null) {
-          return { ...state, pending: { move: event.move, warning }, error: null }
-        }
-      }
-      return commitMove(state, event.move, event.at)
+      const warning = state.config.trainingWheels
+        ? checkMoveForBlunder(state.game, event.move, { trustedMoves: state.trustedMoves })
+        : null
+      const next = commitMove(state, event.move, event.at)
+      const played = next.game.history.length > state.game.history.length
+      return { ...next, guardNote: played ? warning : null }
     }
-
-    case 'confirm-pending': {
-      const pending = state.pending
-      if (pending === null) return state
-      return commitMove({ ...state, pending: null }, pending.move, event.at)
-    }
-
-    case 'dismiss-pending':
-      return state.pending === null ? state : { ...state, pending: null }
 
     case 'engine-move': {
       if (state.phase !== 'playing' || state.game.turn === state.config.youPlay) return state

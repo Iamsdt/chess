@@ -152,29 +152,30 @@ export function removeCandidate(state: ThinkState, index: number): ThinkState {
   return { ...state, candidates: state.candidates.filter((_, i) => i !== index) }
 }
 
+/** Sets a guess; picking the same guess again clears it, since guessing is optional. */
 export function predict(state: ThinkState, index: number, pred: Verdict): ThinkState {
   if (state.stage !== 'pick' || index < 0 || index >= state.candidates.length) return state
   return {
     ...state,
-    candidates: state.candidates.map((c, i) => (i === index ? { ...c, pred } : c)),
+    candidates: state.candidates.map((c, i) =>
+      i === index ? { ...c, pred: c.pred === pred ? null : pred } : c,
+    ),
   }
 }
 
-/** "Check with engine" waits for at least one candidate and a guess on every one. */
+/** "Check with engine" waits for at least one candidate. Guesses are optional. */
 export function canCheck(state: ThinkState): boolean {
-  return (
-    state.stage === 'pick' &&
-    state.candidates.length > 0 &&
-    state.candidates.every((c) => c.pred !== null)
-  )
+  return state.stage === 'pick' && state.candidates.length > 0
 }
 
-/** Why the check button is disabled, or that it is ready. */
+/** Why the check button is disabled, or that it is ready (and whether guesses are missing). */
 export function pickReason(state: ThinkState): string {
   if (state.candidates.length === 0) return 'Add at least one candidate.'
-  if (!canCheck(state)) return 'Guess how each line ends.'
   const n = state.candidates.length
-  return `${String(n)} line${n === 1 ? '' : 's'} ready.`
+  const ready = `${String(n)} line${n === 1 ? '' : 's'} ready.`
+  return state.candidates.every((c) => c.pred !== null)
+    ? ready
+    : `${ready} Guess first to test yourself.`
 }
 
 /**

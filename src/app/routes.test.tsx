@@ -79,7 +79,7 @@ describe('route table', () => {
   it('titles the browser tab after the screen', async () => {
     await renderRoute(SCREENS.mistakes.path)
     await waitFor(() => {
-      expect(document.title).toBe('Mistake Bank · Chess King')
+      expect(document.title).toBe('Mistakes · Chess King')
     })
   })
 

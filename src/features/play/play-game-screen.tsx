@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Scale,
   Swords,
+  TriangleAlert,
   Undo2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -41,9 +42,9 @@ import type { BoardShapes, Square } from '@/domain'
 import type { Engine } from '@/engine'
 import { ThinkBar, ThinkPanel, thinkSageCopy, useThink } from '@/think'
 
+import { describeGuardWarning } from './blunder-guard'
 import { formatTimeControl, remainingAt } from './clock'
 import { headline, TERMINATION_COPY } from './components/game-over-dialog'
-import { GuardDialog } from './components/guard-dialog'
 import { MoveList } from './components/move-list'
 import { PlayerStrip } from './components/player-strip'
 import {
@@ -347,7 +348,7 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
                 <Board
                   fen={game.fen}
                   orientation={orientation}
-                  movable={yourTurn && state.pending === null ? you : 'none'}
+                  movable={yourTurn ? you : 'none'}
                   legalMoves={legalMoves}
                   isPromotion={(from, to) => promotesOn(game, from, to)}
                   onMove={actions.play}
@@ -370,6 +371,24 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
                 </span>
               )}
             </div>
+            {state.guardNote === null || state.phase !== 'playing' ? null : (
+              <p
+                role="status"
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-q-mistake/35 bg-q-mistake/10 px-3 py-2 text-[13px] text-muted-foreground"
+              >
+                <TriangleAlert aria-hidden className="size-4 shrink-0 text-q-mistake" />
+                <span className="min-w-0 flex-1">{describeGuardWarning(state.guardNote)}</span>
+                {canTakeBack(state) ? (
+                  <button
+                    type="button"
+                    onClick={actions.takeback}
+                    className="shrink-0 font-medium text-foreground underline-offset-2 hover:underline"
+                  >
+                    Take back
+                  </button>
+                ) : null}
+              </p>
+            )}
             {state.error === null ? null : (
               <p role="alert" className="text-sm text-destructive">
                 {state.error}
@@ -568,12 +587,6 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
           </div>
         )}
       </div>
-
-      <GuardDialog
-        warning={state.pending?.warning ?? null}
-        onPlayAnyway={actions.confirmPending}
-        onChooseAgain={actions.dismissPending}
-      />
 
       <Dialog open={resignOpen} onOpenChange={setResignOpen}>
         <DialogContent className="sm:max-w-md">

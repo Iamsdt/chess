@@ -1,5 +1,5 @@
 import { Info, Lightbulb, X } from 'lucide-react'
-import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useContext, type CSSProperties, type ReactNode } from 'react'
 
 import { ChatPanelContext } from '@/app/shell/shell-contexts'
 import { Button, cn } from '@/design'
@@ -87,23 +87,17 @@ function PredictSeg({
   san,
   value,
   onChange,
-  flagged,
 }: {
   readonly san: string
   readonly value: Verdict | null
   readonly onChange: (v: Verdict) => void
-  /** Ring the control when the user tried to check before guessing. */
-  readonly flagged?: boolean
 }) {
   return (
     <span
       role="group"
       aria-label={`How does ${san} end?`}
       title={THRESHOLDS}
-      className={cn(
-        'mt-auto flex w-full gap-0.5 rounded-md border bg-muted p-0.5',
-        flagged === true && 'border-q-mistake ring-2 ring-q-mistake/40',
-      )}
+      className="mt-auto flex w-full gap-0.5 rounded-md border bg-muted p-0.5"
     >
       {VERDICTS.map((v) => (
         <button
@@ -143,20 +137,6 @@ export interface ThinkPanelProps {
  */
 export function ThinkPanel({ think, exitLabel = 'Done' }: ThinkPanelProps) {
   const chat = useContext(ChatPanelContext)
-  const stage = think.state?.stage
-  const opened = useRef(false)
-
-  // Sage's notes arrive on reveal; where Sage is docked, make sure its column is open.
-  useEffect(() => {
-    if (stage !== 'reveal') {
-      opened.current = false
-      return
-    }
-    if (opened.current || chat === null || chat.isOverlay || chat.isOpen) return
-    opened.current = true
-    chat.open()
-  }, [stage, chat])
-
   const state = think.state
   if (state === null) {
     return (
@@ -192,21 +172,19 @@ export function ThinkPanel({ think, exitLabel = 'Done' }: ThinkPanelProps) {
     <RevealView
       think={think}
       exit={exit}
-      showNotesButton={chat?.isOverlay === true}
+      // Sage never opens by itself; when its panel is closed, offer the notes instead.
+      showNotesButton={chat !== null && !chat.isOpen}
       onNotes={chat?.open}
     />
   )
 }
 
 function PickView({ think, exit }: { readonly think: Think; readonly exit: ReactNode }) {
-  const [nudged, setNudged] = useState(false)
   const state = think.state
   if (state === null) return null
   const checking = think.status === 'checking'
   const ready = canCheck(state)
   const side = sideName(state.color)
-  // Pressed before every line has a guess: point at the lines still missing one.
-  const flagMissing = nudged && !ready && state.candidates.length > 0
   return (
     <div className="grid min-w-0 gap-2">
       <Card>
@@ -256,11 +234,12 @@ function PickView({ think, exit }: { readonly think: Think; readonly exit: React
                     <X className="size-3.5" aria-hidden="true" />
                   </button>
                 </div>
-                <div className="text-[12.5px] text-muted-foreground">Ends for {side}:</div>
+                <div className="text-[12px] leading-snug text-muted-foreground">
+                  Guess: good or bad for {side}? <span className="text-faint">(optional)</span>
+                </div>
                 <PredictSeg
                   san={c.san}
                   value={c.pred}
-                  flagged={flagMissing && c.pred === null}
                   onChange={(v) => {
                     think.predict(i, v)
                   }}
@@ -275,35 +254,17 @@ function PickView({ think, exit }: { readonly think: Think; readonly exit: React
               Cancel
             </Button>
           ) : (
-            // Not `disabled` while lines lack a guess: a dead button reads as broken, so a
-            // press instead points at what is missing.
-            <Button
-              className={cn('max-sm:h-11', !ready && 'opacity-60')}
-              disabled={state.candidates.length === 0}
-              aria-disabled={!ready}
-              onClick={() => {
-                if (ready) think.check()
-                else setNudged(true)
-              }}
-            >
+            <Button className="max-sm:h-11" disabled={!ready} onClick={think.check}>
               Check with engine
             </Button>
           )}
-          <span
-            className={cn(
-              'min-w-0 flex-1 text-[12.5px] text-muted-foreground',
-              flagMissing && 'font-medium text-q-mistake',
-            )}
-            aria-live="polite"
-          >
+          <span className="min-w-0 flex-1 text-[12.5px] text-muted-foreground" aria-live="polite">
             {checking ? (
               <span className="font-mono tabular-nums">
                 {think.progress === null || think.progress.depth === 0
                   ? 'Starting the engine…'
                   : `Checking… depth ${String(think.progress.depth)}/${String(think.progress.target)}`}
               </span>
-            ) : flagMissing ? (
-              'Pick Good, Equal or Bad on each line first.'
             ) : (
               pickReason(state)
             )}

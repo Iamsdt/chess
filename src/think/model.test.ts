@@ -98,18 +98,20 @@ describe('think model: pick', () => {
     expect(s.candidates.map((c) => c.san)).toEqual(['Nxd4', 'c3'])
   })
 
-  it('enables the check only when every candidate has a guess', () => {
+  it('enables the check with one candidate, guesses optional', () => {
     let s = start()
     expect(canCheck(s)).toBe(false)
     expect(pickReason(s)).toBe('Add at least one candidate.')
     s = addCandidate(s, toUci('f3d4'))
     s = addCandidate(s, toUci('e1g1'))
-    s = predict(s, 0, 'good')
-    expect(canCheck(s)).toBe(false)
-    expect(pickReason(s)).toBe('Guess how each line ends.')
-    s = predict(s, 1, 'equal')
     expect(canCheck(s)).toBe(true)
+    expect(pickReason(s)).toBe('2 lines ready. Guess first to test yourself.')
+    s = predict(s, 0, 'good')
+    s = predict(s, 1, 'equal')
     expect(pickReason(s)).toBe('2 lines ready.')
+    // The same guess again clears it.
+    s = predict(s, 1, 'equal')
+    expect(s.candidates[1]?.pred).toBeNull()
   })
 
   it('asks for one line per legal move, capped at 64', () => {

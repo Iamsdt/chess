@@ -69,8 +69,6 @@ export type ReviewQueueState =
 
 export interface PlayGameActions {
   play: (move: BoardMove) => void
-  confirmPending: () => void
-  dismissPending: () => void
   takeback: () => void
   resign: () => void
   offerDraw: () => void
@@ -207,7 +205,7 @@ export function usePlayGame(options: UsePlayGameOptions = {}): PlayGameControlle
   /* -------------------------------------------------------- the engine's turn */
 
   const fen = state?.game.fen ?? null
-  const engineToMove = state !== null && isEnginesTurn(state) && state.pending === null
+  const engineToMove = state !== null && isEnginesTurn(state)
   const opponentRating = state?.config.opponentRating ?? 0
   const personality = state?.config.personality ?? 'solid'
 
@@ -424,12 +422,6 @@ export function usePlayGame(options: UsePlayGameOptions = {}): PlayGameControlle
           },
           at: now(),
         })
-      },
-      confirmPending: () => {
-        dispatch({ type: 'confirm-pending', at: now() })
-      },
-      dismissPending: () => {
-        dispatch({ type: 'dismiss-pending' })
       },
       takeback: () => {
         dispatch({ type: 'takeback', at: now() })
