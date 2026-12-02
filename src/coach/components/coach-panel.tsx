@@ -21,7 +21,6 @@ import { useCoach } from '../use-coach'
 
 import { CoachComposer } from './coach-composer'
 import { CoachThread } from './coach-thread'
-import { DecisionHint } from './decision-hint'
 import { MemorySheet } from './memory-sheet'
 import { ModeChip } from './mode-chip'
 import { ThreadHistory } from './thread-history'
@@ -59,8 +58,6 @@ export interface CoachPanelProps {
   /** True while scripted replies answer instead of a model, so the status line can say so. */
   readonly demo?: boolean | undefined
   readonly settingsHref?: string | undefined
-  /** Shows a dismissible "try the on-device decision model" line linking to Settings. */
-  readonly decisionHintHref?: string | undefined
   /** Swap the static position preview for S08's board once it exists. */
   readonly renderAttachment?: ((attachment: CoachPositionAttachment) => ReactNode) | undefined
   /** Rendered only when given, because S04 owns whether the panel can be closed. */
@@ -119,7 +116,6 @@ function CoachPanelContents({
   hasKey = true,
   demo = false,
   settingsHref = '/settings#coach',
-  decisionHintHref,
   renderAttachment,
   onClose,
   loading = false,
@@ -261,8 +257,6 @@ function CoachPanelContents({
             </button>
           </p>
         )}
-
-        {decisionHintHref === undefined ? null : <DecisionHint href={decisionHintHref} />}
 
         {paused ? (
           <div

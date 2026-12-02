@@ -5,7 +5,6 @@ import { createCoachNotesRepository } from './coach-notes'
 import { createCoachSummaryRepository } from './coach-summary'
 import { createCoachTaughtRepository } from './coach-taught'
 import { createCoachThreadsRepository } from './coach-threads'
-import { createDecisionsRepository } from './decisions'
 import { createGamesRepository } from './games'
 import { createJobsRepository } from './jobs'
 import { createKvRepository } from './kv'
@@ -44,7 +43,6 @@ export interface Repositories {
   settings: ReturnType<typeof createSettingsRepository>
   profile: ReturnType<typeof createProfileRepository>
   kv: ReturnType<typeof createKvRepository>
-  decisions: ReturnType<typeof createDecisionsRepository>
   coachThreads: ReturnType<typeof createCoachThreadsRepository>
   taught: ReturnType<typeof createCoachTaughtRepository>
   summary: ReturnType<typeof createCoachSummaryRepository>
@@ -68,7 +66,6 @@ export function createRepositories(target: ChessKingDb): Repositories {
     settings: createSettingsRepository(target),
     profile: createProfileRepository(target),
     kv: createKvRepository(target),
-    decisions: createDecisionsRepository(target),
     coachThreads: createCoachThreadsRepository(target),
     taught: createCoachTaughtRepository(target),
     summary: createCoachSummaryRepository(target),
@@ -93,7 +90,6 @@ export const jobsRepo = repositories.jobs
 export const settingsRepo = repositories.settings
 export const profileRepo = repositories.profile
 export const kvRepo = repositories.kv
-export const decisionsRepo = repositories.decisions
 export const coachThreadsRepo = repositories.coachThreads
 export const taughtRepo = repositories.taught
 export const summaryRepo = repositories.summary
@@ -105,7 +101,6 @@ export {
   createCoachSummaryRepository,
   createCoachTaughtRepository,
   createCoachThreadsRepository,
-  createDecisionsRepository,
   createGamesRepository,
   createJobsRepository,
   createKvRepository,
@@ -127,8 +122,6 @@ export type { CoachNotesRepository, NewCoachNote } from './coach-notes'
 export type { CoachSummaryRepository } from './coach-summary'
 export type { CoachTaughtRepository, NewTaughtConcept } from './coach-taught'
 export { MAX_STORED_THREADS, type CoachThreadsRepository } from './coach-threads'
-export { effectiveLabels, toDatasetRow } from './decisions'
-export type { DecisionCounts, DecisionsRepository, NewDecision } from './decisions'
 export type { GameFilter, GamePage, GamesRepository } from './games'
 export type { JobsRepository } from './jobs'
 export type { KvRepository } from './kv'

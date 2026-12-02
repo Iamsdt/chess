@@ -48,7 +48,7 @@ export interface CoachSlotProps {
  */
 export function CoachSlot({ screen }: CoachSlotProps) {
   const chat = useChatPanel()
-  const { coach, decision } = useSettings()
+  const { coach } = useSettings()
   const { port, live } = useCoachPort()
   const hostRef = useRef<HTMLDivElement>(null)
   const { close, registerComposer } = chat
@@ -92,7 +92,6 @@ export function CoachSlot({ screen }: CoachSlotProps) {
         defaultAllowEngineLines={coach.allowEngineLines}
         context={context}
         settingsHref="/settings#coach"
-        {...(decision.enabled ? {} : { decisionHintHref: '/settings#decision' })}
         {...(seedScreen ? { seedScreen } : {})}
         {...(screen.chat.context ? { contextSummary: screen.chat.context } : {})}
         {...(screen.chat.attach ? { attachmentLabel: screen.chat.attach } : {})}

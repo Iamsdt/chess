@@ -145,7 +145,19 @@ const V4: Migration = {
   },
 }
 
-export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4]
+/**
+ * v5 — the on-device decision model is gone (the site ships no model), so its log goes too.
+ *
+ * `null` deletes the store and every row in it. Nothing else referenced it.
+ */
+const V5: Migration = {
+  version: 5,
+  stores: {
+    decisions: null,
+  },
+}
+
+export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5]
 
 /** The version a fresh install opens at. Bump it by appending to `MIGRATIONS`. */
 export const CURRENT_DB_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 1

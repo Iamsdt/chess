@@ -28,7 +28,7 @@ export {
 
 /* The scripted replies for every Sage feature, and the modes the panel shows. */
 export { SHOWCASE_SCRIPT } from './showcase-script'
-export { DECISION_MODE_MIN_PROB, defaultModeFor, MODE_INFO, modeFromDecision } from './modes'
+export { defaultModeFor, MODE_INFO } from './modes'
 
 /* Thread state: streaming, cancellation, retry, history. */
 export {
@@ -79,12 +79,6 @@ export {
   type CoachUsageMeter,
 } from './runtime/usage'
 export { useCoachPort, type CoachPortHandle } from './runtime/use-coach-port'
-export {
-  DECISION_BUDGET_MS,
-  toCoachDecision,
-  withDecision,
-  type WithDecisionOptions,
-} from './runtime/with-decision'
 export { useVaultStatus } from './runtime/use-vault-status'
 export {
   createVault,
@@ -111,7 +105,6 @@ export { AttachmentCard, type AttachmentCardProps } from './components/attachmen
 export { PositionPreview, type PositionPreviewProps } from './components/position-preview'
 export { CoachMarkdown, type CoachMarkdownProps } from './components/coach-markdown'
 export { ModeChip } from './components/mode-chip'
-export { DecisionChip, type DecisionChipProps } from './components/decision-chip'
 export { MemorySheet } from './components/memory-sheet'
 export { AttachmentView } from './components/attachment-view'
 export { TypingIndicator } from './components/typing-indicator'

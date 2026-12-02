@@ -159,19 +159,6 @@ export const PlaySettingsSchema = z.object({
 })
 export type PlaySettings = z.infer<typeof PlaySettingsSchema>
 
-/**
- * The on-device decision model (src/decision). Off by default: turning it on downloads the
- * encoder (~23 MB), so it is always the user's choice.
- */
-export const DecisionSettingsSchema = z.object({
-  enabled: z.boolean().default(false),
-  /** A fine-tuned model's manifest. Absent means the built-in encoder with prototype heads. */
-  manifestUrl: z.url().optional(),
-  /** Keep a local log of decisions (and corrections) so they can be exported as training data. */
-  logDecisions: z.boolean().default(true),
-})
-export type DecisionSettings = z.infer<typeof DecisionSettingsSchema>
-
 export const SettingsSchema = z.object({
   /** Bumped when a backup written by an older build needs migrating on import. */
   version: z.number().int().min(1).default(1),
@@ -183,8 +170,6 @@ export const SettingsSchema = z.object({
   sound: SoundSettingsSchema,
   coach: CoachSettingsSchema,
   play: PlaySettingsSchema,
-  /** Optional in old backups: a settings row without it parses to the defaults. */
-  decision: DecisionSettingsSchema.prefault({}),
   updatedAt: TimestampSchema,
 })
 export type Settings = z.infer<typeof SettingsSchema>

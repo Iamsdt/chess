@@ -2,7 +2,6 @@ import { z } from 'zod'
 
 import {
   ContentPackSchema,
-  DecisionRecordSchema,
   domainError,
   err,
   MistakeEntrySchema,
@@ -71,7 +70,6 @@ export const BackupDataSchema = z.object({
   repertoire: z.array(RepertoireNodeSchema),
   sessions: z.array(PracticeSessionSchema),
   /** Absent in backups written before v3. */
-  decisions: z.array(DecisionRecordSchema).default(() => []),
   /** Absent in backups written before v4. */
   coachNotes: z.array(CoachNoteSchema).default(() => []),
   kv: z.array(KvRowSchema),
@@ -101,7 +99,6 @@ export const BACKUP_TABLES = [
   'lessonsProgress',
   'repertoire',
   'sessions',
-  'decisions',
   'coachNotes',
   'kv',
 ] as const
@@ -256,12 +253,6 @@ export async function exportBackup(target: ChessKingDb = appDb): Promise<Result<
         'sessions',
         skipped,
       ),
-      decisions: stripRows(
-        DecisionRecordSchema,
-        await target.decisions.toArray(),
-        'decisions',
-        skipped,
-      ),
       coachNotes: stripRows(
         CoachNoteSchema,
         await target.coachNotes.toArray(),
@@ -302,7 +293,6 @@ export async function exportBackup(target: ChessKingDb = appDb): Promise<Result<
           lessonsProgress: data.lessonsProgress.length,
           repertoire: data.repertoire.length,
           sessions: data.sessions.length,
-          decisions: data.decisions.length,
           coachNotes: data.coachNotes.length,
           kv: data.kv.length,
         },
@@ -379,7 +369,6 @@ export async function restoreBackup(
         target.lessonsProgress,
         target.repertoire,
         target.sessions,
-        target.decisions,
         target.coachNotes,
         target.kv,
         target.settings,
@@ -397,7 +386,6 @@ export async function restoreBackup(
             target.lessonsProgress.clear(),
             target.repertoire.clear(),
             target.sessions.clear(),
-            target.decisions.clear(),
             target.coachNotes.clear(),
             target.settings.clear(),
             target.profile.clear(),
@@ -415,7 +403,6 @@ export async function restoreBackup(
         await target.lessonsProgress.bulkPut(data.lessonsProgress)
         await target.repertoire.bulkPut(data.repertoire)
         await target.sessions.bulkPut(data.sessions)
-        await target.decisions.bulkPut(data.decisions)
         await target.coachNotes.bulkPut(data.coachNotes)
         await target.kv.bulkPut(data.kv)
         if (data.settings !== null) {
@@ -444,7 +431,6 @@ export async function restoreBackup(
       lessonsProgress: data.lessonsProgress.length,
       repertoire: data.repertoire.length,
       sessions: data.sessions.length,
-      decisions: data.decisions.length,
       coachNotes: data.coachNotes.length,
       kv: data.kv.length,
     },

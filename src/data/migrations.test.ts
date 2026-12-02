@@ -148,16 +148,27 @@ describe('v2 to v3', () => {
     open = v3
     await v3.open()
     expect(v3.verno).toBe(3)
-    expect(await v3.decisions.count()).toBe(0)
+    expect(await v3.table('decisions').count()).toBe(0)
     expect(await v3.kv.get('kept')).toEqual({ key: 'kept', value: 1, updatedAt: 1 })
     expect(await v3.games.get(toGameId('g2'))).toBeDefined()
   })
+})
 
-  it('indexes decisions by createdAt, modelId and corrected', async () => {
-    const database = createDb(nextName())
-    open = database
-    await database.open()
-    const indexes = database.decisions.schema.idxByName
-    expect(Object.keys(indexes).sort()).toEqual(['corrected', 'createdAt', 'modelId'])
+describe('v4 to v5', () => {
+  it('drops the decision-model log and keeps every other table intact', async () => {
+    const name = nextName()
+
+    const v4 = createDb(name, 4)
+    await v4.open()
+    await v4.table('decisions').put({ id: 'dec_1', createdAt: 1, modelId: 'm', corrected: 0 })
+    await v4.table('kv').put({ key: 'kept', value: 1, updatedAt: 1 })
+    v4.close()
+
+    const v5 = createDb(name, 5)
+    open = v5
+    await v5.open()
+    expect(v5.verno).toBe(5)
+    expect(v5.tables.map((table) => table.name)).not.toContain('decisions')
+    expect(await v5.kv.get('kept')).toEqual({ key: 'kept', value: 1, updatedAt: 1 })
   })
 })

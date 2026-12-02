@@ -3,7 +3,6 @@ import Dexie, { type Table } from 'dexie'
 import type {
   AttemptId,
   ContentPack,
-  DecisionRecord,
   GameId,
   Job,
   JobId,
@@ -69,11 +68,6 @@ export class ChessKingDb extends Dexie {
    * Read through the Dexie instance on use, not captured in the constructor: the migration tests
    * open the database at an older version, where this table has not been declared yet.
    */
-  get decisions(): Table<DecisionRecord, string> {
-    return this.table('decisions')
-  }
-
-  /** Same getter pattern as `decisions`, for the same reason: absent below v4. */
   get coachThreads(): Table<CoachThreadRow, string> {
     return this.table('coachThreads')
   }

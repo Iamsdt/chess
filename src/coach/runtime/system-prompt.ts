@@ -7,7 +7,7 @@ import type {
   GameMeta,
 } from '@/domain'
 
-import { MODE_INFO, modeFromDecision } from '../modes'
+import { defaultModeFor } from '../modes'
 
 /**
  * S21 · Sage's system prompt, built from coach-agent.md.
@@ -54,10 +54,6 @@ const TONES: Readonly<Record<CoachTone, string>> = {
     'Tone: Socratic. Answer with one guiding question at a time so the learner finds the idea themselves; give the answer only if they ask for it outright twice.',
 }
 
-const MODE_LABELS: Readonly<Record<CoachMode, string>> = Object.fromEntries(
-  Object.entries(MODE_INFO).map(([mode, info]) => [mode, info.label]),
-) as Record<CoachMode, string>
-
 const MODE_INSTRUCTIONS: Readonly<Record<CoachMode, string>> = {
   companion:
     'Mode: Companion (a live game against the engine). Stay quiet. Reply only to direct questions, in one or two sentences, and never suggest a move for the position being played unless asked. Warn only about material about to be lost.',
@@ -79,12 +75,9 @@ const MODE_INSTRUCTIONS: Readonly<Record<CoachMode, string>> = {
     'Mode: Paused for fair play. Do not give chess help. Say briefly that you are paused during a live game and will be back when it ends.',
 }
 
-/**
- * The mode a context is answered in; exported so the port can announce the same one. The
- * screen's default, unless the on-device decision model was confident about another.
- */
+/** The mode a context is answered in; exported so the port can announce the same one. */
 export function modeForContext(context: CoachContext): CoachMode {
-  return modeFromDecision(context.decision, context.screen)
+  return defaultModeFor(context.screen)
 }
 
 export function estimateTokens(text: string): number {
@@ -213,44 +206,6 @@ function guardText(context: CoachContext): string | undefined {
   return `Spoiler guard is ON. The learner is solving a puzzle${about}. Do NOT reveal the solution or the first move, even if you can see it. Give graded hints only, one level at a time, unless they explicitly ask to be shown.`
 }
 
-/** Flag probabilities at which the routing block gives an instruction. */
-const WANTS_SOLUTION_AT = 0.5
-const NEEDS_ENGINE_AT = 0.5
-const OFF_TOPIC_AT = 0.6
-const SHORT_ANSWER_BELOW = 0.3
-
-/**
- * What the local decision model decided, as instructions. Absent when it did not run, so a
- * prompt without a decision is exactly what it was before the model existed.
- */
-function routingText(context: CoachContext, mode: CoachMode): string | undefined {
-  const decision = context.decision
-  if (decision === undefined) return undefined
-  const flag = (key: string): number => decision.flags[key] ?? 0
-  const lines = [
-    `Routing (from the local decision model): answer in ${MODE_LABELS[mode]} mode (${String(Math.round(decision.mode.prob * 100))}% sure which voice fits).`,
-  ]
-  if (flag('wants_solution') >= WANTS_SOLUTION_AT && guardText(context) !== undefined) {
-    lines.push(
-      '- The learner is asking to be told the answer while the spoiler guard is on. Give hints only, and say plainly that you are giving a hint and not the move.',
-    )
-  }
-  if (flag('needs_engine') >= NEEDS_ENGINE_AT && renderEngineLines(context) === undefined) {
-    lines.push(
-      '- This question needs engine analysis and you have none. Say you would need to run the engine, and do not invent evaluations or a best move.',
-    )
-  }
-  if (flag('off_topic') >= OFF_TOPIC_AT) {
-    lines.push(
-      '- This does not look like a chess question. Politely say so in one sentence and steer back to chess.',
-    )
-  }
-  const deep = decision.flags.deep_answer
-  if (deep !== undefined && deep < SHORT_ANSWER_BELOW) {
-    lines.push('- A quick reply is enough: keep it to a sentence or two.')
-  }
-  return lines.join('\n')
-}
 
 export interface SystemPromptOptions {
   /** Overrides the screen's default mode. */
@@ -264,14 +219,12 @@ export function buildSystemPrompt(
 ): string {
   const mode = options.mode ?? modeForContext(context)
   const guard = guardText(context)
-  const routing = routingText(context, mode)
   const fixed = [
     IDENTITY,
     HARD_LIMITS,
     MODE_INSTRUCTIONS[mode],
     TONES[context.tone],
     ...(guard === undefined ? [] : [guard]),
-    ...(routing === undefined ? [] : [routing]),
     `The learner is on the "${context.screen}" screen.`,
   ]
 

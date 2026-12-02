@@ -188,23 +188,6 @@ describe('useCoach', () => {
   })
 })
 
-describe('applyCoachDelta · decision', () => {
-  it('stores the compact decision on the message without touching the text', () => {
-    const message = makeCoachMessage({ role: 'sage', text: 'so far', status: 'streaming' })
-    const decision = {
-      logId: 'dec_1',
-      modelId: 'minilm-l6-prototype@1',
-      latencyMs: 14,
-      mode: { label: 'grandmaster' as const, prob: 0.87 },
-      flags: { needs_engine: 0.9 },
-    }
-    const next = applyCoachDelta(message, { kind: 'decision', decision })
-    expect(next.decision).toEqual(decision)
-    expect(next.text).toBe('so far')
-    expect(next.status).toBe('streaming')
-  })
-})
-
 describe('applyCoachDelta · restart', () => {
   it('clears the rejected draft but keeps the mode and usage of the answer', () => {
     const message = makeCoachMessage({

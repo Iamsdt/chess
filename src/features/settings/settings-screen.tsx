@@ -42,7 +42,6 @@ import {
   type BoardShapes,
   type CoachSettings,
   type DailyGoalMinutes,
-  type DecisionSettings,
   type Fen,
   type Settings,
   type SkillLevel,
@@ -53,7 +52,6 @@ import { requestReminderPermission } from '@/features/habit/reminder-host'
 import { downloadFile, exportGames, pgnFileName, usePgnPort } from '@/features/library'
 
 import { CoachConnection, CoachPassphraseLock, CoachUsageMeter } from './coach-connection'
-import { DecisionModelSettings } from './decision-model-settings'
 import {
   changeProfile,
   changeSettings,
@@ -154,9 +152,6 @@ export function SettingsScreen() {
   }
   const saveCoach = (patch: Partial<CoachSettings>): void => {
     save((current) => ({ ...current, coach: { ...current.coach, ...patch } }))
-  }
-  const saveDecision = (patch: Partial<DecisionSettings>): void => {
-    save((current) => ({ ...current, decision: { ...current.decision, ...patch } }))
   }
   const saveGoal = (minutes: DailyGoalMinutes): void => {
     save((current) => ({ ...current, dailyGoalMinutes: minutes }))
@@ -982,8 +977,6 @@ export function SettingsScreen() {
               </div>
             </div>
           </section>
-
-          <DecisionModelSettings decision={settings.decision} onChange={saveDecision} />
 
           {/* SOUND */}
           <section id="sound" className="card" aria-labelledby="sound-h">

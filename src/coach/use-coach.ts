@@ -73,13 +73,11 @@ export function applyCoachDelta(message: CoachMessage, delta: CoachDelta): Coach
       return { ...message, attachments: [...message.attachments, delta.attachment] }
     case 'quickReplies':
       return { ...message, quickReplies: [...delta.replies] }
-    // Why text and cards but not mode or decision: those describe the question, not the draft.
+    // Why text and cards but not mode: that describes the question, not the draft.
     case 'restart':
       return { ...message, text: '', attachments: [], quickReplies: [] }
     case 'mode':
       return { ...message, mode: delta.mode }
-    case 'decision':
-      return { ...message, decision: delta.decision }
     case 'usage':
       return {
         ...message,
@@ -150,7 +148,6 @@ function reducer(state: CoachState, action: CoachAction): CoachState {
           status: 'pending',
           attachments: [],
           quickReplies: [],
-          decision: undefined,
           error: undefined,
         })),
         activeId: action.id,
