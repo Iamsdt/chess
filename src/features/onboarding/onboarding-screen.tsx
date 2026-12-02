@@ -86,7 +86,9 @@ export function OnboardingScreen() {
   const nameId = useId()
   const [fallbackName] = useState(randomPlayerName)
 
-  const name = draft.name ?? profile?.displayName ?? fallbackName
+  // "Player" is the old stand-in for "no name given": offer a real one instead.
+  const saved = profile?.displayName
+  const name = draft.name ?? (saved === undefined || saved === 'Player' ? fallbackName : saved)
   const level = draft.level ?? profile?.skillLevel ?? 'beginner'
   // No longer asked: a replayed setup keeps whatever goals were saved before.
   const goals = profile?.goals ?? []

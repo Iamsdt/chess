@@ -62,7 +62,7 @@ describe('OnboardingScreen', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled()
     // A random name is filled in, so nobody has to type one.
-    expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toMatch(
+    expect(screen.getByLabelText<HTMLInputElement>('Your name').value).toMatch(
       /^[A-Z][a-z]+ [A-Z][a-z]+ \d{2}$/,
     )
     expect((await axe(container, axeOptions)).violations.map((v) => v.id)).toEqual([])
@@ -70,7 +70,7 @@ describe('OnboardingScreen', () => {
 
   it('saves a random name when the learner skips straight away', async () => {
     renderOnboarding()
-    const generated = ((await screen.findByLabelText('Your name')) as HTMLInputElement).value
+    const generated = (await screen.findByLabelText<HTMLInputElement>('Your name')).value
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
     expect(await screen.findByText('Today')).toBeInTheDocument()
     expect((await profileRepo.get())?.displayName).toBe(generated)
