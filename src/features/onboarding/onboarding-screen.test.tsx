@@ -61,17 +61,26 @@ describe('OnboardingScreen', () => {
       await screen.findByRole('heading', { level: 2, name: 'What should I call you?' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled()
+    // A random name is filled in, so nobody has to type one.
+    expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toMatch(
+      /^[A-Z][a-z]+ [A-Z][a-z]+ \d{2}$/,
+    )
     expect((await axe(container, axeOptions)).violations.map((v) => v.id)).toEqual([])
   })
 
-  it('asks four questions, saves the answers, and lands on Today', async () => {
+  it('saves a random name when the learner skips straight away', async () => {
+    renderOnboarding()
+    const generated = ((await screen.findByLabelText('Your name')) as HTMLInputElement).value
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+    expect(await screen.findByText('Today')).toBeInTheDocument()
+    expect((await profileRepo.get())?.displayName).toBe(generated)
+  })
+
+  it('asks three questions, saves the answers, and lands on Today', async () => {
     renderOnboarding()
     fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Ada' } })
     next()
     fireEvent.click(screen.getByRole('button', { name: /Club/ }))
-    next()
-    fireEvent.click(screen.getByRole('button', { name: /Openings/ }))
-    fireEvent.click(screen.getByRole('button', { name: /Endgames/ }))
     next()
     expect(
       screen.getByRole('heading', { level: 2, name: 'Connect Sage to a model?' }),
@@ -82,14 +91,13 @@ describe('OnboardingScreen', () => {
     const profile = await profileRepo.get()
     expect(profile?.displayName).toBe('Ada')
     expect(profile?.skillLevel).toBe('club')
-    expect(profile?.goals).toEqual(['openings', 'endgames'])
+    expect(profile?.goals).toEqual([])
     expect(profile?.onboardingCompletedAt).toBeDefined()
   })
 
   it('goes to Settings when the learner wants to connect Sage now', async () => {
     renderOnboarding()
     await screen.findByLabelText('Your name')
-    next()
     next()
     next()
     fireEvent.click(screen.getByRole('button', { name: /Set it up now/ }))
@@ -105,7 +113,6 @@ describe('OnboardingScreen', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'What should I call you?' }),
     ).toBeInTheDocument()
-    next()
     next()
     next()
     expect(screen.queryByText(/on-device|Hugging Face|decision model/i)).not.toBeInTheDocument()
@@ -131,5 +138,6 @@ describe('OnboardingScreen', () => {
     await waitFor(async () => {
       expect((await profileRepo.get())?.displayName).toBe('Grace')
     })
+    expect((await profileRepo.get())?.goals).toEqual(['tactics'])
   })
 })

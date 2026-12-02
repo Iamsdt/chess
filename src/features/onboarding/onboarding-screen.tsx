@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import { Shuffle } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { usePublishCoachContext } from '@/coach/context/screen-context'
@@ -8,7 +9,8 @@ import type { SkillLevel } from '@/domain'
 
 import { completeOnboarding } from './onboarding-actions'
 
-type Step = 0 | 1 | 2 | 3
+type Step = 0 | 1 | 2
+const LAST_STEP: Step = 2
 type CoachChoice = 'key' | 'later'
 
 interface Option<T extends string> {
@@ -23,12 +25,14 @@ const LEVELS: readonly Option<SkillLevel>[] = [
   { id: 'strong', title: 'Strong', note: '1800 and up' },
 ]
 
-const GOALS: readonly Option<string>[] = [
-  { id: 'calculation', title: 'Calculation', note: 'Seeing lines deeper' },
-  { id: 'openings', title: 'Openings', note: 'Knowing what to play' },
-  { id: 'endgames', title: 'Endgames', note: 'Converting wins' },
-  { id: 'tactics', title: 'Tactics', note: 'Spotting shots' },
-]
+const NAME_WORDS = ['Quiet', 'Bold', 'Swift', 'Clever', 'Steady', 'Sharp', 'Brave', 'Calm']
+const NAME_PIECES = ['Knight', 'Bishop', 'Rook', 'Pawn', 'Queen', 'King']
+const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)] as T
+
+/** A friendly placeholder name, so nobody has to type one to get going. */
+function randomPlayerName(): string {
+  return `${pick(NAME_WORDS)} ${pick(NAME_PIECES)} ${String(10 + Math.floor(Math.random() * 90))}`
+}
 
 const COACH: readonly Option<CoachChoice>[] = [
   { id: 'key', title: 'Set it up now', note: 'API key, model and base URL in Settings' },
@@ -39,7 +43,6 @@ const COACH: readonly Option<CoachChoice>[] = [
 interface Draft {
   name?: string
   level?: SkillLevel
-  goals?: readonly string[]
   coach?: CoachChoice
 }
 
@@ -69,8 +72,8 @@ function Choice({
 }
 
 /**
- * Onboarding (`/onboarding`) — `viewOnboarding` in the prototype: four quick questions so
- * puzzles and games are pitched at the right level. Nothing is written until the last
+ * Onboarding (`/onboarding`) — `viewOnboarding` in the prototype: three quick steps (a name,
+ * pre-filled with a random one; how strong you are; Sage now or later). Nothing is written until the last
  * step, so closing the tab half-way leaves nothing half-made; replaying setup from
  * Settings starts from the saved answers and never resets earned ratings.
  */
@@ -81,17 +84,19 @@ export function OnboardingScreen() {
   const [draft, setDraft] = useState<Draft>({})
   const [finishing, setFinishing] = useState(false)
   const nameId = useId()
+  const [fallbackName] = useState(randomPlayerName)
 
-  const name = draft.name ?? profile?.displayName ?? ''
+  const name = draft.name ?? profile?.displayName ?? fallbackName
   const level = draft.level ?? profile?.skillLevel ?? 'beginner'
-  const goals = draft.goals ?? profile?.goals ?? []
+  // No longer asked: a replayed setup keeps whatever goals were saved before.
+  const goals = profile?.goals ?? []
   const coach = draft.coach ?? 'later'
 
   usePublishCoachContext({
     look: 'First-run setup',
     panel: {
       ctx: 'First-run setup',
-      intro: 'Four quick questions so I can pitch puzzles and games at the right level.',
+      intro: 'Three quick steps so I can pitch puzzles and games at the right level.',
     },
   })
 
@@ -109,18 +114,8 @@ export function OnboardingScreen() {
   }
 
   function next(): void {
-    if (step === 3) finish()
+    if (step === LAST_STEP) finish()
     else setStep((current) => (current + 1) as Step)
-  }
-
-  const toggleGoal = (id: string): void => {
-    setDraft((d) => {
-      const current = d.goals ?? goals
-      return {
-        ...d,
-        goals: current.includes(id) ? current.filter((goal) => goal !== id) : [...current, id],
-      }
-    })
   }
 
   return (
@@ -131,9 +126,9 @@ export function OnboardingScreen() {
           <div
             className="mb-[18px] flex gap-1.5"
             role="img"
-            aria-label={`Step ${String(step + 1)} of 4`}
+            aria-label={`Step ${String(step + 1)} of ${String(LAST_STEP + 1)}`}
           >
-            {[0, 1, 2, 3].map((index) => (
+            {[0, 1, 2].map((index) => (
               <i
                 key={index}
                 className={cn('h-[3px] flex-1 rounded-sm bg-border', index <= step && 'bg-primary')}
@@ -144,20 +139,36 @@ export function OnboardingScreen() {
           {step === 0 && (
             <>
               <h2 className="font-display text-xl font-semibold">What should I call you?</h2>
-              <p className="mt-1 mb-4 text-sm text-muted-foreground">Shown only on this device.</p>
+              <p className="mt-1 mb-4 text-sm text-muted-foreground">
+                We picked one for you. Keep it, shuffle, or type your own. Shown only on this
+                device.
+              </p>
               <label htmlFor={nameId} className="sr-only">
                 Your name
               </label>
-              <input
-                id={nameId}
-                className="input h-11 text-base"
-                value={name}
-                maxLength={40}
-                autoComplete="off"
-                onChange={(event) => {
-                  setDraft((d) => ({ ...d, name: event.target.value }))
-                }}
-              />
+              <div className="flex gap-2">
+                <input
+                  id={nameId}
+                  className="input h-11 flex-1 text-base"
+                  value={name}
+                  maxLength={40}
+                  autoComplete="off"
+                  onChange={(event) => {
+                    setDraft((d) => ({ ...d, name: event.target.value }))
+                  }}
+                />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="size-11"
+                  aria-label="Another random name"
+                  onClick={() => {
+                    setDraft((d) => ({ ...d, name: randomPlayerName() }))
+                  }}
+                >
+                  <Shuffle aria-hidden="true" />
+                </Button>
+              </div>
             </>
           )}
 
@@ -184,31 +195,10 @@ export function OnboardingScreen() {
 
           {step === 2 && (
             <>
-              <h2 className="font-display text-xl font-semibold">
-                What do you want to get better at?
-              </h2>
-              <p className="mt-1 mb-4 text-sm text-muted-foreground">Pick any.</p>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2.5">
-                {GOALS.map((option) => (
-                  <Choice
-                    key={option.id}
-                    option={option}
-                    pressed={goals.includes(option.id)}
-                    onSelect={() => {
-                      toggleGoal(option.id)
-                    }}
-                  />
-                ))}
-              </div>
-            </>
-          )}
-
-          {step === 3 && (
-            <>
               <h2 className="font-display text-xl font-semibold">Connect Sage to a model?</h2>
               <p className="mt-1 mb-4 text-sm text-muted-foreground">
                 Sage needs a model to talk. Use a hosted provider with your API key, or your own
-                Ollama. Everything else works without one.
+                Ollama. You can connect now or later in Settings; everything else works without one.
               </p>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2.5">
                 {COACH.map((option) => (
@@ -241,7 +231,7 @@ export function OnboardingScreen() {
               Skip
             </Button>
             <Button disabled={finishing} onClick={next}>
-              {step === 3 ? 'Finish' : 'Continue'}
+              {step === LAST_STEP ? 'Finish' : 'Continue'}
             </Button>
           </span>
         </div>
