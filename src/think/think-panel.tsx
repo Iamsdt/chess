@@ -1,5 +1,5 @@
-import { Lightbulb, X } from 'lucide-react'
-import { useContext, useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Info, Lightbulb, X } from 'lucide-react'
+import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { ChatPanelContext } from '@/app/shell/shell-contexts'
 import { Button, cn } from '@/design'
@@ -30,6 +30,7 @@ import type { Think } from './use-think'
 
 const HUES = ['var(--cand-a)', 'var(--cand-b)', 'var(--cand-c)', 'var(--cand-d)'] as const
 const hue = (i: number): CSSProperties => ({ '--c': HUES[i] ?? HUES[3] }) as CSSProperties
+const THRESHOLDS = `Good = ${formatThreshold(GOOD_CP)} or better for you · Bad = ${formatThreshold(BAD_CP)} or worse`
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 
 /** The coloured letter square shared by tiles, the line card, the bar and Sage's quotes. */
@@ -54,7 +55,7 @@ export function CandidateTag({
 }
 
 const TILE =
-  'relative flex min-h-[118px] min-w-0 flex-col gap-1 overflow-hidden rounded-lg border bg-frame px-3.5 pt-3.5 pb-3 text-left before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-(--c,var(--border))'
+  'relative flex min-h-[96px] min-w-0 flex-col gap-1 overflow-hidden rounded-lg border bg-frame px-3 pt-3 pb-2.5 text-left before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-(--c,var(--border))'
 
 function Card({
   children,
@@ -68,7 +69,7 @@ function Card({
 
 function CardHead({ title, aside }: { readonly title: ReactNode; readonly aside?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-4.5 pt-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-3">
       <h2 className="m-0 text-[14.5px] font-semibold">{title}</h2>
       {aside === undefined ? null : (
         <span className="flex items-center gap-2.5 text-[12.5px] text-muted-foreground">
@@ -80,22 +81,29 @@ function CardHead({ title, aside }: { readonly title: ReactNode; readonly aside?
 }
 
 const SEG_BUTTON =
-  'h-11 flex-1 rounded-[4px] px-1 text-center text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-[0_0_0_1px_var(--input),0_1px_2px_rgba(0,0,0,.12)] sm:h-7'
+  'h-11 min-w-0 flex-1 rounded-[4px] px-0.5 text-center text-[11.5px] font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-[0_0_0_1px_var(--input),0_1px_2px_rgba(0,0,0,.12)] sm:h-7'
 
 function PredictSeg({
   san,
   value,
   onChange,
+  flagged,
 }: {
   readonly san: string
   readonly value: Verdict | null
   readonly onChange: (v: Verdict) => void
+  /** Ring the control when the user tried to check before guessing. */
+  readonly flagged?: boolean
 }) {
   return (
     <span
       role="group"
       aria-label={`How does ${san} end?`}
-      className="mt-auto flex w-full gap-0.5 rounded-md border bg-muted p-0.5"
+      title={THRESHOLDS}
+      className={cn(
+        'mt-auto flex w-full gap-0.5 rounded-md border bg-muted p-0.5',
+        flagged === true && 'border-q-mistake ring-2 ring-q-mistake/40',
+      )}
     >
       {VERDICTS.map((v) => (
         <button
@@ -191,23 +199,41 @@ export function ThinkPanel({ think, exitLabel = 'Done' }: ThinkPanelProps) {
 }
 
 function PickView({ think, exit }: { readonly think: Think; readonly exit: ReactNode }) {
+  const [nudged, setNudged] = useState(false)
   const state = think.state
   if (state === null) return null
   const checking = think.status === 'checking'
   const ready = canCheck(state)
   const side = sideName(state.color)
+  // Pressed before every line has a guess: point at the lines still missing one.
+  const flagMissing = nudged && !ready && state.candidates.length > 0
   return (
     <div className="grid min-w-0 gap-2">
       <Card>
-        <CardHead title={<ThinkLabel />} aside={<>Engine hidden{exit}</>} />
-        <div className="grid grid-cols-2 gap-2.5 px-4.5 pt-3.5 pb-4.5">
+        <CardHead
+          title={<ThinkLabel />}
+          aside={
+            <>
+              <span
+                role="img"
+                aria-label={THRESHOLDS}
+                title={THRESHOLDS}
+                className="inline-flex text-faint"
+              >
+                <Info className="size-3.5" aria-hidden="true" />
+              </span>
+              {exit}
+            </>
+          }
+        />
+        <div className="grid grid-cols-2 gap-2 px-4 pt-3 pb-3.5">
           {Array.from({ length: MAX_CANDIDATES }, (_, i) => {
             const c = state.candidates[i]
             if (c === undefined) {
               return (
                 <div
                   key={`empty-${String(i)}`}
-                  className="grid min-h-[118px] place-items-center rounded-lg border p-3 text-center text-[12.5px] text-faint"
+                  className="grid min-h-[96px] place-items-center rounded-lg border p-3 text-center text-[12.5px] text-faint"
                 >
                   {i === state.candidates.length ? 'Play a move on the board' : 'Empty slot'}
                 </div>
@@ -234,6 +260,7 @@ function PickView({ think, exit }: { readonly think: Think; readonly exit: React
                 <PredictSeg
                   san={c.san}
                   value={c.pred}
+                  flagged={flagMissing && c.pred === null}
                   onChange={(v) => {
                     think.predict(i, v)
                   }}
@@ -242,23 +269,41 @@ function PickView({ think, exit }: { readonly think: Think; readonly exit: React
             )
           })}
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 border-t px-4.5 py-3.5">
+        <div className="flex flex-wrap items-center gap-2.5 border-t px-4 py-3">
           {checking ? (
             <Button variant="outline" className="max-sm:h-11" onClick={think.cancel}>
               Cancel
             </Button>
           ) : (
-            <Button className="max-sm:h-11" disabled={!ready} onClick={think.check}>
+            // Not `disabled` while lines lack a guess: a dead button reads as broken, so a
+            // press instead points at what is missing.
+            <Button
+              className={cn('max-sm:h-11', !ready && 'opacity-60')}
+              disabled={state.candidates.length === 0}
+              aria-disabled={!ready}
+              onClick={() => {
+                if (ready) think.check()
+                else setNudged(true)
+              }}
+            >
               Check with engine
             </Button>
           )}
-          <span className="min-w-0 flex-1 text-[12.5px] text-muted-foreground" aria-live="polite">
+          <span
+            className={cn(
+              'min-w-0 flex-1 text-[12.5px] text-muted-foreground',
+              flagMissing && 'font-medium text-q-mistake',
+            )}
+            aria-live="polite"
+          >
             {checking ? (
               <span className="font-mono tabular-nums">
                 {think.progress === null || think.progress.depth === 0
                   ? 'Starting the engine…'
                   : `Checking… depth ${String(think.progress.depth)}/${String(think.progress.target)}`}
               </span>
+            ) : flagMissing ? (
+              'Pick Good, Equal or Bad on each line first.'
             ) : (
               pickReason(state)
             )}
@@ -273,10 +318,6 @@ function PickView({ think, exit }: { readonly think: Think; readonly exit: React
           </p>
         ) : null}
       </Card>
-      <p className="font-mono text-[11.5px] leading-normal text-faint">
-        Good = {formatThreshold(GOOD_CP)} or better for you · Bad = {formatThreshold(BAD_CP)} or
-        worse
-      </p>
     </div>
   )
 }
@@ -305,7 +346,7 @@ function RevealView({
   const checked = Math.min(results.total, MULTI_PV_CAP)
 
   return (
-    <div className="grid min-w-0 gap-3.5">
+    <div className="grid min-w-0 gap-2">
       <Card>
         <CardHead
           title={<ThinkLabel />}
@@ -321,8 +362,8 @@ function RevealView({
             </>
           }
         />
-        <div className="px-4.5 pt-3.5 pb-4.5">
-          <div className="grid grid-cols-2 gap-2.5">
+        <div className="px-4 pt-3 pb-3.5">
+          <div className="grid grid-cols-2 gap-2">
             {state.candidates.map((c, i) => {
               const result = resultFor(state, c.uci)
               const verdict = verdictFor(state, c)
@@ -347,7 +388,7 @@ function RevealView({
                     <CandidateTag index={i} />
                     <span className="font-mono text-[15px] font-semibold">{c.san}</span>
                   </span>
-                  <span className="mt-1.5 font-mono text-[28px] leading-[1.1] font-medium tracking-tight tabular-nums">
+                  <span className="mt-0.5 font-mono text-[22px] leading-[1.1] font-medium tracking-tight tabular-nums">
                     {result === undefined ? '—' : formatEval(result.score, state.color)}
                   </span>
                   <span className="text-[12.5px] text-muted-foreground">
@@ -380,7 +421,7 @@ function RevealView({
               >
                 <span className="text-[12.5px] text-muted-foreground">Engine’s first choice</span>
                 <span className="font-mono text-[15px] font-semibold">{best.san}</span>
-                <span className="mt-1.5 font-mono text-[28px] leading-[1.1] font-medium tracking-tight tabular-nums">
+                <span className="mt-0.5 font-mono text-[22px] leading-[1.1] font-medium tracking-tight tabular-nums">
                   {formatEval(best.score, state.color)}
                 </span>
                 <span className="mt-auto text-[12.5px] font-semibold">
@@ -408,9 +449,9 @@ function RevealView({
               </span>
             }
           />
-          <div className="px-4.5 pt-3.5 pb-4.5">
+          <div className="px-4 pt-2 pb-3">
             <ol
-              className="m-0 flex list-none flex-wrap gap-0.5 p-0 font-mono text-[13px] leading-[1.9]"
+              className="m-0 flex list-none flex-wrap gap-0.5 p-0 font-mono text-[13px] leading-[1.7]"
               aria-label={`Line after ${selected.san}`}
             >
               {numberedLine(state.fen, lineSans).map((m, j) => (
@@ -430,7 +471,7 @@ function RevealView({
               ))}
             </ol>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 border-t px-4.5 py-3.5">
+          <div className="flex flex-wrap items-center gap-2.5 border-t px-4 py-2.5">
             {showNotesButton && onNotes !== undefined ? (
               <Button size="sm" className="max-sm:h-11" onClick={onNotes}>
                 Read Sage’s notes

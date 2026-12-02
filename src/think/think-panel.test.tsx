@@ -79,13 +79,17 @@ describe('Think panel', () => {
     expect(handle.current?.board.fen).toBe(ITALIAN)
 
     const check = screen.getByRole('button', { name: 'Check with engine' })
-    expect(check).toBeDisabled()
+    expect(check).toHaveAttribute('aria-disabled', 'true')
+    // Pressed before every line has a guess: no search, and the panel says what is missing.
+    await user.click(check)
+    expect(fleet.clients[0]?.current ?? null).toBeNull()
+    expect(screen.getByText('Pick Good, Equal or Bad on each line first.')).toBeInTheDocument()
     const [first, second] = screen.getAllByRole('group')
     if (first === undefined || second === undefined) throw new Error('no guess controls')
     await user.click(within(first).getByRole('button', { name: 'Good' }))
-    expect(check).toBeDisabled()
+    expect(check).toHaveAttribute('aria-disabled', 'true')
     await user.click(within(second).getByRole('button', { name: 'Good' }))
-    expect(check).toBeEnabled()
+    expect(check).toHaveAttribute('aria-disabled', 'false')
 
     await user.click(check)
     const search = await firstSearch(fleet)
