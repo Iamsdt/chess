@@ -122,3 +122,24 @@ export function withIsolationHeaders(response: Response): Response {
     headers,
   })
 }
+
+/**
+ * Keeps a request's `#fragment` on the response a worker script is built from.
+ *
+ * Why: a worker's `location` is its response's URL. A response replayed from the cache
+ * carries the cached URL, which never has a fragment, so a worker spawned as
+ * `stockfish.js#engine.wasm,worker` would read an empty `location.hash`. Multi-threaded
+ * Stockfish reads that hash to tell its pthreads from the main engine: without it each
+ * pthread starts as a new main engine, spawns its own pthread, and the chain runs until
+ * the tab is out of memory. A constructed response has no URL of its own, so the browser
+ * falls back to the request URL, fragment included.
+ */
+export function keepRequestFragment(request: Request, response: Response): Response {
+  if (response.type === 'opaque' || response.status === 0) return response
+  if (new URL(request.url).hash === '' || response.url === request.url) return response
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  })
+}

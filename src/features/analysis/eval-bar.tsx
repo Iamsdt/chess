@@ -26,9 +26,25 @@ export interface EvalBarProps {
   readonly score: EngineScore | null
   readonly sideToMove: Color
   readonly orientation: Color
+  /** Think's pick stage: the evaluation would spoil the guess, so the bar shows nothing. */
+  readonly hidden?: boolean | undefined
 }
 
-export function EvalBar({ score, sideToMove, orientation }: EvalBarProps) {
+export function EvalBar({ score, sideToMove, orientation, hidden = false }: EvalBarProps) {
+  if (hidden) {
+    return (
+      <div
+        className="w-3.5 shrink-0 rounded-full bg-muted ring-1 ring-border sm:w-5"
+        role="meter"
+        aria-label="Evaluation"
+        aria-valuemin={MIN_DISPLAY_PAWNS}
+        aria-valuemax={MAX_DISPLAY_PAWNS}
+        aria-valuenow={0}
+        aria-valuetext="hidden until you check with the engine"
+        title="Hidden until you check with the engine"
+      />
+    )
+  }
   const share = score === null ? 0.5 : whiteShare(score, sideToMove)
   const label = score === null ? '—' : formatScore(score, sideToMove)
   const topIsBlack = orientation === 'white'

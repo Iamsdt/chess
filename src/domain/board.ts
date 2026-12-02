@@ -12,10 +12,21 @@ import { SquareSchema } from './primitives'
  */
 
 /**
- * Arrow intent, matching the prototype's three arrow styles: the engine's best
- * move, the opponent's threat, and something Sage is pointing at.
+ * Arrow intent. The first three are the prototype's original styles: the engine's
+ * best move, the opponent's threat, and something Sage is pointing at. `cand-a`…`cand-d`
+ * are Think's candidate hues, shared with the tile edge, the tag and Sage's quote edge,
+ * and `engine` is the faint pointer at the engine's choice when the user missed it.
  */
-export const ARROW_KINDS = ['best', 'threat', 'sage'] as const
+export const ARROW_KINDS = [
+  'best',
+  'threat',
+  'sage',
+  'cand-a',
+  'cand-b',
+  'cand-c',
+  'cand-d',
+  'engine',
+] as const
 export const ArrowKindSchema = z.enum(ARROW_KINDS)
 export type ArrowKind = z.infer<typeof ArrowKindSchema>
 
@@ -23,6 +34,12 @@ export const ArrowSchema = z.object({
   from: SquareSchema,
   to: SquareSchema,
   kind: ArrowKindSchema,
+  /** A one-letter tag drawn at the tail: Think's A–D. */
+  label: z.string().max(2).optional(),
+  /** Drawn at reduced opacity: a candidate that is not the one in focus. */
+  faint: z.boolean().optional(),
+  /** Drawn dashed: a suggestion, not something the user chose. */
+  dashed: z.boolean().optional(),
 })
 export type Arrow = z.infer<typeof ArrowSchema>
 

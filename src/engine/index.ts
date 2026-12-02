@@ -61,6 +61,7 @@ export {
   EngineInitConfigSchema,
   type EngineStrength,
   EngineStrengthSchema,
+  MAX_MULTI_PV,
   MAX_UCI_ELO,
   MIN_STRENGTH_ELO,
   MIN_UCI_ELO,

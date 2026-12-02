@@ -48,11 +48,18 @@ export const EngineStrengthSchema = z.object({
 })
 export type EngineStrength = z.infer<typeof EngineStrengthSchema>
 
+/**
+ * Stockfish accepts MultiPV up to 256, more than the 218 legal moves any position can
+ * have. Think asks for one line per legal move (capped at 64) so it can rank a
+ * candidate among all of them; the analysis board asks for a handful.
+ */
+export const MAX_MULTI_PV = 256
+
 export const SearchRequestSchema = z.object({
   id: z.string().min(1),
   fen: FenSchema,
   lane: EngineLaneSchema,
-  multiPv: z.number().int().min(1).max(10),
+  multiPv: z.number().int().min(1).max(MAX_MULTI_PV),
   /** At least one of `depth`, `movetimeMs` and `nodes` must be set. */
   depth: z.number().int().min(1).max(60).optional(),
   movetimeMs: DurationMsSchema.max(600_000).optional(),

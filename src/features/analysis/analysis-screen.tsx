@@ -5,8 +5,8 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  GitBranch,
   Grid2x2Plus,
+  Lightbulb,
   MousePointerClick,
   Swords,
 } from 'lucide-react'
@@ -14,8 +14,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { Board } from '@/board'
 import { detectOpening, parseUci } from '@/chess'
-import { CalculationDialog } from '@/coach/calculation/calculation-dialog'
-import { CALCULATION_CARD } from '@/coach/fixtures/calculation-fixtures'
 import {
   Badge,
   Button,
@@ -30,6 +28,7 @@ import {
 } from '@/design'
 import { emptyBoardShapes, type Arrow, type BoardShapes, type Uci } from '@/domain'
 import type { Engine } from '@/engine'
+import { ThinkBar, ThinkPanel, useThink } from '@/think'
 
 import { searchLimitById } from './analysis-state'
 import { EnginePanel } from './engine-panel'
@@ -46,6 +45,10 @@ import { lineStartOf, lineStartOfFen, nodeOf, numberingFor, plyOf } from './vari
 
 /**
  * S19 · the analysis board.
+ *
+ * It opens in Think on the current position: list candidates, guess, check with the
+ * engine. "Done" drops into explore, the free board with engine lines and the variation
+ * tree, which has a Think button to start again from wherever the user has got to.
  *
  * The screen itself holds no rules and no tree logic: `useAnalysisBoard` owns the
  * position and `useEngineAnalysis` owns the search, which is what makes both of
@@ -73,7 +76,17 @@ export function AnalysisScreen({ engine, explorerFetch, isOnline }: AnalysisScre
   const { pieceSet } = useTheme()
   const board = useAnalysisBoard()
   const [setupOpen, setSetupOpen] = useState(false)
-  const [treeOpen, setTreeOpen] = useState(false)
+  const [mode, setMode] = useState<'think' | 'explore'>('think')
+  const thinking = mode === 'think'
+  const exitThink = useCallback(() => {
+    setMode('explore')
+  }, [])
+  const think = useThink(board.fen, { engine, onExit: exitThink })
+  const { restart: restartThink } = think
+  const startThink = useCallback(() => {
+    restartThink()
+    setMode('think')
+  }, [restartThink])
 
   const limit = searchLimitById(board.settings.limitId)
   const engineAvailable = engine !== undefined || canRunDefaultEngine()
@@ -81,13 +94,15 @@ export function AnalysisScreen({ engine, explorerFetch, isOnline }: AnalysisScre
     engine,
     fen: board.fen,
     // Analysing before the saved tree is read back would search the wrong position.
-    enabled: engineAvailable && board.ready && board.settings.engineEnabled,
+    // Off in Think: the engine's lines would give the answer away before the check.
+    enabled: engineAvailable && board.ready && board.settings.engineEnabled && !thinking,
     multiPv: board.settings.multiPv,
     depth: limit.depth,
     movetimeMs: limit.movetimeMs,
   })
 
   const { problem, clearProblem, back, forward, toStart, toEnd, play } = board
+  const thinkStep = think.step
 
   useEffect(() => {
     if (problem === null) return
@@ -99,12 +114,28 @@ export function AnalysisScreen({ engine, explorerFetch, isOnline }: AnalysisScre
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
       if (isTypingTarget(event.target)) return
-      const actions: Readonly<Record<string, (() => void) | undefined>> = {
-        ArrowLeft: back,
-        ArrowRight: forward,
-        Home: toStart,
-        End: toEnd,
-      }
+      // In Think the arrows walk the selected candidate's line, never the game tree.
+      const actions: Readonly<Record<string, (() => void) | undefined>> = thinking
+        ? {
+            ArrowLeft: () => {
+              thinkStep('prev')
+            },
+            ArrowRight: () => {
+              thinkStep('next')
+            },
+            Home: () => {
+              thinkStep('first')
+            },
+            End: () => {
+              thinkStep('last')
+            },
+          }
+        : {
+            ArrowLeft: back,
+            ArrowRight: forward,
+            Home: toStart,
+            End: toEnd,
+          }
       const action = actions[event.key]
       if (action === undefined) return
       event.preventDefault()
@@ -114,7 +145,7 @@ export function AnalysisScreen({ engine, explorerFetch, isOnline }: AnalysisScre
     return () => {
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [back, forward, toStart, toEnd])
+  }, [back, forward, toStart, toEnd, thinking, thinkStep])
 
   const lineStart = useMemo(() => lineStartOf(board.tree), [board.tree])
   // A principal variation is numbered from the position the engine was given, not
@@ -179,9 +210,19 @@ export function AnalysisScreen({ engine, explorerFetch, isOnline }: AnalysisScre
       <PageHeader
         eyebrow="Analysis board"
         title="Analysis"
-        description="A free board with engine lines, a variation tree and position setup."
+        description={
+          thinking
+            ? 'List the moves you would play, guess how each ends, then check with the engine.'
+            : 'A free board with engine lines, a variation tree and position setup.'
+        }
         actions={
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {thinking ? null : (
+              <Button size="sm" onClick={startThink}>
+                <Lightbulb aria-hidden="true" />
+                Think
+              </Button>
+            )}
             {opening === null ? null : (
               <Badge variant="soft" className="max-md:hidden">
                 {opening.name}
@@ -215,20 +256,7 @@ export function AnalysisScreen({ engine, explorerFetch, isOnline }: AnalysisScre
                 <span className="max-sm:hidden">Set up</span>
               </Button>
             </SimpleTooltip>
-            <SimpleTooltip content="Sample calculation tree (mock, not computed from this position yet)">
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label="Calculation tree"
-                onClick={() => {
-                  setTreeOpen(true)
-                }}
-              >
-                <GitBranch aria-hidden="true" />
-                <span className="max-sm:hidden">Calculation tree</span>
-              </Button>
-            </SimpleTooltip>
-            <Button asChild size="sm">
+            <Button asChild size="sm" variant={thinking ? 'default' : 'outline'}>
               {/* The position rides in the URL so the setup screen can offer it. S12 owns
                   what it does with it; this side of the handover is all S19 can write. */}
               <Link to="/play" search={{ fen: board.fen }}>
@@ -245,122 +273,153 @@ export function AnalysisScreen({ engine, explorerFetch, isOnline }: AnalysisScre
         <section className="flex justify-center" aria-label="Analysis board">
           <div className="w-full max-w-[min(100%,calc(100dvh-220px))] lg:max-w-[min(100%,70vh)]">
             <div className="flex gap-2 sm:gap-2.5">
-              <EvalBar
-                score={analysis.lines[0]?.score ?? null}
-                sideToMove={sideToMove}
-                orientation={board.settings.orientation}
-              />
-              <div className="min-w-0 flex-1 overflow-hidden rounded-xl shadow-[0_18px_40px_-18px_rgba(30,40,30,.25)] ring-1 ring-border">
-                <Board
-                  fen={board.fen}
-                  orientation={board.settings.orientation}
-                  movable="both"
-                  legalMoves={board.legalMoveMap}
-                  isPromotion={board.isPromotion}
-                  onMove={play}
-                  shapes={shapes}
-                  coordinates
-                  pieceSet={pieceSet}
-                  label="Analysis board"
-                  announcement={moveCaption}
+              {thinking ? (
+                <EvalBar
+                  score={think.score}
+                  sideToMove={think.board.orientation}
+                  orientation={think.board.orientation}
+                  hidden={think.score === null}
                 />
+              ) : (
+                <EvalBar
+                  score={analysis.lines[0]?.score ?? null}
+                  sideToMove={sideToMove}
+                  orientation={board.settings.orientation}
+                />
+              )}
+              <div className="min-w-0 flex-1 overflow-hidden rounded-xl shadow-[0_18px_40px_-18px_rgba(30,40,30,.25)] ring-1 ring-border">
+                {thinking ? (
+                  <Board
+                    {...think.board}
+                    movable={board.ready ? think.board.movable : 'none'}
+                    coordinates
+                    pieceSet={pieceSet}
+                    label="Analysis board, Think"
+                  />
+                ) : (
+                  <Board
+                    fen={board.fen}
+                    orientation={board.settings.orientation}
+                    movable="both"
+                    legalMoves={board.legalMoveMap}
+                    isPromotion={board.isPromotion}
+                    onMove={play}
+                    shapes={shapes}
+                    coordinates
+                    pieceSet={pieceSet}
+                    label="Analysis board"
+                    announcement={moveCaption}
+                  />
+                )}
               </div>
             </div>
-            <div className="mt-2.5 flex items-center justify-between gap-2 pl-6 text-xs text-muted-foreground sm:pl-7">
-              <span>
-                <span className="font-medium text-foreground">
-                  {sideToMove === 'white' ? 'White' : 'Black'} to move
-                </span>{' '}
-                · {moveCaption}
-              </span>
-              <span className="flex items-center gap-1 max-sm:hidden">
-                <MousePointerClick className="size-3.5" aria-hidden="true" />
-                Click a piece, then a square
-              </span>
-            </div>
+            {thinking ? (
+              <div className="mt-1.5 pl-6 sm:pl-7">
+                <ThinkBar think={think} />
+              </div>
+            ) : (
+              <div className="mt-2.5 flex items-center justify-between gap-2 pl-6 text-xs text-muted-foreground sm:pl-7">
+                <span>
+                  <span className="font-medium text-foreground">
+                    {sideToMove === 'white' ? 'White' : 'Black'} to move
+                  </span>{' '}
+                  · {moveCaption}
+                </span>
+                <span className="flex items-center gap-1 max-sm:hidden">
+                  <MousePointerClick className="size-3.5" aria-hidden="true" />
+                  Click a piece, then a square
+                </span>
+              </div>
+            )}
           </div>
         </section>
 
-        <div className="flex min-h-0 flex-col gap-4 overflow-auto lg:max-h-[calc(100dvh-56px-48px)]">
-          <EnginePanel
-            analysis={analysis}
-            settings={board.settings}
-            available={engineAvailable}
-            fen={board.fen}
-            sideToMove={sideToMove}
-            lineStart={pvLineStart}
-            onSettingsChange={board.updateSettings}
-            onPlayMove={playUci}
-          />
+        {thinking ? (
+          <div className="min-w-0">
+            <ThinkPanel think={think} />
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-col gap-4 overflow-auto lg:max-h-[calc(100dvh-56px-48px)]">
+            <EnginePanel
+              analysis={analysis}
+              settings={board.settings}
+              available={engineAvailable}
+              fen={board.fen}
+              sideToMove={sideToMove}
+              lineStart={pvLineStart}
+              onSettingsChange={board.updateSettings}
+              onPlayMove={playUci}
+            />
 
-          <aside
-            className="card flex min-h-[360px] flex-col overflow-hidden sm:min-h-[420px]"
-            aria-label="Moves, explorer and import"
-          >
-            <Tabs defaultValue="moves" className="min-h-0 flex-1 gap-0">
-              <TabsList variant="line" className="mx-3 mt-2">
-                <TabsTrigger value="moves">Moves</TabsTrigger>
-                <TabsTrigger value="explorer">Explorer</TabsTrigger>
-                <TabsTrigger value="io">FEN / PGN</TabsTrigger>
-              </TabsList>
-              <TabsContent value="moves" className="flex min-h-0 flex-1 flex-col">
-                <TreePanel
-                  tree={board.tree}
-                  lineStart={lineStart}
-                  onSelect={board.select}
-                  onPromote={board.promote}
-                  onPromoteToMain={board.promoteToMain}
-                  onDelete={board.remove}
-                />
-              </TabsContent>
-              <TabsContent value="explorer" className="flex min-h-0 flex-1 flex-col">
-                <ExplorerPanel
-                  fen={board.fen}
-                  enabled={board.settings.explorerEnabled}
-                  onToggle={(enabled) => {
-                    board.updateSettings({ explorerEnabled: enabled })
-                  }}
-                  onPlayMove={playUci}
-                  fetchImpl={explorerFetch}
-                  isOnline={isOnline}
-                />
-              </TabsContent>
-              <TabsContent value="io" className="flex min-h-0 flex-1 flex-col">
-                <IoPanel
-                  fen={board.fen}
-                  pgn={pgn}
-                  onLoadFen={(value) => board.loadFen(value).ok}
-                  onLoadPgn={(value) => board.loadPgn(value).ok}
-                />
-              </TabsContent>
-            </Tabs>
+            <aside
+              className="card flex min-h-[360px] flex-col overflow-hidden sm:min-h-[420px]"
+              aria-label="Moves, explorer and import"
+            >
+              <Tabs defaultValue="moves" className="min-h-0 flex-1 gap-0">
+                <TabsList variant="line" className="mx-3 mt-2">
+                  <TabsTrigger value="moves">Moves</TabsTrigger>
+                  <TabsTrigger value="explorer">Explorer</TabsTrigger>
+                  <TabsTrigger value="io">FEN / PGN</TabsTrigger>
+                </TabsList>
+                <TabsContent value="moves" className="flex min-h-0 flex-1 flex-col">
+                  <TreePanel
+                    tree={board.tree}
+                    lineStart={lineStart}
+                    onSelect={board.select}
+                    onPromote={board.promote}
+                    onPromoteToMain={board.promoteToMain}
+                    onDelete={board.remove}
+                  />
+                </TabsContent>
+                <TabsContent value="explorer" className="flex min-h-0 flex-1 flex-col">
+                  <ExplorerPanel
+                    fen={board.fen}
+                    enabled={board.settings.explorerEnabled}
+                    onToggle={(enabled) => {
+                      board.updateSettings({ explorerEnabled: enabled })
+                    }}
+                    onPlayMove={playUci}
+                    fetchImpl={explorerFetch}
+                    isOnline={isOnline}
+                  />
+                </TabsContent>
+                <TabsContent value="io" className="flex min-h-0 flex-1 flex-col">
+                  <IoPanel
+                    fen={board.fen}
+                    pgn={pgn}
+                    onLoadFen={(value) => board.loadFen(value).ok}
+                    onLoadPgn={(value) => board.loadPgn(value).ok}
+                  />
+                </TabsContent>
+              </Tabs>
 
-            <div className="border-t p-3">
-              <div className="grid grid-cols-4 gap-1">
-                <SimpleTooltip content="Start position (Home)">
-                  <Button variant="ghost" size="sm" aria-label="Start position" onClick={toStart}>
-                    <ChevronsLeft aria-hidden="true" />
-                  </Button>
-                </SimpleTooltip>
-                <SimpleTooltip content="Previous move (←)">
-                  <Button variant="ghost" size="sm" aria-label="Previous move" onClick={back}>
-                    <ChevronLeft aria-hidden="true" />
-                  </Button>
-                </SimpleTooltip>
-                <SimpleTooltip content="Next move (→)">
-                  <Button variant="ghost" size="sm" aria-label="Next move" onClick={forward}>
-                    <ChevronRight aria-hidden="true" />
-                  </Button>
-                </SimpleTooltip>
-                <SimpleTooltip content="Last move (End)">
-                  <Button variant="ghost" size="sm" aria-label="Last move" onClick={toEnd}>
-                    <ChevronsRight aria-hidden="true" />
-                  </Button>
-                </SimpleTooltip>
+              <div className="border-t p-3">
+                <div className="grid grid-cols-4 gap-1">
+                  <SimpleTooltip content="Start position (Home)">
+                    <Button variant="ghost" size="sm" aria-label="Start position" onClick={toStart}>
+                      <ChevronsLeft aria-hidden="true" />
+                    </Button>
+                  </SimpleTooltip>
+                  <SimpleTooltip content="Previous move (←)">
+                    <Button variant="ghost" size="sm" aria-label="Previous move" onClick={back}>
+                      <ChevronLeft aria-hidden="true" />
+                    </Button>
+                  </SimpleTooltip>
+                  <SimpleTooltip content="Next move (→)">
+                    <Button variant="ghost" size="sm" aria-label="Next move" onClick={forward}>
+                      <ChevronRight aria-hidden="true" />
+                    </Button>
+                  </SimpleTooltip>
+                  <SimpleTooltip content="Last move (End)">
+                    <Button variant="ghost" size="sm" aria-label="Last move" onClick={toEnd}>
+                      <ChevronsRight aria-hidden="true" />
+                    </Button>
+                  </SimpleTooltip>
+                </div>
               </div>
-            </div>
-          </aside>
-        </div>
+            </aside>
+          </div>
+        )}
       </div>
 
       <SetupDialog
@@ -371,8 +430,6 @@ export function AnalysisScreen({ engine, explorerFetch, isOnline }: AnalysisScre
           board.loadFen(fen)
         }}
       />
-      {/* Mock: the tree is a fixture, labelled "Sample tree", until the builder exists. */}
-      <CalculationDialog attachment={CALCULATION_CARD} open={treeOpen} onOpenChange={setTreeOpen} />
     </div>
   )
 }

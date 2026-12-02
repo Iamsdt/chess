@@ -1,7 +1,7 @@
 import { useId } from 'react'
 
 import { cn } from '@/design'
-import type { CoachPositionAttachment } from '@/domain'
+import type { ArrowKind, CoachPositionAttachment } from '@/domain'
 
 /**
  * A small, static picture of a position for a chat bubble.
@@ -61,11 +61,16 @@ const PIECE_NAMES: Readonly<Record<string, string>> = {
   p: 'pawn',
 }
 
-const ARROW_COLOURS = {
+const ARROW_COLOURS: Readonly<Record<ArrowKind, string>> = {
   best: 'var(--vb-arrow)',
   threat: 'var(--vb-arrow-alt)',
   sage: 'var(--vb-arrow-ai)',
-} as const
+  'cand-a': 'var(--cand-a)',
+  'cand-b': 'var(--cand-b)',
+  'cand-c': 'var(--cand-c)',
+  'cand-d': 'var(--cand-d)',
+  engine: 'var(--foreground)',
+}
 
 function squareCentre(square: string, flipped: boolean): readonly [number, number] {
   const file = FILES.indexOf(square.charAt(0))

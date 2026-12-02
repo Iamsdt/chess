@@ -1,13 +1,12 @@
-import { ARROW_KINDS } from '@/domain'
-import type { Arrow, ArrowKind, Color, Square } from '@/domain'
+import type { Arrow, Color, Square } from '@/domain'
 
 import { screenColumn, screenRow } from './placement'
 
 export interface BoardArrowsProps {
   arrows: readonly Arrow[]
   orientation: Color
-  /** Unique per board: two boards on one screen must not share marker ids. */
-  idPrefix: string
+  /** Kept for callers that render two boards on one screen; arrows no longer use ids. */
+  idPrefix?: string
 }
 
 /** Centre of a square in the 8×8 user-space the overlay draws in. */
@@ -16,57 +15,77 @@ const centre = (square: Square, orientation: Color): [number, number] => [
   screenRow(square, orientation) + 0.5,
 ]
 
-const markerId = (idPrefix: string, kind: ArrowKind): string => `${idPrefix}-arrow-${kind}`
+/** Geometry from `prototype/redesign.html` (`drawArrows`), in square units. */
+const SHAFT = 0.15
+const HEAD_HALF_WIDTH = 0.3
+const HEAD_LENGTH = 0.36
+const TAIL_INSET = 0.18
+const LABEL_RADIUS = 0.2
 
 /**
- * The three arrow kinds the prototype draws: the engine's best move, the
- * opponent's threat, and something Sage is pointing at.
+ * Arrows over the board: engine lines, threats, Sage's pointers and Think's
+ * lettered candidates.
+ *
+ * Each arrow is a shaft plus a polygon head rather than an SVG marker, so a faint
+ * or dashed arrow fades as one shape and the head never outgrows a thin shaft.
  *
  * `aria-hidden` because an arrow is a restatement of something the surrounding
  * screen has already written in prose — a screen reader hearing "line" 64 times
  * would be worse off, not better.
  */
-export function BoardArrows({ arrows, orientation, idPrefix }: BoardArrowsProps) {
+export function BoardArrows({ arrows, orientation }: BoardArrowsProps) {
   if (arrows.length === 0) return null
-
-  const usedKinds = ARROW_KINDS.filter((kind) => arrows.some((arrow) => arrow.kind === kind))
 
   return (
     <svg className="vb-arrows" viewBox="0 0 8 8" aria-hidden="true">
-      <defs>
-        {usedKinds.map((kind) => (
-          <marker
-            key={kind}
-            id={markerId(idPrefix, kind)}
-            viewBox="0 0 10 10"
-            refX="5"
-            refY="5"
-            markerWidth="3"
-            markerHeight="3"
-            orient="auto"
-          >
-            <path d="M0,0L10,5L0,10z" className="vb-head" data-kind={kind} />
-          </marker>
-        ))}
-      </defs>
       {arrows.map((arrow) => {
         const [x1, y1] = centre(arrow.from, orientation)
         const [x2, y2] = centre(arrow.to, orientation)
-        // Stop short of the centre so the head sits on the target square rather
-        // than covering the piece standing on it.
         const length = Math.hypot(x2 - x1, y2 - y1)
-        const scale = length === 0 ? 0 : (length - 0.4) / length
+        if (length === 0) return null
+        const ux = (x2 - x1) / length
+        const uy = (y2 - y1) / length
+        const sx = x1 + ux * TAIL_INSET
+        const sy = y1 + uy * TAIL_INSET
+        // Where the head's base sits; the shaft stops there so the two never overlap.
+        const bx = x2 - ux * (HEAD_LENGTH + 0.02)
+        const by = y2 - uy * (HEAD_LENGTH + 0.02)
+        const tip = `${String(x2 - ux * 0.02)},${String(y2 - uy * 0.02)}`
+        const left = `${String(bx - uy * HEAD_HALF_WIDTH)},${String(by + ux * HEAD_HALF_WIDTH)}`
+        const right = `${String(bx + uy * HEAD_HALF_WIDTH)},${String(by - ux * HEAD_HALF_WIDTH)}`
+        const lx = sx + ux * 0.05
+        const ly = sy + uy * 0.05
         return (
-          <line
+          <g
             key={`${arrow.from}${arrow.to}${arrow.kind}`}
-            className="vb-arrow"
+            className="vb-arrow-g"
             data-kind={arrow.kind}
-            x1={x1}
-            y1={y1}
-            x2={x1 + (x2 - x1) * scale}
-            y2={y1 + (y2 - y1) * scale}
-            markerEnd={`url(#${markerId(idPrefix, arrow.kind)})`}
-          />
+            data-faint={arrow.faint === true ? '' : undefined}
+          >
+            <line
+              className="vb-arrow"
+              data-kind={arrow.kind}
+              x1={sx}
+              y1={sy}
+              x2={bx}
+              y2={by}
+              strokeWidth={SHAFT}
+              strokeDasharray={arrow.dashed === true ? '0.22 0.14' : undefined}
+            />
+            <polygon
+              className="vb-head"
+              data-kind={arrow.kind}
+              points={`${tip} ${left} ${right}`}
+            />
+            {arrow.label === undefined ? null : (
+              <g className="vb-arrow-label">
+                <circle cx={lx} cy={ly} r={LABEL_RADIUS} />
+                <text x={lx} y={ly + 0.075} textAnchor="middle">
+                  {arrow.label}
+                </text>
+              </g>
+            )}
+          </g>
         )
       })}
     </svg>

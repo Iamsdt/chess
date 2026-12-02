@@ -202,25 +202,51 @@
   z-index: 2;
   pointer-events: none;
 }
+.vb-arrow-g {
+  color: var(--vb-arrow);
+  opacity: 0.9;
+}
+.vb-arrow-g[data-faint] {
+  opacity: 0.35;
+}
+.vb-arrow-g[data-kind='threat'] {
+  color: var(--vb-arrow-alt);
+}
+.vb-arrow-g[data-kind='sage'] {
+  color: var(--vb-arrow-ai);
+}
+/* Think: the candidate hues, identical to the tile edge, tag and Sage quote edge. */
+.vb-arrow-g[data-kind='cand-a'] {
+  color: var(--cand-a);
+}
+.vb-arrow-g[data-kind='cand-b'] {
+  color: var(--cand-b);
+}
+.vb-arrow-g[data-kind='cand-c'] {
+  color: var(--cand-c);
+}
+.vb-arrow-g[data-kind='cand-d'] {
+  color: var(--cand-d);
+}
+.vb-arrow-g[data-kind='engine'] {
+  color: var(--foreground);
+}
 .vb-arrow {
-  stroke: var(--vb-arrow);
-  stroke-width: 0.17;
-  stroke-linecap: round;
-}
-.vb-arrow[data-kind='threat'] {
-  stroke: var(--vb-arrow-alt);
-}
-.vb-arrow[data-kind='sage'] {
-  stroke: var(--vb-arrow-ai);
+  stroke: currentColor;
+  stroke-linecap: butt;
+  fill: none;
 }
 .vb-head {
-  fill: var(--vb-arrow);
+  fill: currentColor;
 }
-.vb-head[data-kind='threat'] {
-  fill: var(--vb-arrow-alt);
+.vb-arrow-label circle {
+  fill: currentColor;
 }
-.vb-head[data-kind='sage'] {
-  fill: var(--vb-arrow-ai);
+.vb-arrow-label text {
+  fill: var(--background);
+  font-family: var(--font-mono);
+  font-size: 0.22px;
+  font-weight: 600;
 }
 
 /* Promotion picker: a column of choices over the promoting file, plus a scrim

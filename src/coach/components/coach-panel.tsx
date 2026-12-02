@@ -77,6 +77,11 @@ export interface CoachPanelProps {
    * panel (the `/dev/sage` showcase) asks a question without reaching into the composer.
    */
   readonly prompt?: { readonly id: number; readonly text: string } | undefined
+  /**
+   * Rendered above the thread: what a screen wants Sage to show beside its board right
+   * now, such as Think's per-candidate notes. Not part of the conversation.
+   */
+  readonly pinned?: ReactNode
 }
 
 function NoKeyNotice({ settingsHref }: { readonly settingsHref: string }) {
@@ -124,6 +129,7 @@ function CoachPanelContents({
   locale,
   className,
   prompt,
+  pinned,
 }: CoachPanelProps) {
   const clock = now ?? nowTimestamp
   const [spoilerGuard, setSpoilerGuard] = useState(defaultSpoilerGuard)
@@ -273,6 +279,8 @@ function CoachPanelContents({
             {note}
           </div>
         )}
+
+        {pinned}
 
         {hasKey ? (
           <CoachThread

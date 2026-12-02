@@ -10,6 +10,7 @@ import {
   SKIP_WAITING_MESSAGE,
   staleCacheNames,
   type Strategy,
+  keepRequestFragment,
   withIsolationHeaders,
 } from '../sw-routing'
 
@@ -133,7 +134,7 @@ async function handle(
   }
 
   // cache-first
-  if (cached !== undefined) return withIsolationHeaders(cached)
+  if (cached !== undefined) return keepRequestFragment(request, withIsolationHeaders(cached))
   const fresh = await fetch(request)
   keepAlive(remember(request, fresh.clone()))
   return withIsolationHeaders(fresh)

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  keepRequestFragment,
   chooseStrategy,
   planInstall,
   precacheCacheName,
@@ -121,5 +122,29 @@ describe('withIsolationHeaders', () => {
       new Response('x', { headers: { 'Cross-Origin-Embedder-Policy': 'unsafe-none' } }),
     )
     expect(out.headers.get('Cross-Origin-Embedder-Policy')).toBe('require-corp')
+  })
+})
+
+describe('keepRequestFragment', () => {
+  const cachedScript = () => {
+    const response = new Response('// engine', { headers: { 'Content-Type': 'text/javascript' } })
+    // A cached response carries the URL it was stored under, never a fragment.
+    Object.defineProperty(response, 'url', { value: 'https://chess.example/engine/sf.js' })
+    return response
+  }
+
+  it('rebuilds a cached worker script so the worker keeps its #fragment', () => {
+    const request = new Request('https://chess.example/engine/sf.js#sf.wasm,worker')
+    const out = keepRequestFragment(request, cachedScript())
+    // No URL of its own: the browser falls back to the request URL, fragment included.
+    expect(out.url).toBe('')
+    expect(out.headers.get('Content-Type')).toBe('text/javascript')
+  })
+
+  it('leaves requests without a fragment alone', () => {
+    const response = cachedScript()
+    expect(keepRequestFragment(new Request('https://chess.example/engine/sf.js'), response)).toBe(
+      response,
+    )
   })
 })

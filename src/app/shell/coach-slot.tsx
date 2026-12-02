@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 
 import { CoachPanel, useCoachPort, type CoachContextBase, type CoachSeedScreen } from '@/coach'
 import { useSettings } from '@/data'
+import { ThinkNotes } from '@/think'
 
 import { useChatPanel } from './use-chat-panel'
 
@@ -97,6 +98,7 @@ export function CoachSlot({ screen }: CoachSlotProps) {
         {...(screen.chat.attach ? { attachmentLabel: screen.chat.attach } : {})}
         {...(screen.chat.note ? { note: screen.chat.note } : {})}
         {...(screen.chat.quick.length > 0 ? { quickReplies: screen.chat.quick } : {})}
+        pinned={<ThinkNotes />}
         onClose={close}
       />
     </div>
