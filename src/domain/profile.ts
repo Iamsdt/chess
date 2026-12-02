@@ -97,7 +97,7 @@ export function createProfile(input: NewProfileInput): Profile {
 /** Board and piece appearance; changing any of these takes effect immediately. */
 export const BoardSettingsSchema = z.object({
   theme: BoardThemeSchema.default('grove'),
-  pieceSet: PieceSetSchema.default('california'),
+  pieceSet: PieceSetSchema.default('alpha'),
   coordinates: z.boolean().default(true),
   highlightLastMove: z.boolean().default(true),
   animation: AnimationSpeedSchema.default('normal'),

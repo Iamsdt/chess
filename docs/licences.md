@@ -80,6 +80,19 @@ waiting on them are marked **unverified** rather than guessed.
   - **SA** makes adaptations of California, Staunty and Maestro share-alike (CC BY-NC-SA).
     We ship the SVGs unmodified.
 
+## Fonts - Geist, Geist Mono, Fraunces
+
+- **What:** the three families the UI is set in, self-hosted from npm so the app looks
+  right offline: Geist (UI text), Geist Mono (notation and numbers) and Fraunces (page
+  titles, upright and italic, with the optical-size axis). Packages
+  `@fontsource-variable/geist`, `@fontsource-variable/geist-mono` and
+  `@fontsource-variable/fraunces`, imported in `src/styles/globals.css`.
+- **Licence:** SIL Open Font License 1.1 (free to use, embed and redistribute, including
+  commercially, as long as the fonts are not sold on their own).
+- **Verified:** the `LICENSE` file shipped in each package, read 2026-12-02. Copyright:
+  The Geist Project Authors (<https://github.com/vercel/geist-font>) and The Fraunces
+  Project Authors (<https://github.com/undercasetype/Fraunces>).
+
 ## Lesson content
 
 - **What:** the 48 tutorials in `public/tutorial/`, converted into the builtin

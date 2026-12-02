@@ -193,7 +193,7 @@ describe('settings repository', () => {
 
     const defaults = await settings.get()
     expect(defaults.theme).toBe('system')
-    expect(defaults.board.pieceSet).toBe('california')
+    expect(defaults.board.pieceSet).toBe('alpha')
     expect(defaults.coach.hasKey).toBe(false)
   })
 

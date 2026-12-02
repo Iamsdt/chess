@@ -29,7 +29,7 @@ export function PageHeader({
     >
       <div className="min-w-0">
         {eyebrow !== undefined ? <p className="label">{eyebrow}</p> : null}
-        <h1 className="page-title mt-1">{title}</h1>
+        <h1 className="page-title mt-1 font-display">{title}</h1>
         {description !== undefined ? (
           <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         ) : null}

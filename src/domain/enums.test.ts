@@ -21,14 +21,17 @@ describe('MoveQuality', () => {
    * tokens in `src/styles/globals.css` ever disagree, badges lose their colour
    * silently — so the stylesheet is parsed rather than mirrored by hand.
    */
-  it('matches the --q-* design tokens exactly, and in order', () => {
+  it('matches the --q-* design tokens exactly, and in order, in both themes', () => {
     // Declarations only: `--color-q-*` are the @theme bridge, and `--q-inaccuracy-ink`
     // is a text colour rather than a verdict, so neither matches `--q-<name>: #`.
-    const declared = [...GLOBALS_CSS.matchAll(/^\s*--q-([a-z]+):\s*#/gm)].map(
-      ([, quality]) => quality,
-    )
+    // The light palette lives in `:root, .light`, the dark one in `.dark`.
+    const darkAt = GLOBALS_CSS.indexOf('.dark {')
+    expect(darkAt).toBeGreaterThan(0)
+    const declaredIn = (css: string) =>
+      [...css.matchAll(/^\s*--q-([a-z]+):\s*#/gm)].map(([, quality]) => quality)
 
-    expect(declared).toEqual([...MOVE_QUALITIES])
+    expect(declaredIn(GLOBALS_CSS.slice(0, darkAt))).toEqual([...MOVE_QUALITIES])
+    expect(declaredIn(GLOBALS_CSS.slice(darkAt))).toEqual([...MOVE_QUALITIES])
   })
 
   it.each(MOVE_QUALITIES)('accepts %s', (quality) => {

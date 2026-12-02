@@ -16,6 +16,7 @@ who cannot tell placeholder from real. Rule: dummy data is fine in prototypes; i
 build, an unfinished feature shows an empty state or stays hidden until it is real.
 
 What the review found:
+
 - The Sage panel opens on scripted conversations on every screen (`src/coach/seeds.ts`,
   `showcase-script.ts`). Some of them include **messages the user never sent**, such as "I'm
   stuck. Just tell me the answer." and "How did I miss b7?".
@@ -25,19 +26,22 @@ What the review found:
 - The moment a user notices one fake number, every real number stops being believed.
 
 ### B. The USP is buried
+
 - The core idea is "a grandmaster shows you where each candidate leads". It lives in a modal
   ("Calculation tree") behind the fourth button on the Analysis screen, and it opens on a
-  *sample* position.
+  _sample_ position.
 - Meanwhile Today, the garden, the streak, Growth, Friends ("Soon") and five Sage personas
   (Planner, Grandmaster, Companion, Teacher, Open Q&A) all compete for the same attention.
 - There are 24 routes and 11 nav items. Every one of them has equal visual weight.
 
 ### C. Not responsive at all
+
 - Below 1024 px, `DesktopOnlyGate` replaces the app with a joke screen: "Whoa, this king is too
   big for your pocket… Pro tip: rotating your phone does not count. We checked."
 - Lichess and chess.com both prove a phone board works. Most casual chess happens on phones.
 
 ### D. Visual defaults
+
 - Inter for body text and Bricolage Grotesque for display: the two highest-probability AI font picks.
 - Everything is a rounded bordered card, often a card inside a card. There are 382 `rounded-*`
   usages, and the chess board itself has rounded corners.
@@ -53,9 +57,10 @@ What the review found:
 - Purple appears as a "think" color in the prototype. Purple is the most common AI accent.
 
 ### E. What is already good (keep it)
+
 - `prototype/think-mode.html` is the right product idea: candidates labelled A and B with
   lettered arrows on the board, "Ends for me: good / equal / bad", and "Check with engine".
-  This *is* the USP. Build the product around it.
+  This _is_ the USP. Build the product around it.
 - The Calculation tree's data model (named plans, evals per node, "Where each candidate ends
   up", the takeaway, "Test me") is strong. It only needs a better home and layout.
 - Analysis has a sensible structure: an engine card, a Moves / Explorer / FEN tab set and an
@@ -141,22 +146,24 @@ Every value comes from the prototype's `:root` tokens. Port them; don't re-deriv
 ## 4. The core screen: Think
 
 ### Flow
+
 Product psychology is noted in brackets.
 
 1. **Any board, one button.** Think opens on the current position of whatever board the user is on.
 2. **Your candidates first.** The user plays up to four candidate moves on the board. Each gets a
-   letter and an arrow, and nothing is actually played. *(Generation effect.)*
+   letter and an arrow, and nothing is actually played. _(Generation effect.)_
 3. **Predict.** For each candidate the user marks whether it ends good, equal or bad. "Check with
-   engine" stays disabled until every candidate has a guess. *(Curiosity gap.)*
+   engine" stays disabled until every candidate has a guess. _(Curiosity gap.)_
 4. **Reveal.** Each candidate gets a tile showing its eval, ✓ or ✗ against the guess, and its rank
    out of all legal moves.
    - If the user missed the engine's first choice, it is offered as a comparison candidate.
    - A stepper walks each line move by move.
    - Sage posts one quote per candidate in the right panel, edged in that candidate's hue, then a
-     takeaway. *(Immediate feedback, progressive disclosure.)*
+     takeaway. _(Immediate feedback, progressive disclosure.)_
 5. **Back.** "Done" (or "Back to game") returns to the board the user came from.
 
 ### Layout
+
 - **1280 px and wider:** eval bar, then the board, then the Think column, with Sage docked on the right.
 - **1024–1279 px:** the board and the Think column. Sage opens as an overlay through "Read Sage's notes".
 - **Below 1024 px:** the board at full width, with the Think tiles under it. Touch targets are 44 px,
@@ -167,22 +174,24 @@ Product psychology is noted in brackets.
 Keep `src/engine`, `src/chess`, `src/coach` (runtime and tools), `src/domain` and `src/data`.
 Replace the look and the screens step by step. This is a reskin and refocus, not a rewrite.
 Each step ends with these checks:
+
 - `npm run validate` is green.
 - Playwright screenshots at 390, 1100 and 1440 in both themes, compared against the prototype.
 - No console errors.
 
-| # | Step | Main files | Done when |
-|---|---|---|---|
-| 0 | **Freeze the prototype** | `prototype/redesign.html` | The last small fixes are in and the owner has walked every page |
-| 1 | **Theme** | `src/styles/globals.css` (tokens, fonts), `src/board/board.css`, `src/board/piece-sets.ts`, `src/design/theme/*`, nav icons in `src/app/navigation.ts` | The whole app wears the new palette, fonts, icons, board and checker; `no-raw-hex.test.ts` still passes |
-| 2 | **Shell** | `src/app/shell/*`: sidebar, top bar, Sage docked right with an overlay below 1280, bottom tab bar below 1024; delete `desktop-only-gate.tsx`; command palette | The app works at 390 px; Sage is docked or an overlay as in the prototype |
-| 3 | **Board and Think** | `src/board/*` (lettered arrows, marks), a new Think mode for any board, `src/features/analysis/*` opening in Think, Sage quotes through `src/coach/components` | Analysis runs the full predict, reveal and line flow on the live engine |
-| 4 | **Daily screens** | `src/features/today`, `puzzles`, `mistakes` ("Why is it bad?"), `play` (a Think button that keeps the game going) | These match the prototype; Today has no candidate arrows on the puzzle |
-| 5 | **Deploy** | `wrangler.jsonc` (Cloudflare is already set up), README with a short GIF of Think | The repo links to a live build |
-| 6 | **The rest** | `review`, `openings`, `drills` + the Calculation ladder, `settings` (BYO model endpoint), `onboarding`, `progress`, `friends`/`share` (dummy data hidden or shown as empty states) | Every prototype page exists in the app |
-| 7 | **Remove Learn** | `src/features/learn`, its nav entry and routes; redirect `/learn` to the ladder | No Learn code remains |
+| #   | Step                     | Main files                                                                                                                                                                         | Done when                                                                                               |
+| --- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 0   | **Freeze the prototype** | `prototype/redesign.html`                                                                                                                                                          | The last small fixes are in and the owner has walked every page                                         |
+| 1   | **Theme**                | `src/styles/globals.css` (tokens, fonts), `src/board/board.css`, `src/board/piece-sets.ts`, `src/design/theme/*`, nav icons in `src/app/navigation.ts`                             | The whole app wears the new palette, fonts, icons, board and checker; `no-raw-hex.test.ts` still passes |
+| 2   | **Shell**                | `src/app/shell/*`: sidebar, top bar, Sage docked right with an overlay below 1280, bottom tab bar below 1024; delete `desktop-only-gate.tsx`; command palette                      | The app works at 390 px; Sage is docked or an overlay as in the prototype                               |
+| 3   | **Board and Think**      | `src/board/*` (lettered arrows, marks), a new Think mode for any board, `src/features/analysis/*` opening in Think, Sage quotes through `src/coach/components`                     | Analysis runs the full predict, reveal and line flow on the live engine                                 |
+| 4   | **Daily screens**        | `src/features/today`, `puzzles`, `mistakes` ("Why is it bad?"), `play` (a Think button that keeps the game going)                                                                  | These match the prototype; Today has no candidate arrows on the puzzle                                  |
+| 5   | **Deploy**               | `wrangler.jsonc` (Cloudflare is already set up), README with a short GIF of Think                                                                                                  | The repo links to a live build                                                                          |
+| 6   | **The rest**             | `review`, `openings`, `drills` + the Calculation ladder, `settings` (BYO model endpoint), `onboarding`, `progress`, `friends`/`share` (dummy data hidden or shown as empty states) | Every prototype page exists in the app                                                                  |
+| 7   | **Remove Learn**         | `src/features/learn`, its nav entry and routes; redirect `/learn` to the ladder                                                                                                    | No Learn code remains                                                                                   |
 
 Order notes:
+
 - Step 5 comes before step 6 on purpose. Once the USP works, the live link is worth more than
   the remaining pages.
 - Step 7 can ride along with step 4 if it's simpler.

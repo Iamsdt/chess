@@ -102,7 +102,7 @@ export function Board({
   shapes = NO_SHAPES,
   coordinates = true,
   animationSpeed = 'normal',
-  pieceSet = 'california',
+  pieceSet = 'alpha',
   boardTheme,
   premove = false,
   onPremove,

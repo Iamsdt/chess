@@ -82,7 +82,7 @@ afterEach(() => {
 describe('ThemeProvider', () => {
   it('defaults to system and follows prefers-color-scheme', () => {
     renderProvider()
-    expect(screen.getByTestId('state')).toHaveTextContent('system/light/grove/california')
+    expect(screen.getByTestId('state')).toHaveTextContent('system/light/grove/alpha')
 
     act(() => {
       for (const listener of listeners) listener({ matches: true } as MediaQueryListEvent)
@@ -143,7 +143,7 @@ describe('ThemeProvider', () => {
     expect(() => {
       renderProvider()
     }).not.toThrow()
-    expect(screen.getByTestId('state')).toHaveTextContent('system/light/grove/california')
+    expect(screen.getByTestId('state')).toHaveTextContent('system/light/grove/alpha')
 
     getItem.mockRestore()
     setItem.mockRestore()

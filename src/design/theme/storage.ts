@@ -48,7 +48,7 @@ export function writeStoredBoard(board: BoardTheme): void {
 
 export function readStoredPieceSet(): PieceSet {
   const value = read(STORAGE_KEYS.pieceSet)
-  return PIECE_SETS.find((set) => set === value) ?? 'california'
+  return PIECE_SETS.find((set) => set === value) ?? 'alpha'
 }
 
 export function writeStoredPieceSet(pieceSet: PieceSet): void {

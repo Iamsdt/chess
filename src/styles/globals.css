@@ -1,10 +1,12 @@
-/* Chess King · Grove Bloom token contract.
-   Ported from prototype/assets/theme.js so prototype markup ports 1:1.
-   S01 owns the token layer only — S02 adds the component primitives on top. */
-/* The three families named in `@theme` below. The prototype injects the same Google
-   Fonts URL from theme.js; loading it here keeps index.html untouched. A later sprint
-   should self-host these so the app still looks right offline. */
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+/* Chess King · board-native token contract.
+   Values come from prototype/redesign.html (see docs/ui-reset-plan.md §3). Token NAMES
+   are kept from the Grove Bloom contract so components keep working; a few no longer
+   fit their name (`--cta`, `--reward`, `--lilac`) and are cleanup candidates.
+   Fonts are self-hosted through @fontsource-variable (OFL, see docs/licences.md). */
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import '@fontsource-variable/fraunces/opsz.css';
+@import '@fontsource-variable/fraunces/opsz-italic.css';
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
@@ -14,136 +16,172 @@
    kitchen sink shows both themes side by side with it. */
 :root,
 .light {
-  --background: #f7f3ec;
-  --foreground: #1b2620;
-  --card: #ffffff;
-  --card-foreground: #1b2620;
-  --popover: #ffffff;
-  --popover-foreground: #1b2620;
-  --primary: #24463a;
-  --primary-foreground: #f7f3ec;
-  --secondary: #f0ebe1;
-  --secondary-foreground: #24463a;
-  --muted: #f0ebe1;
-  --muted-foreground: #6a7068;
-  --accent: #e4efe3;
-  --accent-foreground: #24463a;
-  --destructive: #c2412d;
-  --destructive-soft: #fbe6e1;
-  --border: #e8e1d4;
-  --input: #e2dacb;
-  --ring: #5f8b6c;
-  --cta: #e0673c;
-  --cta-strong: #b24f2b;
-  --cta-soft: #fdf0ea;
+  --background: #dfe3e1;
+  --foreground: #18211c;
+  --card: #f8f9f8;
+  --card-foreground: #18211c;
+  --popover: #f8f9f8;
+  --popover-foreground: #18211c;
+  --primary: #3f7a33;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1ef;
+  --secondary-foreground: #18211c;
+  --muted: #eef1ef;
+  --muted-foreground: #56655c;
+  /* prototype --accent-soft (green at 11%) flattened onto --card */
+  --accent: #e4ebe2;
+  --accent-foreground: #2f6326;
+  --destructive: #c23b2f;
+  --destructive-soft: rgba(194, 59, 47, 0.1);
+  --border: #d1d7d3;
+  --input: #bfc8c2;
+  --ring: #3f7a33;
+  /* the one green call-to-action; the name predates the palette */
+  --cta: #3f7a33;
+  --cta-strong: #2f6326;
+  --cta-soft: rgba(63, 122, 51, 0.11);
   --cta-foreground: #ffffff;
-  --reward: #f2c24e;
-  --reward-soft: #fdf3d8;
-  --reward-ink: #7a5710;
+  /* amber candidate hue B */
+  --reward: #b57a0a;
+  --reward-soft: rgba(181, 122, 10, 0.12);
+  --reward-ink: #8a5a00;
   /* Text on a solid --reward fill (a medal, a streak dot). */
-  --reward-foreground: #5a3f00;
+  --reward-foreground: #2a1c00;
   /* The engine as a player: its avatar chip, and the eval bar's two sides. */
-  --engine: #3b4a44;
-  --engine-foreground: #cfe0d6;
+  --engine: #33423a;
+  --engine-foreground: #d3e2d8;
   --paper: #ffffff;
-  --paper-ink: #1b2620;
-  --sky: #dcebf3;
-  --sky-ink: #2d5a78;
-  --lilac: #ece7fb;
-  --lilac-ink: #5a48b0;
-  --success: #3f7a4a;
-  --sidebar: #f7f3ec;
-  --radius: 1rem;
+  --paper-ink: #18211c;
+  --sky: rgba(47, 111, 199, 0.12);
+  --sky-ink: #245aa6;
+  /* rose (candidate D); the name is a leftover from the purple palette */
+  --lilac: rgba(194, 69, 106, 0.11);
+  --lilac-ink: #a8355a;
+  --success: #2f7a2a;
+  --sidebar: #dfe3e1;
+  --radius: 0.5rem;
+
+  /* board-native additions */
+  --cand-a: #2f6fc7;
+  --cand-b: #b57a0a;
+  --cand-c: #0f8a9c;
+  --cand-d: #c2456a;
+  --chk: rgba(40, 70, 50, 0.055);
+  --frame: #eceeed;
+  --faint: #7d8c83;
 
   /* move quality */
-  --q-brilliant: #1fb89a;
-  --q-great: #5b8fc9;
-  --q-best: #5f8b6c;
-  --q-excellent: #7da35f;
-  --q-good: #9aa88f;
-  --q-book: #a8845c;
-  --q-inaccuracy: #e9b949;
-  --q-mistake: #e58a3c;
-  --q-miss: #e46a55;
-  --q-blunder: #cf3b2c;
-  /* Ink for the one light-backed glyph; inline as text-[#3a2c00] in the prototype. */
+  --q-brilliant: #0f8a9c;
+  --q-great: #2f6fc7;
+  --q-best: #3f7a33;
+  --q-excellent: #5e8f3a;
+  --q-good: #7a9468;
+  --q-book: #9c7a52;
+  --q-inaccuracy: #e0a92a;
+  --q-mistake: #c0581a;
+  --q-miss: #c8503e;
+  --q-blunder: #c23b2f;
+  /* Ink for the one light-backed glyph. */
   --q-inaccuracy-ink: #3a2c00;
 
   /* garden illustration: leaf, young leaf, and the ground it stands on */
-  --garden-stem: #5f8b6c;
-  --garden-leaf: #6c9d73;
-  --garden-leaf-light: #8fb88f;
-  --garden-ground: #a3b89b;
+  --garden-stem: #4f8a42;
+  --garden-leaf: #5f9a52;
+  --garden-leaf-light: #8fba7f;
+  --garden-ground: #a9bfa0;
 
   /* board */
-  --vb-green-light: #f5eedf;
-  --vb-green-dark: #a3b89b;
+  --vb-green-light: #e4e3d0;
+  --vb-green-dark: #7b9a68;
   --vb-light: var(--vb-green-light);
   --vb-dark: var(--vb-green-dark);
-  --vb-hl: rgba(242, 194, 78, 0.55);
-  --vb-sel: rgba(36, 70, 58, 0.35);
-  --vb-arrow: rgba(36, 70, 58, 0.85);
-  --vb-arrow-alt: rgba(224, 103, 60, 0.92);
-  --vb-arrow-ai: rgba(90, 72, 176, 0.85);
-  --vb-focus: #e0673c;
-  --vb-danger: rgba(214, 69, 65, 0.34);
-  --vb-danger-edge: rgba(190, 45, 45, 0.75);
-  --vb-ctl-white: rgba(36, 130, 96, 0.3);
-  --vb-ctl-black: rgba(90, 72, 176, 0.3);
-  --vb-ctl-contested: rgba(242, 194, 78, 0.42);
+  --vb-hl: rgba(245, 190, 60, 0.45);
+  --vb-sel: rgba(47, 111, 199, 0.28);
+  --vb-arrow: rgba(47, 111, 51, 0.85);
+  --vb-arrow-alt: rgba(192, 88, 26, 0.9);
+  --vb-arrow-ai: rgba(194, 69, 106, 0.85);
+  --vb-focus: #2f6fc7;
+  --vb-danger: rgba(194, 59, 47, 0.34);
+  --vb-danger-edge: rgba(194, 59, 47, 0.75);
+  --vb-ctl-white: rgba(63, 122, 51, 0.3);
+  --vb-ctl-black: rgba(15, 138, 156, 0.3);
+  --vb-ctl-contested: rgba(245, 190, 60, 0.42);
 }
 
 .dark {
-  --background: #0e1311;
-  --foreground: #e9eee8;
-  --card: #151b17;
-  --card-foreground: #e9eee8;
-  --popover: #151b17;
-  --popover-foreground: #e9eee8;
-  --primary: #b5d3a8;
-  --primary-foreground: #0f1a10;
-  --secondary: #1b231f;
-  --secondary-foreground: #dfe8da;
+  --background: #0d1210;
+  --foreground: #e8eee9;
+  --card: #18201c;
+  --card-foreground: #e8eee9;
+  --popover: #18201c;
+  --popover-foreground: #e8eee9;
+  --primary: #6fae5b;
+  --primary-foreground: #0b1409;
+  --secondary: #1d2621;
+  --secondary-foreground: #e8eee9;
   --muted: #1d2621;
-  --muted-foreground: #8f9a92;
-  --accent: #1f2b24;
-  --accent-foreground: #cfe3c6;
-  --destructive: #f07a64;
-  --destructive-soft: rgba(240, 122, 100, 0.12);
-  --border: #26322b;
-  --input: #2c3a32;
-  --ring: #7fa07a;
-  --cta: #ec7d4f;
-  --cta-strong: #b55a33;
-  --cta-soft: rgba(236, 125, 79, 0.12);
-  --cta-foreground: #1b0b03;
-  --reward: #f2c867;
-  --reward-soft: rgba(242, 200, 103, 0.12);
-  --reward-ink: #f2c867;
-  --reward-foreground: #3a2c00;
-  --engine: #3b4a44;
+  --muted-foreground: #9aaa9f;
+  --accent: #243425;
+  --accent-foreground: #8cc677;
+  --destructive: #ef6a5e;
+  --destructive-soft: rgba(239, 106, 94, 0.13);
+  --border: #26312b;
+  --input: #313e37;
+  --ring: #6fae5b;
+  --cta: #6fae5b;
+  --cta-strong: #4d8a3c;
+  --cta-soft: rgba(111, 174, 91, 0.14);
+  --cta-foreground: #0b1409;
+  --reward: #e5a83a;
+  --reward-soft: rgba(229, 168, 58, 0.13);
+  --reward-ink: #e5a83a;
+  --reward-foreground: #2a1c00;
+  --engine: #2b3a32;
   --engine-foreground: #cfe0d6;
-  --paper: #e9eee8;
-  --paper-ink: #1b2620;
-  --sky: rgba(143, 184, 212, 0.14);
-  --sky-ink: #9cc4de;
-  --lilac: rgba(165, 148, 255, 0.13);
-  --lilac-ink: #b9adff;
-  --success: #8fcf95;
-  --sidebar: #0e1311;
-  --garden-stem: #7fa07a;
-  --garden-leaf: #7fae86;
+  --paper: #e8eee9;
+  --paper-ink: #18211c;
+  --sky: rgba(90, 155, 240, 0.14);
+  --sky-ink: #8ab8f5;
+  --lilac: rgba(224, 112, 138, 0.14);
+  --lilac-ink: #e98ba0;
+  --success: #6fae5b;
+  --sidebar: #0d1210;
+
+  --cand-a: #5a9bf0;
+  --cand-b: #e5a83a;
+  --cand-c: #34b8cc;
+  --cand-d: #e0708a;
+  --chk: rgba(111, 174, 91, 0.07);
+  --frame: #121915;
+  --faint: #6f8076;
+
+  --q-brilliant: #1f9fb3;
+  --q-great: #4a86d8;
+  --q-best: #4f9a42;
+  --q-excellent: #6b9e3f;
+  --q-good: #7c8f82;
+  --q-book: #a8845c;
+  --q-inaccuracy: #e5a83a;
+  --q-mistake: #d9743a;
+  --q-miss: #d8604c;
+  --q-blunder: #d9473b;
+
+  --garden-stem: #6fae5b;
+  --garden-leaf: #7fb86c;
   --garden-leaf-light: #a3cba3;
-  --garden-ground: #7d977b;
-  --vb-green-light: #dfe2d4;
-  --vb-green-dark: #7d977b;
-  --vb-arrow: rgba(181, 211, 168, 0.95);
-  --vb-arrow-ai: rgba(185, 173, 255, 0.9);
-  --vb-danger: rgba(255, 120, 100, 0.4);
-  --vb-danger-edge: rgba(255, 140, 120, 0.85);
-  --vb-ctl-white: rgba(120, 220, 170, 0.34);
-  --vb-ctl-black: rgba(185, 173, 255, 0.34);
-  --vb-ctl-contested: rgba(242, 194, 78, 0.4);
+  --garden-ground: #6c8c5b;
+  --vb-green-light: #d8d8c2;
+  --vb-green-dark: #6c8c5b;
+  --vb-sel: rgba(90, 155, 240, 0.3);
+  --vb-arrow: rgba(140, 198, 119, 0.95);
+  --vb-arrow-alt: rgba(232, 132, 74, 0.92);
+  --vb-arrow-ai: rgba(224, 112, 138, 0.9);
+  --vb-focus: #5a9bf0;
+  --vb-danger: rgba(239, 106, 94, 0.4);
+  --vb-danger-edge: rgba(239, 106, 94, 0.85);
+  --vb-ctl-white: rgba(111, 174, 91, 0.34);
+  --vb-ctl-black: rgba(52, 184, 204, 0.34);
+  --vb-ctl-contested: rgba(245, 190, 60, 0.4);
 }
 
 [data-board='walnut'] {
@@ -201,6 +239,13 @@
   --color-lilac-ink: var(--lilac-ink);
   --color-success: var(--success);
   --color-sidebar: var(--sidebar);
+  --color-cand-a: var(--cand-a);
+  --color-cand-b: var(--cand-b);
+  --color-cand-c: var(--cand-c);
+  --color-cand-d: var(--cand-d);
+  --color-chk: var(--chk);
+  --color-frame: var(--frame);
+  --color-faint: var(--faint);
   --color-q-brilliant: var(--q-brilliant);
   --color-q-great: var(--q-great);
   --color-q-best: var(--q-best);
@@ -212,13 +257,14 @@
   --color-q-miss: var(--q-miss);
   --color-q-blunder: var(--q-blunder);
   --color-q-inaccuracy-ink: var(--q-inaccuracy-ink);
-  --radius-sm: calc(var(--radius) - 6px);
-  --radius-md: calc(var(--radius) - 4px);
+  /* 8px cards: with --radius at 0.5rem these resolve to 4 / 6 / 8 / 10px. */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 6px);
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --radius-xl: calc(var(--radius) + 2px);
+  --font-sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
 }
 
 @layer base {
@@ -242,7 +288,10 @@
   h1,
   h2,
   h3 {
-    @apply font-display tracking-tight;
+    @apply tracking-tight;
+  }
+  h1 {
+    @apply font-display;
   }
   ::selection {
     @apply bg-accent;
@@ -302,7 +351,7 @@
 
   /* surfaces */
   .card {
-    @apply rounded-xl border bg-card text-card-foreground shadow-[0_1px_2px_rgba(40,30,10,0.04)];
+    @apply rounded-lg border bg-card text-card-foreground shadow-[0_1px_2px_rgba(20,35,28,0.06)];
   }
   .card-hover {
     @apply transition hover:-translate-y-0.5 hover:shadow-md;
@@ -338,7 +387,7 @@
     @apply mx-auto w-full max-w-[1100px] p-4 sm:p-6 lg:p-8;
   }
   .page-title {
-    @apply font-display text-2xl leading-tight font-bold tracking-tight sm:text-[28px] md:text-[32px];
+    @apply font-display text-2xl leading-tight font-medium tracking-tight sm:text-[28px] md:text-[34px];
   }
 
   /* forms */
@@ -491,6 +540,24 @@
   }
   .clock.is-low {
     @apply bg-destructive text-white;
+  }
+
+  /* The fading checker band behind a page. Put it on a positioned container; the
+     content stays above it (isolation) and the band never takes a pointer. */
+  .ck-checker {
+    position: relative;
+    isolation: isolate;
+  }
+  .ck-checker::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 560px;
+    pointer-events: none;
+    background: repeating-conic-gradient(var(--chk) 0 25%, transparent 0 50%) 0 0 / 64px 64px;
+    -webkit-mask-image: linear-gradient(#000 0, transparent 100%);
+    mask-image: linear-gradient(#000 0, transparent 100%);
   }
 
   .rise {

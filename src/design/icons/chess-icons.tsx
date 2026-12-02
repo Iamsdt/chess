@@ -1,4 +1,4 @@
-import type { ComponentType, SVGProps } from 'react'
+import type { ComponentType, ReactNode, SVGProps } from 'react'
 
 /** Props every nav icon accepts: the same shape the shell passed to lucide icons. */
 export type IconProps = Omit<SVGProps<SVGSVGElement>, 'children' | 'viewBox'>
@@ -6,7 +6,7 @@ export type IconProps = Omit<SVGProps<SVGSVGElement>, 'children' | 'viewBox'>
 /** Any component that renders an icon from `IconProps` (a chess icon or a lucide one). */
 export type IconComponent = ComponentType<IconProps>
 
-function make(name: string, body: React.ReactNode): IconComponent {
+function make(name: string, body: ReactNode): IconComponent {
   function ChessIcon(props: IconProps) {
     return (
       <svg

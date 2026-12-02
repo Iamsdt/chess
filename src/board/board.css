@@ -163,10 +163,11 @@
   position: absolute;
   z-index: 1;
   font:
-    600 clamp(7px, 2.4cqi, 12px) / 1 Inter,
-    sans-serif;
+    600 clamp(7px, 2.4cqi, 12px) / 1 'Geist Mono Variable',
+    ui-monospace,
+    monospace;
   pointer-events: none;
-  opacity: 0.8;
+  opacity: 0.95;
 }
 .vb-c.r {
   top: 5%;
@@ -176,11 +177,13 @@
   right: 7%;
   bottom: 5%;
 }
+/* Each coordinate is the opposite square colour pushed toward black (on light squares)
+   or white (on dark squares), so it stays readable on every board theme. */
 .vb-sq.l .vb-c {
-  color: var(--vb-dark);
+  color: color-mix(in srgb, var(--vb-dark) 68%, black);
 }
 .vb-sq.d .vb-c {
-  color: var(--vb-light);
+  color: color-mix(in srgb, var(--vb-light) 82%, white);
 }
 
 /* Move-quality pip. Geometry only — the colour and the glyph come from

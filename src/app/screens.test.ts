@@ -11,9 +11,12 @@ import {
 
 // Enumerated from disk rather than typed out, so a prototype page added later fails this
 // test instead of quietly ending up without a route.
-const prototypePages = Object.keys(import.meta.glob('../../prototype/*.html')).map((file) =>
-  file.slice(file.lastIndexOf('/') + 1),
-)
+// Single-file design references (docs/ui-reset-plan.md §2) hold many pages each, so they
+// are not screens themselves.
+const DESIGN_REFERENCES = new Set(['redesign.html', 'think-mode.html'])
+const prototypePages = Object.keys(import.meta.glob('../../prototype/*.html'))
+  .map((file) => file.slice(file.lastIndexOf('/') + 1))
+  .filter((page) => !DESIGN_REFERENCES.has(page))
 
 describe('screen registry', () => {
   it('covers every page in the prototype', () => {

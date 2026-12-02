@@ -82,7 +82,12 @@ function ShellFrame({ screen, viewport, chat, children }: ShellFrameProps) {
         style={{ gridTemplateColumns }}
       >
         {viewport.isMobile ? null : <Sidebar screen={screen} compact={viewport.isCompactNav} />}
-        <main className={cn('relative min-h-0 overflow-auto', viewport.isMobile && 'pb-[76px]')}>
+        <main
+          className={cn(
+            'ck-checker relative min-h-0 overflow-auto',
+            viewport.isMobile && 'pb-[76px]',
+          )}
+        >
           {children}
         </main>
         {isDocked ? (
