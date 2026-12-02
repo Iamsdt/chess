@@ -2,8 +2,6 @@ import { useSyncExternalStore } from 'react'
 
 import { SHELL_BREAKPOINTS } from './breakpoints'
 
-import type { ScreenLayout } from '../screens'
-
 /** Width used before the first client measurement — wide enough that the desktop shell,
  *  not the mobile one, is what renders first in a non-browser environment. */
 const FALLBACK_WIDTH = 1440
@@ -31,32 +29,22 @@ export function useViewportWidth(): number {
 
 export interface ShellViewport {
   readonly width: number
-  /** Sidebar hidden, bottom bar shown. */
+  /** Sidebar hidden, tab bar shown (below 1024px). */
   readonly isMobile: boolean
-  /** Sidebar reduced to the icon rail. */
-  readonly isCompactNav: boolean
-  /** Chat panel floats over the page with a scrim instead of taking a grid column. */
+  /** Sage floats over the page with a scrim instead of taking a grid column (below 1280px). */
   readonly isOverlayChat: boolean
 }
 
-/** Resolves the prototype's layout rules for one screen. Board screens collapse the nav
- *  to the rail much earlier, because there the width belongs to the board. */
-export function resolveViewport(width: number, layout: ScreenLayout): ShellViewport {
-  const isMobile = width <= SHELL_BREAKPOINTS.mobile
-  const isCompactNav =
-    !isMobile &&
-    (layout === 'board'
-      ? width < SHELL_BREAKPOINTS.compactBoard
-      : width <= SHELL_BREAKPOINTS.compactNav)
-
+/** Resolves the prototype's layout rules for a viewport width. Whether the sidebar is the
+ *  full column or the icon rail is a user choice, not a width rule; see `useSidebarMini`. */
+export function resolveViewport(width: number): ShellViewport {
   return {
     width,
-    isMobile,
-    isCompactNav,
+    isMobile: width <= SHELL_BREAKPOINTS.tabBar,
     isOverlayChat: width <= SHELL_BREAKPOINTS.overlayChat,
   }
 }
 
-export function useShellViewport(layout: ScreenLayout): ShellViewport {
-  return resolveViewport(useViewportWidth(), layout)
+export function useShellViewport(): ShellViewport {
+  return resolveViewport(useViewportWidth())
 }

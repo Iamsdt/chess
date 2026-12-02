@@ -7,7 +7,6 @@ import { PwaRuntime } from '@/pwa'
 
 import { AppearanceSync } from './appearance-sync'
 import { router } from './router'
-import { DesktopOnlyGate } from './shell/desktop-only-gate'
 
 const BackgroundWork = lazy(async () => ({
   default: (await import('./background-work')).BackgroundWork,
@@ -33,14 +32,12 @@ export function App() {
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider delayDuration={300}>
-          <DesktopOnlyGate>
-            <AppearanceSync />
-            <Suspense fallback={null}>
-              <FirstRunGuard />
-              <BackgroundWork />
-            </Suspense>
-            <RouterProvider router={router} />
-          </DesktopOnlyGate>
+          <AppearanceSync />
+          <Suspense fallback={null}>
+            <FirstRunGuard />
+            <BackgroundWork />
+          </Suspense>
+          <RouterProvider router={router} />
         </TooltipProvider>
         <PwaRuntime />
         <Toaster position="bottom-center" />

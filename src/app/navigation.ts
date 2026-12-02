@@ -97,8 +97,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   SETTINGS_NAV_ITEM,
 ]
 
-/** The four entries the mobile bar shows beside the Sage button. */
-export const BOTTOM_NAV_IDS = ['home', 'play', 'puzzles', 'learn'] as const
+/** The four entries the tab bar shows; a fifth, More, opens the command palette. */
+export const BOTTOM_NAV_IDS = ['home', 'play', 'puzzles', 'analysis'] as const
 
 export const BOTTOM_NAV_ITEMS: readonly NavItem[] = BOTTOM_NAV_IDS.map((id) => {
   const item = NAV_ITEMS.find((candidate) => candidate.id === id)

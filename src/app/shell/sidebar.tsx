@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { Crown, Settings } from 'lucide-react'
+import { Crown } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 
-import { cn, SimpleTooltip, ThemeToggle } from '@/design'
+import { cn, SimpleTooltip } from '@/design'
+import { SettingsIcon } from '@/design/icons/chess-icons'
 
 import { importLazy } from '../lazy-import'
 import { NAV_GROUPS, SETTINGS_NAV_ITEM, chordHint, type NavItem } from '../navigation'
@@ -12,24 +13,25 @@ import type { ShellScreen } from '../screens'
 
 const importSidebarLive = () => importLazy(() => import('./sidebar-live'))
 
-const GardenSummary = lazy(async () => ({ default: (await importSidebarLive()).GardenSummary }))
-const GardenLevel = lazy(async () => ({ default: (await importSidebarLive()).GardenLevel }))
 const ProfileLabel = lazy(async () => ({ default: (await importSidebarLive()).ProfileLabel }))
 
 export interface SidebarProps {
   screen: ShellScreen
-  /** Icon rail: labels, group headings and the garden card step aside for the board. */
-  compact: boolean
+  /** Icon rail: labels, group headings and badges step aside; tooltips carry the names. */
+  mini: boolean
 }
 
-function NavBadgeMark({ item, compact }: { item: NavItem; compact: boolean }) {
+const itemClass =
+  'relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground aria-[current=page]:bg-secondary aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:ring-1 aria-[current=page]:ring-border aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2 aria-[current=page]:before:-left-2.5 aria-[current=page]:before:w-[3px] aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-primary aria-[current=page]:[&_svg]:text-accent-foreground'
+
+function NavBadgeMark({ item, mini }: { item: NavItem; mini: boolean }) {
   if (!item.badge) return null
   if ('dot' in item.badge) {
     return <span className="ml-auto size-2 shrink-0 rounded-full bg-cta" aria-hidden="true" />
   }
   if ('label' in item.badge) {
     return (
-      <span className={cn('badge badge-soft ml-auto shrink-0', compact && 'hidden')}>
+      <span className={cn('badge badge-soft ml-auto shrink-0', mini && 'hidden')}>
         {item.badge.label}
       </span>
     )
@@ -37,145 +39,112 @@ function NavBadgeMark({ item, compact }: { item: NavItem; compact: boolean }) {
   return (
     <span
       className={cn(
-        'ml-auto grid size-5 shrink-0 place-items-center rounded-full bg-cta text-[10px] font-bold text-white',
-        compact && 'hidden',
+        'ml-auto rounded-full bg-destructive-soft px-2 font-mono text-[11px] font-medium text-destructive',
+        mini && 'absolute top-1.5 right-2 size-2 overflow-hidden p-0 text-[0px]',
       )}
+      {...(mini ? { 'aria-hidden': true } : {})}
     >
       {item.badge.count}
     </span>
   )
 }
 
-/** The prototype's left column: brand, grouped navigation, garden card and profile foot.
- *  `aria-current` follows the screen's nav group, so the solver still highlights Puzzles. */
-export function Sidebar({ screen, compact }: SidebarProps) {
+function NavLink({ item, screen, mini }: { item: NavItem; screen: ShellScreen; mini: boolean }) {
+  const label = `${item.label} · ${chordHint(item)}`
+  const link = (
+    <Link
+      to={screenPath(item.screen)}
+      className={cn(itemClass, mini && 'justify-center px-0')}
+      {...(mini ? { 'aria-label': item.label } : {})}
+      {...(screen.nav === item.id ? { 'aria-current': 'page' as const } : {})}
+    >
+      <item.icon className="size-[18px] shrink-0" aria-hidden="true" />
+      {mini ? null : <span className="truncate">{item.label}</span>}
+      <NavBadgeMark item={item} mini={mini} />
+    </Link>
+  )
+  return mini ? (
+    <SimpleTooltip content={label} side="right">
+      {link}
+    </SimpleTooltip>
+  ) : (
+    link
+  )
+}
+
+/** The prototype's left column: brand, grouped navigation, then Settings and the profile.
+ *  `aria-current` follows the screen's nav group, so the solver still highlights Puzzles.
+ *  It sits on the page background; the frame beside it is the raised panel. */
+export function Sidebar({ screen, mini }: SidebarProps) {
   return (
     <aside
-      className={cn(
-        'flex min-h-0 flex-col bg-sidebar py-4',
-        compact ? 'items-stretch px-3' : 'px-3',
-      )}
+      className="flex min-h-0 flex-col overflow-x-hidden overflow-y-auto px-2.5 pt-3.5 pb-3"
       aria-label="Sidebar"
     >
       <Link
         to="/"
-        className={cn('flex items-center gap-2.5 pb-5', compact ? 'justify-center' : 'px-2')}
+        className={cn('flex items-center gap-2.5 pb-[18px]', mini ? 'justify-center' : 'px-1')}
         aria-label="Chess King home"
       >
-        <span className="grid size-9 -rotate-6 place-items-center rounded-xl bg-primary text-reward shadow-sm">
-          <Crown className="size-5" aria-hidden="true" />
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+          <Crown className="size-[18px]" aria-hidden="true" />
         </span>
-        <span className={cn('font-display text-lg font-bold tracking-tight', compact && 'sr-only')}>
-          Chess King
-        </span>
+        {mini ? null : (
+          <span className="text-[15px] font-semibold tracking-tight whitespace-nowrap">
+            Chess King
+          </span>
+        )}
       </Link>
 
-      <nav className="flex-1 space-y-1 overflow-auto" aria-label="Main navigation">
-        {NAV_GROUPS.map((group, index) => (
-          <div key={group.label ?? 'primary'} className="space-y-1">
-            {group.label !== undefined && !compact ? (
-              <div className="label px-3 pt-4 pb-1">{group.label}</div>
+      <nav className="flex flex-col gap-3.5" aria-label="Main navigation">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label ?? 'primary'} className="flex flex-col gap-0.5">
+            {group.label !== undefined && !mini ? (
+              <div className="px-2.5 pb-1.5 text-[11.5px] whitespace-nowrap text-faint">
+                {group.label}
+              </div>
             ) : null}
-            {group.label !== undefined && compact && index > 0 ? (
-              <div className="mx-auto my-2 h-px w-8 bg-border" aria-hidden="true" />
+            {group.label !== undefined && mini ? (
+              <div className="mx-2.5 mb-2.5 h-px bg-border" aria-hidden="true" />
             ) : null}
-            {group.items.map((item) => {
-              const link = (
-                <Link
-                  key={item.id}
-                  to={screenPath(item.screen)}
-                  className={cn('nav-item relative', compact && 'justify-center px-0')}
-                  title={compact ? undefined : `${item.label} · ${chordHint(item)}`}
-                  {...(screen.nav === item.id ? { 'aria-current': 'page' as const } : {})}
-                >
-                  <item.icon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className={cn('truncate', compact && 'sr-only')}>{item.label}</span>
-                  <NavBadgeMark item={item} compact={compact} />
-                </Link>
-              )
-
-              if (compact) {
-                return (
-                  <SimpleTooltip
-                    key={item.id}
-                    content={`${item.label} · ${chordHint(item)}`}
-                    side="right"
-                  >
-                    {link}
-                  </SimpleTooltip>
-                )
-              }
-
-              return link
-            })}
+            {group.items.map((item) => (
+              <NavLink key={item.id} item={item} screen={screen} mini={mini} />
+            ))}
           </div>
         ))}
       </nav>
 
-      {/* The prototype drops the garden on short viewports so the foot never scrolls. */}
-      {compact ? null : (
-        <Link
-          to="/progress"
-          className="card card-hover mt-3 block overflow-hidden p-4 [@media(max-height:760px)]:hidden"
-        >
-          <div className="flex items-center justify-between">
-            <span className="label">Your chess garden</span>
-            <span className="badge badge-soft">
-              <Suspense fallback={null}>
-                <GardenLevel />
-              </Suspense>
-            </span>
-          </div>
-          <svg viewBox="0 0 180 70" className="mt-2 h-14 w-full" aria-hidden="true">
-            <path d="M0 62 Q90 54 180 62 L180 70 L0 70Z" fill="var(--accent)" />
-            <path
-              d="M90 62 C90 48 90 38 91 26"
-              stroke="var(--garden-stem)"
-              strokeWidth="3"
-              fill="none"
-              strokeLinecap="round"
-            />
-            <path
-              d="M91 40 C80 36 72 30 70 20 C82 20 90 28 91 40Z"
-              fill="var(--garden-leaf-light)"
-            />
-            <path d="M91 32 C101 28 110 22 112 12 C100 12 92 20 91 32Z" fill="var(--garden-leaf)" />
-            <circle cx="91" cy="22" r="5" fill="var(--reward)" />
-          </svg>
-          <Suspense fallback={<p className="text-sm font-medium">Your garden</p>}>
-            <GardenSummary />
-          </Suspense>
-        </Link>
-      )}
+      <div className="min-h-4 flex-1" />
 
-      <div className={cn('mt-3 flex items-center gap-1', compact && 'flex-col')}>
+      <div className="flex flex-col gap-1">
+        <SimpleTooltip
+          content={mini ? `Settings · ${chordHint(SETTINGS_NAV_ITEM)}` : ''}
+          side="right"
+        >
+          <Link
+            to={screenPath(SETTINGS_NAV_ITEM.screen)}
+            className={cn(itemClass, mini && 'justify-center px-0')}
+            aria-label="Settings"
+            {...(screen.nav === SETTINGS_NAV_ITEM.id ? { 'aria-current': 'page' as const } : {})}
+          >
+            <SettingsIcon className="size-[18px] shrink-0" aria-hidden="true" />
+            {mini ? null : <span className="truncate">Settings</span>}
+          </Link>
+        </SimpleTooltip>
         <Link
           to="/settings"
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1.5 hover:bg-card"
-          title="Profile & settings"
+          className={cn(
+            'flex min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-2 hover:bg-secondary',
+            mini && 'justify-center',
+          )}
+          aria-label="Profile and settings"
         >
           <Suspense
             fallback={<span className="avatar size-8 bg-primary text-primary-foreground">·</span>}
           >
-            <ProfileLabel compact={compact} />
+            <ProfileLabel compact={mini} />
           </Suspense>
         </Link>
-        <SimpleTooltip
-          content={`Settings · ${chordHint(SETTINGS_NAV_ITEM)}`}
-          side={compact ? 'right' : 'top'}
-        >
-          <Link
-            to="/settings"
-            className={cn(
-              'btn btn-ghost btn-icon btn-sm',
-              screen.nav === SETTINGS_NAV_ITEM.id && 'bg-card ring-1 ring-border',
-            )}
-            aria-label="Settings"
-          >
-            <Settings className="size-4" aria-hidden="true" />
-          </Link>
-        </SimpleTooltip>
-        <ThemeToggle className="size-8 rounded-md border-0 bg-transparent shadow-none hover:bg-accent" />
       </div>
     </aside>
   )

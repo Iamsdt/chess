@@ -6,15 +6,13 @@ import {
   Flame,
   Play,
   Plus,
-  Search,
   Snowflake,
   Sparkles,
   Target,
   TrendingUp,
 } from 'lucide-react'
-import { useContext, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 
-import { CommandPaletteContext } from '@/app/shell/shell-contexts'
 import { Board } from '@/board'
 import {
   useAllAttempts,
@@ -27,7 +25,7 @@ import {
   useSettings,
   useStreak,
 } from '@/data'
-import { Button, CtaButton, SimpleTooltip, ThemeToggle, toast } from '@/design'
+import { Button, CtaButton } from '@/design'
 import { emptyBoardShapes, toSquare, toTimestamp, type BoardShapes, type PuzzleId } from '@/domain'
 import { pathProgress, planPath, viewStreak, type PathStep } from '@/features/habit'
 import { buildProgress, practiceMsByDay, themeLabel } from '@/features/progress/progress-stats'
@@ -121,7 +119,6 @@ function StepAction({
 export function TodayScreen() {
   const profile = useProfile()
   const streak = useStreak()
-  const commandPalette = useContext(CommandPaletteContext)
 
   const settings = useSettings()
   const attempts = useAllAttempts()
@@ -256,14 +253,6 @@ export function TodayScreen() {
       })
   }
 
-  const handleSearchClick = () => {
-    if (commandPalette) {
-      commandPalette.open()
-    } else {
-      toast('Search opens here (⌘K)')
-    }
-  }
-
   return (
     <div className="mx-auto max-w-[1060px] p-4 sm:p-6 lg:p-8">
       {/* Top Header */}
@@ -276,29 +265,6 @@ export function TodayScreen() {
           >
             {displayName === undefined ? greeting : `${greeting}, ${displayName}`}
           </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          {/* Full search button on sm+, icon-only on mobile */}
-          <SimpleTooltip content="Search (⌘K)">
-            <button
-              type="button"
-              onClick={handleSearchClick}
-              className="btn btn-outline btn-icon size-10 rounded-full font-normal text-muted-foreground sm:hidden"
-              aria-label="Search"
-            >
-              <Search className="size-4" aria-hidden="true" />
-            </button>
-          </SimpleTooltip>
-          <button
-            type="button"
-            onClick={handleSearchClick}
-            className="btn btn-outline hidden h-10 rounded-full font-normal text-muted-foreground sm:inline-flex"
-          >
-            <Search className="size-4" aria-hidden="true" />
-            <span>Search</span>
-            <span className="ml-4 font-mono text-[10px]">⌘K</span>
-          </button>
-          <ThemeToggle className="size-10 rounded-full" />
         </div>
       </header>
 

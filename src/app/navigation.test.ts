@@ -34,7 +34,8 @@ describe('navigation model', () => {
     expect(chordHint(SETTINGS_NAV_ITEM)).toBe('g s')
   })
 
-  it('resolves the mobile bar from the sidebar entries', () => {
+  it('resolves the tab bar from the sidebar entries', () => {
     expect(BOTTOM_NAV_ITEMS.map((item) => item.id)).toEqual([...BOTTOM_NAV_IDS])
+    expect(BOTTOM_NAV_IDS).toEqual(['home', 'play', 'puzzles', 'analysis'])
   })
 })

@@ -186,15 +186,16 @@ Each step ends with these checks:
 | 2   | **Shell**                | `src/app/shell/*`: sidebar, top bar, Sage docked right with an overlay below 1280, bottom tab bar below 1024; delete `desktop-only-gate.tsx`; command palette                      | The app works at 390 px; Sage is docked or an overlay as in the prototype                               |
 | 3   | **Board and Think**      | `src/board/*` (lettered arrows, marks), a new Think mode for any board, `src/features/analysis/*` opening in Think, Sage quotes through `src/coach/components`                     | Analysis runs the full predict, reveal and line flow on the live engine                                 |
 | 4   | **Daily screens**        | `src/features/today`, `puzzles`, `mistakes` ("Why is it bad?"), `play` (a Think button that keeps the game going)                                                                  | These match the prototype; Today has no candidate arrows on the puzzle                                  |
-| 5   | **Deploy**               | `wrangler.jsonc` (Cloudflare is already set up), README with a short GIF of Think                                                                                                  | The repo links to a live build                                                                          |
+| 5   | **Deploy** (deferred)    | `wrangler.jsonc`, README with a short GIF of Think                                                                                                                                 | Done last, by the owner, after testing locally                                                          |
 | 6   | **The rest**             | `review`, `openings`, `drills` + the Calculation ladder, `settings` (BYO model endpoint), `onboarding`, `progress`, `friends`/`share` (dummy data hidden or shown as empty states) | Every prototype page exists in the app                                                                  |
 | 7   | **Remove Learn**         | `src/features/learn`, its nav entry and routes; redirect `/learn` to the ladder                                                                                                    | No Learn code remains                                                                                   |
 
 Order notes:
 
-- Step 5 comes before step 6 on purpose. Once the USP works, the live link is worth more than
-  the remaining pages.
-- Step 7 can ride along with step 4 if it's simpler.
+- Order decided 2026-12-02: 1 → 2 → 3 → 4 → 6 → 7, then clean up the lint, format and size
+  failures that were already there. The owner tests locally, then deploys (step 5).
+- Each step ends with the quick checks (typecheck, unit tests, build, screenshots). The owner
+  does the full manual test pass.
 
 ## 6. Anti-slop checklist (run on every screen)
 

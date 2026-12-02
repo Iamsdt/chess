@@ -1,25 +1,18 @@
 /**
- * S04 · The four widths the prototype's shell CSS switches on, kept as numbers because
- * the layout is decided in JavaScript (as it is in `prototype/assets/shell.js`) rather
- * than by media queries — the sidebar rail depends on the screen's layout as well as on
- * the viewport, which CSS alone cannot express.
+ * The widths the shell switches on, mirroring `prototype/redesign.html`. The layout is
+ * decided in JavaScript rather than by media queries alone because the sidebar rail
+ * depends on the screen's layout as well as on the viewport.
  */
 export const SHELL_BREAKPOINTS = {
-  /** Narrower than this (a phone) the app is not shown at all, only a friendly refusal. */
-  tablet: 768,
-  /** At or below this the sidebar gives way to the bottom bar. */
-  mobile: 900,
-  /** At or below this a page screen uses the icon rail. */
-  compactNav: 1100,
-  /** At or below this the chat panel floats over the page instead of taking a column. */
-  overlayChat: 1280,
-  /** Below this a board screen uses the icon rail, so the board keeps its width. */
-  compactBoard: 1600,
+  /** At or below this the sidebar gives way to the bottom tab bar (prototype: 1023px). */
+  tabBar: 1023,
+  /** At or below this the Sage panel floats over the page instead of taking a column. */
+  overlayChat: 1279,
 } as const
 
-/** Sidebar widths from the prototype grid: `232px | 1fr | 368px`, `76px` when compact. */
+/** Grid sizes from the prototype: a 236px sidebar (64px mini rail) and a 380px Sage column. */
 export const SHELL_SIZES = {
-  sidebar: 232,
-  sidebarCompact: 76,
-  chatPanel: 368,
+  sidebar: 236,
+  sidebarMini: 64,
+  chatPanel: 380,
 } as const

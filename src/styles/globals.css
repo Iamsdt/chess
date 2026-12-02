@@ -560,6 +560,21 @@
     mask-image: linear-gradient(#000 0, transparent 100%);
   }
 
+  /* Sage's panel: the same checker, fainter and finer, below its 64px header. */
+  .ck-sage {
+    isolation: isolate;
+  }
+  .ck-sage::before {
+    content: '';
+    position: absolute;
+    inset: 64px 0 0;
+    z-index: -1;
+    pointer-events: none;
+    background: repeating-conic-gradient(var(--chk) 0 25%, transparent 0 50%) 0 0 / 48px 48px;
+    -webkit-mask-image: linear-gradient(transparent, #000 40%, transparent);
+    mask-image: linear-gradient(transparent, #000 40%, transparent);
+  }
+
   .rise {
     animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }

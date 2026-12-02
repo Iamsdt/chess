@@ -20,7 +20,7 @@ describe('chat panel state', () => {
   })
 
   it('starts closed on any viewport that would overlay the page', () => {
-    expect(initialChatState(wide, 1280)).toBe('closed')
+    expect(initialChatState(wide, 1279)).toBe('closed')
     expect(initialChatState(wide, 390)).toBe('closed')
   })
 
@@ -37,7 +37,8 @@ describe('chat panel state', () => {
 
   it('only remembers the preference from widths where the panel is docked', () => {
     expect(shouldPersistChatState(1440)).toBe(true)
-    expect(shouldPersistChatState(1280)).toBe(false)
+    expect(shouldPersistChatState(1279)).toBe(false)
+    expect(shouldPersistChatState(1280)).toBe(true)
   })
 
   it('ignores a stored value that is not a panel state', () => {
