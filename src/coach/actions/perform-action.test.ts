@@ -71,7 +71,7 @@ describe('performAction', () => {
       card({ action: 'add-to-mistake-bank', href: actionHref('/mistakes', { fen: START_FEN }) }),
       p,
     )
-    expect(result).toEqual(ok({ message: 'Already in the Mistake Bank' }))
+    expect(result).toEqual(ok({ message: 'Already in your Mistakes' }))
   })
 
   it('add-to-mistake-bank rejects a card with no usable position', async () => {

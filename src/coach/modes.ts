@@ -21,6 +21,7 @@ const MODE_BY_SCREEN: Readonly<Record<string, CoachMode>> = {
   'play-game': 'companion',
   review: 'teacher',
   games: 'teacher',
+  puzzles: 'planner',
   puzzle: 'puzzle-nudger',
   today: 'planner',
   progress: 'planner',

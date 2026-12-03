@@ -109,6 +109,8 @@ export type SageBoardCard = z.infer<typeof SageBoardCardSchema>
 /** A board card: opens Sage's own board in a dialog. Never touches the user's board. */
 export const SageBoardAttachmentSchema = z.object({
   kind: z.literal('board'),
+  /** The board's id within one answer; a later card with the same ref replaces this one. */
+  ref: z.string().min(1).optional(),
   card: SageBoardCardSchema,
   title: z.string().min(1),
   fen: FenSchema,

@@ -124,7 +124,7 @@ beforeEach(async () => {
 describe('MistakesScreen', () => {
   it('shows a calm empty state before anything is banked', async () => {
     renderMistakesScreen()
-    expect(await screen.findByText('Nothing in the bank yet')).toBeInTheDocument()
+    expect(await screen.findByText('No mistakes saved yet')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Mistakes' })).toBeInTheDocument()
   })
 
@@ -195,7 +195,7 @@ describe('MistakesScreen', () => {
     expect(await screen.findByText("That's the idea")).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /See how it went/ }))
     expect(await screen.findByTestId('review-done')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Back to the bank' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Mistakes' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Mistakes' })).toBeInTheDocument()
   })
 
@@ -226,7 +226,7 @@ describe('fixing a mistake', () => {
       const card = await srsCardsRepo.get(newCard('a').id)
       expect(card?.reps).toBe(4)
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Back to the bank' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Mistakes' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Mistakes' })).toBeInTheDocument()
   })
 
@@ -282,7 +282,7 @@ describe('fixing a mistake', () => {
     })
     await screen.findByText('Move 1/3')
     expect(thinkNotes.get()).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Back to the bank' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Mistakes' }))
     expect(thinkNotes.get()).toHaveLength(0)
     await engine.shutdown()
   })

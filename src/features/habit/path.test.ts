@@ -56,7 +56,7 @@ describe('planPath', () => {
     const caughtUp = planPath(input({ totalMistakes: 8, dueMistakes: 0 })).find(
       (s) => s.id === 'mistakes',
     )
-    expect(caughtUp).toMatchObject({ done: true, title: 'Mistake Bank: all caught up' })
+    expect(caughtUp).toMatchObject({ done: true, title: 'Mistakes: all caught up' })
     expect(ids(planPath(input({ totalMistakes: 0 })))).not.toContain('mistakes')
   })
 

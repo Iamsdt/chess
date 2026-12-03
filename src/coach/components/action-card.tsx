@@ -14,7 +14,7 @@ import type { ActionAttachment } from '@/domain'
 
 const DONE_LABEL: Readonly<Record<ActionAttachment['action'], string>> = {
   'queue-puzzles': 'Queued',
-  'add-to-mistake-bank': 'Saved to the Mistake Bank',
+  'add-to-mistake-bank': 'Saved to your Mistakes',
   'start-drill': 'Ready',
   'set-plan': 'Plan set',
   'save-note': 'Saved to notes',

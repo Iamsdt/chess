@@ -280,7 +280,7 @@ export const SCREENS = {
       initial: 'open',
       ctx: 'Mistake bank',
       intro:
-        'Each of these is a moment from your games where a better move existed. Fix one and it leaves the bank.',
+        'Each of these is a moment from your games where a better move existed. Fix one and it leaves the list.',
       tries: ['Which mistakes repeat?'],
     },
   },
@@ -426,7 +426,7 @@ export const SCREENS = {
       initial: 'open',
       ctx: 'Settings',
       intro:
-        'Connect me to a model here: an API key with a hosted provider, or your own server such as Ollama. Everything stays in this browser.',
+        'Set up the model I run on here: an API key with a hosted provider, or your own server such as Ollama. Everything stays in this browser.',
       tries: [],
     },
   },

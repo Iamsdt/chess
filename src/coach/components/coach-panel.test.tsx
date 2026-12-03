@@ -41,7 +41,7 @@ describe('CoachPanel', () => {
         look={{ fen: START, label: 'Daily puzzle' }}
       />,
     )
-    expect(screen.getByText('Today · your plan')).toBeInTheDocument()
+    expect(screen.getByText(/^Today · your plan · /)).toBeInTheDocument()
     expect(screen.getByText('Today’s plan is short.')).toBeInTheDocument()
     expect(screen.getByText('Tell me if you’d rather do endgames.')).toBeInTheDocument()
     const looking = screen.getByText('Looking at').closest('[data-slot="coach-looking-at"]')

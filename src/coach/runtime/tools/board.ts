@@ -117,13 +117,25 @@ export const boardTools: CoachToolGroup = (env) => {
   return {
     openSageBoard: defineTool({
       description:
-        "Post a Sage board card in the chat from a position and return its board id. Defaults to a copy of the user's position; the user's own board is never changed.",
+        "Post a Sage board card in the chat from a position and return its board id. Defaults to a copy of the user's position; the user's own board is never changed. When you open it to show an idea, pass the arrows and circles that show it: a bare board shows nothing.",
       inputSchema: z.object({
         fen: z.string().optional().describe('Position to copy; default is the position on screen'),
         title: z.string().min(1).max(60).optional(),
         caption: z.string().min(1).max(140).optional().describe('One short line under the board'),
+        arrows: z
+          .array(ArrowInputSchema)
+          .max(12)
+          .optional()
+          .describe('The moves or plan to show, as arrows'),
+        circles: SquaresSchema.optional().describe('Key squares to circle'),
       }),
-      execute: ({ fen, title, caption }): BoardOutput | ReturnType<typeof toolFailure> => {
+      execute: ({
+        fen,
+        title,
+        caption,
+        arrows,
+        circles,
+      }): BoardOutput | ReturnType<typeof toolFailure> => {
         const resolved = resolveFen(env, fen)
         if (isToolFailure(resolved)) return resolved
         const name = title ?? "Sage's board"
@@ -138,7 +150,18 @@ export const boardTools: CoachToolGroup = (env) => {
             makeStep({ caption: caption ?? 'A copy of the position, for Sage to show you.' }),
           ],
         })
-        return { boardId, summary: `board opened · ${name}` }
+        const marks = (arrows?.length ?? 0) + (circles?.length ?? 0)
+        if (marks > 0) {
+          boards.draw(boardId, {
+            arrows: (arrows ?? []).map((arrow) => ({ ...arrow, kind: arrow.kind ?? 'sage' })),
+            focus: circles ?? [],
+            danger: [],
+          })
+        }
+        return {
+          boardId,
+          summary: `board opened · ${name}${marks > 0 ? ` · ${String(marks)} marks` : ''}`,
+        }
       },
     }),
 

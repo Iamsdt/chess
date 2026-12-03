@@ -5,7 +5,7 @@ import { Button, cn, SimpleTooltip, TooltipProvider } from '@/design'
 import type { CoachContext, CoachPositionAttachment, Fen, Timestamp } from '@/domain'
 
 import { describeLayers, type ContextLayerId } from '../context/layers'
-import { defaultModeFor } from '../modes'
+import { defaultModeFor, MODE_INFO } from '../modes'
 import { useCoach, type CoachThreadStore } from '../use-coach'
 
 import { CoachComposer } from './coach-composer'
@@ -231,7 +231,13 @@ export function CoachPanel({
     [fullContext, coach.messages],
   )
 
-  const statusLine = busy ? 'Writing…' : connected ? ctx : 'No model connected'
+  // The mode rides along with the screen's line, so the header and each reply's mode tag agree.
+  const modeLabel = MODE_INFO[defaultModeFor(context.screen)].label
+  const statusLine = busy
+    ? 'Writing…'
+    : connected
+      ? [ctx, modeLabel].filter((part) => part !== undefined && part !== '').join(' · ')
+      : 'No model connected'
 
   const lead = (
     <>
@@ -254,7 +260,7 @@ export function CoachPanel({
             <div className="truncate font-semibold" title="Sage, your chess coach">
               Sage
             </div>
-            {statusLine === undefined ? null : (
+            {statusLine === '' ? null : (
               <div className="truncate text-xs text-muted-foreground" data-slot="coach-ctx">
                 {connected || busy ? (
                   statusLine

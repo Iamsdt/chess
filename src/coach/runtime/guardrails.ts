@@ -417,6 +417,12 @@ export interface AnswerGuardOptions {
   readonly userText: string
   /** The whole thread: numbers already on the table (the user's, Sage's verified ones) may be repeated. */
   readonly thread: readonly string[]
+  /**
+   * Moves that must not be named while the spoiler guard is on, found before the model runs.
+   * Why: the guard otherwise only knows the moves a tool in this answer returned, so a hint
+   * written without calling the engine could name the solution unchecked.
+   */
+  readonly protectedMoves?: readonly string[]
 }
 
 const ABBREVIATION = /^(?:e\.g|i\.e|vs|etc|approx|ca)$/i
@@ -449,6 +455,7 @@ function pgnPositions(pgn: string | undefined): string[] {
 export function createAnswerGuard(options: AnswerGuardOptions): AnswerGuard {
   const { context, userText } = options
   const evidence = seedEvidence(context, options.thread)
+  for (const move of options.protectedMoves ?? []) evidence.bestMoves.push(normalizeSan(move))
   const positionFen = context.position?.fen
   const pgnFens = pgnPositions(context.pgn)
   let buffer = ''

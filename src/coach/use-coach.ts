@@ -4,6 +4,7 @@ import type { CoachThreadRow } from '@/data'
 import {
   assertValid,
   now as nowTimestamp,
+  type CoachAttachment,
   type CoachMessage,
   type MessageId,
   type CoachContext,
@@ -90,13 +91,29 @@ type CoachAction =
   | { readonly type: 'openThread'; readonly id: ThreadId }
   | { readonly type: 'hydrate'; readonly threads: readonly StoredThread[] }
 
+/**
+ * Adds a card, or replaces the earlier version of the same Sage board. Why: a board is pinned
+ * when it opens and again each time Sage draws on it; appending would leave a bare copy above
+ * the marked one.
+ */
+function withAttachment(
+  list: readonly CoachAttachment[],
+  next: CoachAttachment,
+): CoachAttachment[] {
+  if (next.kind === 'board' && next.ref !== undefined) {
+    const index = list.findIndex((item) => item.kind === 'board' && item.ref === next.ref)
+    if (index >= 0) return list.map((item, i) => (i === index ? next : item))
+  }
+  return [...list, next]
+}
+
 /** Why a pure function: applying a delta is the one place a reply's shape changes. */
 export function applyCoachDelta(message: CoachMessage, delta: CoachDelta): CoachMessage {
   switch (delta.kind) {
     case 'text':
       return { ...message, text: message.text + delta.text, status: 'streaming' }
     case 'attachment':
-      return { ...message, attachments: [...message.attachments, delta.attachment] }
+      return { ...message, attachments: withAttachment(message.attachments, delta.attachment) }
     case 'quickReplies':
       return { ...message, quickReplies: [...delta.replies] }
     // Why text and cards but not mode: that describes the question, not the draft.

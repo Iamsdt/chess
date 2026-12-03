@@ -71,7 +71,7 @@ export async function performAction(
       const color = target?.params.get('color') === 'black' ? 'black' : 'white'
       const banked = await ports.bankPosition({ fen: fen.value, color })
       if (!banked.ok) return banked
-      return ok(banked.value.added ? {} : { message: 'Already in the Mistake Bank' })
+      return ok(banked.value.added ? {} : { message: 'Already in your Mistakes' })
     }
     case 'start-drill': {
       if (!target?.path.startsWith('/drills/')) {

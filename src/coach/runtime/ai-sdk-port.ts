@@ -1,4 +1,5 @@
-import type { CoachAttachment, CoachMessage, CoachMode } from '@/domain'
+import { uciToSan } from '@/chess'
+import type { CoachAttachment, CoachContext, CoachMessage, CoachMode } from '@/domain'
 import { engine as sharedEngine, type Engine } from '@/engine'
 
 import { CoachError, isCoachError, type CoachDelta, type CoachPort } from '../port'
@@ -6,6 +7,7 @@ import { CoachError, isCoachError, type CoachDelta, type CoachPort } from '../po
 import { createLanguageModel, type CoachModelConfig } from './create-model'
 import { toCoachError } from './errors'
 import {
+  asksForSolution,
   correctionFor,
   createAnswerGuard,
   REMOVED_NOTICE,
@@ -93,6 +95,37 @@ export function toolSummary(output: unknown): string {
   return 'Done'
 }
 
+const SOLUTION_DEPTH = 14
+
+/**
+ * The move the spoiler guard protects on an active puzzle, asked of the engine before the model
+ * runs. Empty when the guard is off, the learner asked outright, or the engine cannot answer:
+ * the guard then falls back to whatever the tools report.
+ */
+async function puzzleSolution(
+  context: CoachContext,
+  userText: string,
+  engine: Engine,
+  signal: AbortSignal,
+): Promise<readonly string[]> {
+  const fen = context.position?.fen
+  if (!context.spoilerGuard || context.activePuzzle === undefined || fen === undefined) return []
+  if (asksForSolution(userText)) return []
+  const evaluated = await engine.evaluate(fen, {
+    lane: 'interactive',
+    depth: SOLUTION_DEPTH,
+    signal,
+  })
+  if (!evaluated.ok) return []
+  const best = evaluated.value.lines[0]
+  const san = best?.sanPv?.[0]
+  if (san !== undefined) return [san]
+  const uci = best?.pv[0]
+  if (uci === undefined) return []
+  const converted = uciToSan(fen, uci)
+  return converted.ok ? [converted.value] : []
+}
+
 export function createAiSdkCoach(
   getConfig: () => Promise<CoachRuntimeConfig>,
   deps: AiSdkCoachDeps = {},
@@ -134,6 +167,7 @@ export function createAiSdkCoach(
         const userText = messages.findLast((m) => m.role === 'user')?.text ?? ''
         const tokens = { promptTokens: 0, completionTokens: 0 }
         const calls = { finished: 0 }
+        const protectedMoves = await puzzleSolution(context, userText, toolEngine, signal)
 
         /**
          * One model call, with its text held back a sentence at a time (see `guardrails.ts`).
@@ -147,7 +181,7 @@ export function createAiSdkCoach(
           prompt: ModelMessage[],
           last: boolean,
         ): AsyncGenerator<CoachDelta, readonly GuardProblem[]> {
-          const guard = createAnswerGuard({ context, userText, thread })
+          const guard = createAnswerGuard({ context, userText, thread, protectedMoves })
           const stop = new AbortController()
           const attemptSignal = AbortSignal.any([signal, stop.signal])
           // Cards a tool pins while it runs; flushed before the stream part that follows it.

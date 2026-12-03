@@ -603,10 +603,10 @@ function RevealStep({
           size="sm"
           variant="outline"
           onClick={() => {
-            toast.success('Mock: saved to the Mistake Bank.')
+            toast.success('Mock: saved to your Mistakes.')
           }}
         >
-          Save to Mistake Bank
+          Save to Mistakes
         </Button>
         <Button size="sm" variant="ghost" onClick={session.restart}>
           Try again

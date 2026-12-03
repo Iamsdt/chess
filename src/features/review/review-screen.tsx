@@ -216,7 +216,7 @@ function Unreviewed({
                 ? 'Stockfish is looking at every position, in the background. You can leave and come back; it keeps going.'
                 : failed
                   ? 'Something stopped the engine part-way. Nothing is lost; you can try again.'
-                  : 'Stockfish checks every move, then tells you where the game was decided and saves the ideas you missed to your Mistake Bank.'
+                  : 'Stockfish checks every move, then tells you where the game was decided and saves the ideas you missed to your Mistakes.'
           }
           action={
             hasMoves && !running ? (
@@ -770,12 +770,12 @@ function Reviewed({
 
                   <div className="rounded-xl bg-muted/60 p-3 text-sm">
                     {game.mistakeCount === 0 ? (
-                      <p>Nothing to add to your Mistake Bank from this game. Well played.</p>
+                      <p>Nothing to add to your Mistakes from this game. Well played.</p>
                     ) : (
                       <p>
                         {plural(game.mistakeCount, 'position')} saved to your{' '}
                         <Link to="/mistakes" className="font-semibold underline underline-offset-4">
-                          Mistake Bank
+                          Mistakes
                         </Link>
                         , ready to practise.
                       </p>

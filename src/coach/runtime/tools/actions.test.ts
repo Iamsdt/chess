@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
+import { createGame, legalMoves } from '@/chess'
 import { readActionHref } from '@/coach/actions/action-href'
-import { makeCoachContext, type ActionAttachment, type CoachAttachment } from '@/domain'
-import { createEngine } from '@/engine'
+import {
+  makeCoachContext,
+  makeEngineEval,
+  makeEngineLine,
+  ok,
+  type ActionAttachment,
+  type CoachAttachment,
+  type Fen,
+} from '@/domain'
+import { createEngine, type Engine } from '@/engine'
 import { createFakeEngineFleet } from '@/engine/testing/fake-engine'
 
 import { actionTools } from './actions'
@@ -10,13 +19,38 @@ import { actionTools } from './actions'
 import type { CoachToolEnv } from './types'
 import type { z } from 'zod'
 
-function setup(overrides: Parameters<typeof makeCoachContext>[0] = {}) {
+/**
+ * An engine that scores every position `cp` for the side to move. The mistake check reads two
+ * searches (before and after the move), so a move "loses" `2 * cp` when `cp` is positive.
+ */
+function scoringEngine(cp: number): Engine {
+  const real = createEngine({ spawn: createFakeEngineFleet().factory })
+  return Object.assign(Object.create(real) as Engine, {
+    evaluate: (fen: Fen) => {
+      const score = { kind: 'cp' as const, value: cp }
+      return Promise.resolve(ok(makeEngineEval({ fen, score, lines: [makeEngineLine({ score })] })))
+    },
+  })
+}
+
+/** Any legal move in the position the default context puts on screen. */
+function legalOnScreen(): string {
+  const fen = makeCoachContext().position?.fen
+  if (fen === undefined) throw new Error('no position')
+  const game = createGame(fen)
+  if (!game.ok) throw new Error('bad position')
+  const first = legalMoves(game.value)[0]
+  if (first === undefined) throw new Error('no legal move')
+  return first.san
+}
+
+function setup(overrides: Parameters<typeof makeCoachContext>[0] = {}, engine?: Engine) {
   const emitted: CoachAttachment[] = []
   const env: CoachToolEnv = {
     context: makeCoachContext(overrides),
     emit: (attachment) => emitted.push(attachment),
     signal: new AbortController().signal,
-    engine: createEngine({ spawn: createFakeEngineFleet().factory }),
+    engine: engine ?? createEngine({ spawn: createFakeEngineFleet().factory }),
   }
   const tools = actionTools(env)
   const run = (name: string, input: Record<string, unknown> = {}): Promise<unknown> => {
@@ -58,18 +92,34 @@ describe('action tools propose and never act', () => {
     })
   })
 
-  it('addToMistakeBank uses the position on screen', async () => {
-    const { run, card } = setup()
-    await run('addToMistakeBank')
+  it('addToMistakeBank uses the position on screen when the move really lost', async () => {
+    const { run, card } = setup({}, scoringEngine(80))
+    await run('addToMistakeBank', { playedMove: legalOnScreen() })
     const target = readActionHref(card().href)
     expect(target?.path).toBe('/mistakes')
     expect(target?.params.get('fen')).toBe(makeCoachContext().position?.fen)
     expect(target?.params.get('color')).toBe('white')
   })
 
+  it('addToMistakeBank refuses a move that was not a mistake', async () => {
+    const { run, emitted } = setup({}, scoringEngine(0))
+    expect(await run('addToMistakeBank', { playedMove: legalOnScreen() })).toMatchObject({
+      error: expect.stringContaining('was not a mistake'),
+    })
+    expect(emitted).toEqual([])
+  })
+
+  it('addToMistakeBank refuses an illegal move', async () => {
+    const { run, emitted } = setup({}, scoringEngine(80))
+    expect(await run('addToMistakeBank', { playedMove: 'Ke5' })).toMatchObject({
+      error: expect.stringContaining('not legal'),
+    })
+    expect(emitted).toEqual([])
+  })
+
   it('addToMistakeBank refuses without a board', async () => {
     const { run, emitted } = setup({ position: undefined })
-    expect(await run('addToMistakeBank')).toMatchObject({
+    expect(await run('addToMistakeBank', { playedMove: 'e4' })).toMatchObject({
       error: expect.stringContaining('No position'),
     })
     expect(emitted).toEqual([])

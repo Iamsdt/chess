@@ -134,7 +134,7 @@ export const ALERT_TIME_MS = 60_000
  */
 export function alertThresholdMs(control: TimeControl): DurationMs {
   if (control.kind !== 'increment') return LOW_TIME_MS
-  return (control.initialMs > ALERT_TIME_MS * 2 ? ALERT_TIME_MS : LOW_TIME_MS)
+  return control.initialMs > ALERT_TIME_MS * 2 ? ALERT_TIME_MS : LOW_TIME_MS
 }
 
 /** `9:12`, or `0:08.4` once every tenth matters. Why here: the clock strip and the

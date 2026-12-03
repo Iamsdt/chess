@@ -86,7 +86,7 @@ export function ReviewSession({ items, onExit }: ReviewSessionProps) {
         icon={RotateCcw}
         title="Nothing to review right now"
         description="These positions could not be opened. They will be here next time."
-        action={<Button onClick={onExit}>Back to the bank</Button>}
+        action={<Button onClick={onExit}>Back to Mistakes</Button>}
       />
     )
   }
@@ -292,7 +292,7 @@ function Finished({
                   : `${String(summary.toRevisit)} will come back soon, and that is how they stick.`
               }`
         }
-        action={<CtaButton onClick={onExit}>Back to the bank</CtaButton>}
+        action={<CtaButton onClick={onExit}>Back to Mistakes</CtaButton>}
       />
       {summary.newlyMastered > 0 ? (
         <p className="mt-3 flex justify-center">

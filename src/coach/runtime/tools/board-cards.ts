@@ -193,8 +193,9 @@ function createRegistry(emit: CoachToolEnv['emit']): BoardRegistry {
   return {
     open: (card) => {
       const id = `board-${String(boards.size + 1)}`
-      boards.set(id, { base: card, marks: NO_MARKS })
-      emit(card)
+      const pinned = { ...card, ref: id }
+      boards.set(id, { base: pinned, marks: NO_MARKS })
+      emit(pinned)
       return id
     },
     get: (id) => {

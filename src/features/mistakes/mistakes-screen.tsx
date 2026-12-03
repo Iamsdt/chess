@@ -57,7 +57,7 @@ export function MistakesScreen({ engine }: MistakesScreenProps = {}) {
           panel: {
             ctx: 'Mistake bank',
             intro:
-              'Each of these is a moment from your games where a better move existed. Fix one and it leaves the bank.',
+              'Each of these is a moment from your games where a better move existed. Fix one and it leaves the list.',
             tries: ['Which mistakes repeat?'],
           },
         },
@@ -127,7 +127,7 @@ export function MistakesScreen({ engine }: MistakesScreenProps = {}) {
             <p className="text-sm text-muted-foreground">
               <span className="font-mono font-semibold text-foreground">{dueCount}</span> due today
               <span aria-hidden="true"> · </span>
-              {bank.total} in the bank
+              {bank.total} saved
             </p>
             <Button
               variant="ghost"
@@ -163,7 +163,7 @@ export function MistakesScreen({ engine }: MistakesScreenProps = {}) {
         <EmptyState
           className="mt-4"
           icon={Inbox}
-          title="Nothing in the bank yet"
+          title="No mistakes saved yet"
           description="Review a game or miss a puzzle and the position lands here, ready for you to fix."
         />
       ) : (

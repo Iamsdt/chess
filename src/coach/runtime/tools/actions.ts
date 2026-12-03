@@ -1,9 +1,10 @@
 import { z } from 'zod'
 
+import { applyMove, createGame, isGameOver } from '@/chess'
 import { actionHref } from '@/coach/actions/action-href'
-import type { ActionAttachment } from '@/domain'
+import type { ActionAttachment, EngineScore, Fen } from '@/domain'
 
-import { isToolFailure, resolveFen, toolFailure } from './shared'
+import { isToolFailure, resolveFen, toolFailure, toolSignal } from './shared'
 import { defineTool, type CoachToolGroup, type CoachToolOutput } from './types'
 
 /**
@@ -34,7 +35,39 @@ function themeName(theme: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
+/** Below this loss a move is not a mistake worth drilling: it is within the engine's noise. */
+const MISTAKE_LOSS_CP = 50
+const MISTAKE_DEPTH = 14
+const MATE_CP = 10_000
+
+/** A score in centipawns for the side to move; a mate counts as a very large number. */
+function cpOf(score: EngineScore): number {
+  if (score.kind === 'cp') return score.value
+  return score.moves >= 0 ? MATE_CP - score.moves : -MATE_CP - score.moves
+}
+
 export const actionTools: CoachToolGroup = (env) => {
+  /** Centipawns the move loses against the engine's best, or a failure the model reads. */
+  const lossOf = async (fen: Fen, move: string) => {
+    const start = createGame(fen)
+    if (!start.ok) return toolFailure(`Not a legal position: ${fen}`)
+    const next = applyMove(start.value, move)
+    if (!next.ok) return toolFailure(`"${move}" is not legal in that position.`)
+    const options = { lane: 'interactive' as const, depth: MISTAKE_DEPTH, signal: toolSignal(env) }
+    const before = await env.engine.evaluate(fen, options)
+    if (!before.ok) return toolFailure(`The engine could not answer: ${before.error.message}`)
+    const best = before.value.lines[0]
+    if (best === undefined) return toolFailure('The game is over in that position.')
+    if (isGameOver(next.value)) {
+      return next.value.history.at(-1)?.isCheckmate === true ? 0 : Math.max(0, cpOf(best.score))
+    }
+    const after = await env.engine.evaluate(next.value.fen, options)
+    if (!after.ok) return toolFailure(`The engine could not answer: ${after.error.message}`)
+    const reply = after.value.lines[0]
+    if (reply === undefined) return 0
+    return Math.max(0, cpOf(best.score) + cpOf(reply.score))
+  }
+
   const propose = (
     card: Omit<ActionAttachment, 'kind' | 'items'> & { items?: string[] },
   ): Proposed => {
@@ -85,16 +118,27 @@ export const actionTools: CoachToolGroup = (env) => {
 
     addToMistakeBank: defineTool({
       description:
-        'Propose saving the position on screen to the Mistake Bank for spaced review. Uses the current position.',
+        "Propose saving a position to the learner's Mistakes for spaced review. Give the position BEFORE the learner's move and the move they played there: the engine checks it really was a mistake, and refuses if it was not.",
       inputSchema: z.object({
-        fen: z.string().optional().describe('Defaults to the position on screen.'),
+        fen: z
+          .string()
+          .optional()
+          .describe('Position before the move; defaults to the one on screen.'),
+        playedMove: z.string().min(1).describe('The move the learner played there, in SAN'),
       }),
-      execute: ({ fen }) => {
+      execute: async ({ fen, playedMove }) => {
         const resolved = resolveFen(env, fen)
         if (isToolFailure(resolved)) return resolved
+        const loss = await lossOf(resolved, playedMove)
+        if (isToolFailure(loss)) return loss
+        if (loss < MISTAKE_LOSS_CP) {
+          return toolFailure(
+            `${playedMove} was not a mistake: it loses only ${String(loss)} centipawns against the engine's best. Nothing was saved. Tell the learner this move was fine.`,
+          )
+        }
         return propose({
           action: 'add-to-mistake-bank',
-          title: 'Save this position to the Mistake Bank',
+          title: 'Save this position to your Mistakes',
           detail: 'It comes back for review on a schedule, with the engine’s best move.',
           href: actionHref('/mistakes', {
             fen: resolved,

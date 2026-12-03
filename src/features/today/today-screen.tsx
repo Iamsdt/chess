@@ -1,10 +1,13 @@
 import { Link, useNavigate } from '@tanstack/react-router'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Flame, Snowflake } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { Board } from '@/board'
+import { TODAYS_PLAN_KEY } from '@/coach/actions/use-action-ports'
 import { usePublishCoachContext } from '@/coach/context/screen-context'
 import {
+  kvRepo,
   useAllAttempts,
   useAllSessions,
   useDueCount,
@@ -248,6 +251,12 @@ export function TodayScreen() {
     }
   }, [games, timeZone, today])
 
+  /** The plan Sage set for today, once the user confirmed it on the card; yesterday's is ignored. */
+  const sagePlan = useLiveQuery(async () => {
+    const plan = await kvRepo.get(TODAYS_PLAN_KEY)
+    return plan?.day === today ? plan.items : null
+  }, [today])
+
   const steps = useMemo(
     () =>
       planPath({
@@ -463,6 +472,21 @@ export function TodayScreen() {
             })}
           </ol>
         </section>
+
+        {sagePlan === undefined || sagePlan === null ? null : (
+          <section className={cn(TCARD, 'px-4 py-3')} aria-labelledby="sage-plan-h">
+            <h2 id="sage-plan-h" className="m-0 text-base font-semibold">
+              Sage's plan for today
+            </h2>
+            <ol className="m-0 mt-2 grid list-decimal gap-1 pl-5 text-sm text-muted-foreground marker:text-faint">
+              {sagePlan.map((item) => (
+                <li key={item}>
+                  <span className="text-foreground">{item}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
         {/* The daily puzzle, on a plain board: no arrows, no hints, nothing about the answer. */}
         {daily === undefined ? null : (

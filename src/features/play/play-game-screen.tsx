@@ -475,7 +475,7 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
                     </div>
                     <p aria-live="polite" className="text-xs leading-relaxed text-muted-foreground">
                       {review.status === 'queued'
-                        ? 'The full review is queued and will run in the background. Your mistakes go to the Mistake Bank when it finishes.'
+                        ? 'The full review is queued and will run in the background. Your mistakes go to Mistakes when it finishes.'
                         : review.status === 'failed'
                           ? `${review.message} The game is saved, so you can start the review from your games list.`
                           : 'Saving the game…'}

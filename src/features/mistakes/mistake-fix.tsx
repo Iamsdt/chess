@@ -241,7 +241,7 @@ export function MistakeFix({ mistake, onExit, engine }: MistakeFixProps) {
         description={title}
         actions={
           <Button variant="ghost" size="sm" onClick={onExit}>
-            Back to the bank
+            Back to Mistakes
           </Button>
         }
       />

@@ -96,7 +96,7 @@ export function planPath(input: PathInput): PathStep[] {
       id: 'mistakes',
       title:
         input.dueMistakes === 0
-          ? 'Mistake Bank: all caught up'
+          ? 'Mistakes: all caught up'
           : `Give ${count === 1 ? 'a mistake' : `${String(count)} mistakes`} a second chance`,
       detail:
         input.dueMistakes === 0

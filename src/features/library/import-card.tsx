@@ -212,7 +212,7 @@ export function ImportCard({ getPort, onImported, fetchImpl }: ImportCardProps) 
           Import games
         </h2>
       </div>
-      <p className="help mt-1">Imported games get the same review and feed your Mistake Bank.</p>
+      <p className="help mt-1">Imported games get the same review and feed your Mistakes.</p>
       <div className="mt-2">
         <OnlineOnlyNotice feature="Importing from Lichess or Chess.com" />
       </div>

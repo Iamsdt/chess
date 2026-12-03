@@ -182,7 +182,7 @@ describe('ReviewScreen', () => {
       renderReview()
       const panel = await screen.findByRole('tabpanel')
       expect(within(panel).getByText(/1 position saved to your/)).toBeInTheDocument()
-      expect(within(panel).getByRole('link', { name: 'Mistake Bank' })).toHaveAttribute(
+      expect(within(panel).getByRole('link', { name: 'Mistakes' })).toHaveAttribute(
         'href',
         '/mistakes',
       )

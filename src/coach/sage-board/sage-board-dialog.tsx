@@ -384,10 +384,10 @@ function SageBoardPlayer({
             <Button
               variant="ghost"
               onClick={() => {
-                toast.success('Saved to your Mistake Bank')
+                toast.success('Saved to your Mistakes')
               }}
             >
-              Save to Mistake Bank
+              Save to Mistakes
             </Button>
           </div>
         </div>

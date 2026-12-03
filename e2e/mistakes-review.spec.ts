@@ -103,7 +103,7 @@ test.describe('the mistake review loop', () => {
 
     await page.getByRole('button', { name: /See how it went/ }).click()
     await expect(page.getByText(/1 of 1 recalled/)).toBeVisible()
-    await page.getByRole('button', { name: 'Back to the bank' }).click()
+    await page.getByRole('button', { name: 'Back to Mistakes' }).click()
 
     // A recalled new card is in its learning steps, so nothing is due right now.
     await expect(page.getByRole('heading', { level: 2, name: /0\s*due today/ })).toBeVisible()
