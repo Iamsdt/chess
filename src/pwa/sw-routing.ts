@@ -32,7 +32,7 @@ export interface RouteInput {
 const FONT_HOSTS: ReadonlySet<string> = new Set(['fonts.googleapis.com', 'fonts.gstatic.com'])
 
 /** Folders of static content a deploy ships; fetched once, then served from the device. */
-const STATIC_PREFIXES = ['assets/', 'engine/', 'pieces/', 'tutorial/', 'quiz/', 'icons/']
+const STATIC_PREFIXES = ['assets/', 'engine/', 'pieces/', 'quiz/', 'icons/']
 
 /**
  * Chooses how to answer a request.

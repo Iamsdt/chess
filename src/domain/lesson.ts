@@ -14,8 +14,8 @@ import { FenSchema, SanSchema, SquareSchema } from './primitives'
 /**
  * Lessons, as data.
  *
- * Why every step is declarative: the lesson player (S16) must be able to run all
- * 49 converted tutorials — and any community pack — with no lesson-specific code.
+ * Why every step is declarative: the lesson player (S16) must be able to run any
+ * community pack with no lesson-specific code.
  * If a lesson needs behaviour the schema cannot express, the schema is wrong.
  */
 export const LessonStepSchema = z.object({

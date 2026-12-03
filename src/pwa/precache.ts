@@ -46,7 +46,6 @@ const INCLUDE: readonly RegExp[] = [
   /^assets\/.+/,
   /^engine\/.+/,
   /^pieces\/.+/,
-  /^tutorial\/.+/,
   /^quiz\/.+/,
   /^icons\/.+/,
   /^manifest\.webmanifest$/,
