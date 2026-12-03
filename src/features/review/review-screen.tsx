@@ -5,12 +5,13 @@ import {
   ChevronLast,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Cpu,
   FlagTriangleRight,
   Lightbulb,
+  List,
   Microscope,
   RefreshCw,
-  RotateCcw,
   Sparkles,
   TriangleAlert,
   UserRound,
@@ -21,16 +22,7 @@ import { Board } from '@/board'
 import { usePublishCoachContext } from '@/coach/context/screen-context'
 import { useActiveJobs, useGameLookup, useGameMoves, useSettings } from '@/data'
 import type { GameRow } from '@/data'
-import {
-  Button,
-  cn,
-  EmptyState,
-  PageHeader,
-  QualityGlyph,
-  SimpleTooltip,
-  toast,
-  useTheme,
-} from '@/design'
+import { Button, cn, EmptyState, QualityGlyph, SimpleTooltip, toast, useTheme } from '@/design'
 import { MOVE_QUALITIES } from '@/domain'
 import {
   emptyBoardShapes,
@@ -50,8 +42,6 @@ import { ThinkBar, ThinkPanel, thinkSageCopy, useThink } from '@/think'
 import { canRunDefaultEngine } from '../analysis/engine-support'
 
 import { whiteWinSeries } from './analyse'
-import { canRetry } from './retry'
-import { RetryPosition } from './retry-position'
 import { registerReviewHandler, reviewDedupeKey, startReview } from './review-job'
 import {
   formatEval,
@@ -365,28 +355,6 @@ function MoveCell({
   )
 }
 
-function RetryButton({
-  move,
-  onRetry,
-}: {
-  readonly move: MoveRecord
-  readonly onRetry: (move: MoveRecord) => void
-}) {
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      className="mt-2 ml-2 h-8 text-xs"
-      onClick={() => {
-        onRetry(move)
-      }}
-    >
-      <RotateCcw className="size-3.5" aria-hidden="true" />
-      Retry this position
-    </Button>
-  )
-}
-
 function Reviewed({
   game,
   moves,
@@ -401,7 +369,6 @@ function Reviewed({
   const [tab, setTab] = useState<Tab>('sum')
   const [ply, setPly] = useState(0)
   const [orientation, setOrientation] = useState<Color>(game.youPlay)
-  const [retrying, setRetrying] = useState<MoveRecord | undefined>(undefined)
   const [thinking, setThinking] = useState(false)
 
   const outcome = outcomeFor(game)
@@ -519,42 +486,54 @@ function Reviewed({
   const opponentBar = bar(opponentColor, opponentName, false)
   const youBar = bar(youAre, sideName(game, youAre), true)
 
-  return (
-    <div className="page">
-      <PageHeader
-        eyebrow={`${game.result} · ${game.termination.replace(/-/g, ' ')} · ${plural(Math.ceil(total / 2), 'move')}`}
-        title={`Review · vs ${opponentName} · ${outcomeWord(outcome)}`}
-        description="Every move was checked by the engine. Pick a moment and press Think: try your own candidates before you see what was played."
-        actions={
-          <>
-            <SimpleTooltip content="Flip board orientation">
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label="Flip board"
-                onClick={() => {
-                  setOrientation((value) => (value === 'white' ? 'black' : 'white'))
-                }}
-              >
-                <ArrowUpDown className="size-4" aria-hidden="true" />
-                <span className="max-sm:hidden">Flip</span>
-              </Button>
-            </SimpleTooltip>
-            <SimpleTooltip content="Copy PGN to clipboard">
-              <Button variant="ghost" size="sm" aria-label="Copy PGN" onClick={copyPgn}>
-                Copy PGN
-              </Button>
-            </SimpleTooltip>
-            <Button asChild variant="outline" size="sm">
-              <Link to="/games">All games</Link>
-            </Button>
-          </>
-        }
-      />
+  const toolbar = (
+    <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1 leading-tight">
+        <div className="truncate text-sm font-semibold">
+          {outcomeWord(outcome)} · vs {opponentName}
+        </div>
+        <div className="truncate text-xs text-muted-foreground">
+          {game.result} · {game.termination.replace(/-/g, ' ')} ·{' '}
+          {plural(Math.ceil(total / 2), 'move')}
+        </div>
+      </div>
+      <SimpleTooltip content="Flip board">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Flip board"
+          onClick={() => {
+            setOrientation((value) => (value === 'white' ? 'black' : 'white'))
+          }}
+        >
+          <ArrowUpDown className="size-4" aria-hidden="true" />
+        </Button>
+      </SimpleTooltip>
+      <SimpleTooltip content="Copy PGN">
+        <Button variant="ghost" size="icon-sm" aria-label="Copy PGN" onClick={copyPgn}>
+          <Copy className="size-4" aria-hidden="true" />
+        </Button>
+      </SimpleTooltip>
+      <SimpleTooltip content="All games">
+        <Button asChild variant="ghost" size="icon-sm">
+          <Link to="/games" aria-label="All games">
+            <List className="size-4" aria-hidden="true" />
+          </Link>
+        </Button>
+      </SimpleTooltip>
+    </div>
+  )
 
-      <div className="mt-4 grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="flex justify-center" aria-label="Review board">
-          <div className="w-full max-w-[min(100%,calc(100dvh-320px))] space-y-2 sm:space-y-2.5 lg:max-w-[min(100%,60vh)]">
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col p-2 sm:p-3 lg:h-full">
+      <h1 className="sr-only">{`Review · vs ${opponentName} · ${outcomeWord(outcome)}`}</h1>
+      <div className="grid gap-3 sm:gap-4 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="lg:col-start-2 lg:row-start-1">{toolbar}</div>
+        <section
+          className="flex min-h-0 justify-center lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:overflow-y-auto"
+          aria-label="Review board"
+        >
+          <div className="w-full max-w-[min(100%,calc(100dvh-220px))] space-y-2 lg:max-w-[min(100%,calc(100dvh-240px))]">
             {orientation === youAre ? opponentBar : youBar}
 
             <div className="overflow-hidden rounded-xl ring-1 ring-border">
@@ -644,64 +623,60 @@ function Reviewed({
                 </div>
               </>
             )}
-
-            {!thinking && series.length > 1 && (
-              <EvalGraph series={series} ply={ply} onSelect={setPly} />
-            )}
-
-            {!thinking && current !== undefined && (
-              <div className="rounded-xl border bg-card p-3 text-sm" aria-live="polite">
-                <div className="flex items-center gap-2 font-semibold">
-                  <span className="san">{current.san}</span>
-                  {current.quality !== undefined && (
-                    <>
-                      <QualityGlyph quality={current.quality} size="sm" labelled={false} />
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {current.quality}
-                      </span>
-                    </>
-                  )}
-                  <span className="ml-auto text-xs font-normal text-muted-foreground">
-                    Eval {formatEval(evalAfter, sideAfter)}
-                  </span>
-                </div>
-                {current.explanation !== undefined && (
-                  <p className="mt-1.5 text-xs text-muted-foreground sm:text-sm">
-                    {current.explanation}
-                  </p>
-                )}
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  {canRetry(current, youAre) && (
-                    <RetryButton move={current} onRetry={setRetrying} />
-                  )}
-                  {canThink && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="mt-2 h-8 text-xs"
-                      onClick={() => {
-                        startThink()
-                      }}
-                    >
-                      <Lightbulb className="size-3.5" aria-hidden="true" />
-                      Think from here
-                    </Button>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
         </section>
 
         {thinking ? (
-          <div className="min-w-0">
+          <div className="min-h-0 min-w-0 lg:col-start-2 lg:row-start-2 lg:overflow-y-auto">
             <ThinkPanel think={think} />
           </div>
         ) : (
           <aside
-            className="card flex min-h-0 flex-col overflow-hidden lg:max-h-[calc(100dvh-56px-48px)]"
+            className="card flex min-h-0 flex-col overflow-hidden max-lg:max-h-[80dvh] lg:col-start-2 lg:row-start-2"
             aria-label="Review details"
           >
+            <div className="shrink-0 space-y-2 px-3 pt-3">
+              {series.length > 1 && <EvalGraph series={series} ply={ply} onSelect={setPly} />}
+
+              {current !== undefined && (
+                <div className="rounded-xl border bg-card p-3 text-sm" aria-live="polite">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <span className="san">{current.san}</span>
+                    {current.quality !== undefined && (
+                      <>
+                        <QualityGlyph quality={current.quality} size="sm" labelled={false} />
+                        <span className="text-xs font-medium text-muted-foreground">
+                          {current.quality}
+                        </span>
+                      </>
+                    )}
+                    <span className="ml-auto text-xs font-normal text-muted-foreground">
+                      Eval {formatEval(evalAfter, sideAfter)}
+                    </span>
+                  </div>
+                  {current.explanation !== undefined && (
+                    <p className="mt-1.5 text-xs text-muted-foreground sm:text-sm">
+                      {current.explanation}
+                    </p>
+                  )}
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    {canThink && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-2 h-8 text-xs"
+                        onClick={() => {
+                          startThink()
+                        }}
+                      >
+                        <Lightbulb className="size-3.5" aria-hidden="true" />
+                        Think from here
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
             <div className="seg m-3 flex" role="tablist" aria-label="Review sections">
               {(
                 [
@@ -715,7 +690,7 @@ function Reviewed({
                   type="button"
                   role="tab"
                   aria-selected={tab === id}
-                  className={cn('flex-1', tab === id && 'is-active')}
+                  className={cn('flex-1 whitespace-nowrap', tab === id && 'is-active')}
                   onClick={() => {
                     setTab(id)
                   }}
@@ -851,7 +826,6 @@ function Reviewed({
                           >
                             Show the position before it
                           </Button>
-                          <RetryButton move={moment.move} onRetry={setRetrying} />
                           {canThink && (
                             <Button
                               variant="outline"
@@ -898,16 +872,6 @@ function Reviewed({
           </aside>
         )}
       </div>
-      {retrying !== undefined && (
-        <RetryPosition
-          move={retrying}
-          orientation={youAre}
-          open
-          onClose={() => {
-            setRetrying(undefined)
-          }}
-        />
-      )}
     </div>
   )
 }
