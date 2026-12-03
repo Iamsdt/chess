@@ -275,8 +275,9 @@ export function usePlayGame(options: UsePlayGameOptions = {}): PlayGameControlle
           dispatch({ type: 'guard-context', trustedMoves: trusted })
           const best = lines[0]
           if (best !== undefined) {
+            // The guard looks on your turn, so the mover is you; the state keeps White's view.
             const cp = scoreToMoverCentipawns(best.score)
-            dispatch({ type: 'engine-eval', evalCp: cp })
+            dispatch({ type: 'engine-eval', evalCp: fen.split(' ')[1] === 'b' ? -cp : cp })
           }
         }
       } catch {

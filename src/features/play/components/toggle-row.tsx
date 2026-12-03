@@ -23,7 +23,7 @@ export function ToggleRow({ icon: Icon, label, hint, checked, onChange }: Toggle
   const labelId = useId()
   const hintId = useId()
   return (
-    <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-3 text-sm">
+    <div className="flex items-center gap-3 rounded-lg bg-muted/50 px-3 py-2 text-sm">
       <Icon aria-hidden="true" className="size-4 text-primary" />
       <span className="flex-1">
         <span id={labelId} className="block font-medium">

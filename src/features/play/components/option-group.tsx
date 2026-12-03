@@ -43,10 +43,10 @@ export function OptionGroup<Value extends string>({
 }: OptionGroupProps<Value>) {
   return (
     <fieldset className={className}>
-      <legend className={cn('text-lg font-bold', hideLegend && 'sr-only')}>{legend}</legend>
+      <legend className={cn('text-sm font-semibold', hideLegend && 'sr-only')}>{legend}</legend>
       <div
         className={cn(
-          'mt-3 gap-2',
+          'mt-2 gap-2',
           layout === 'row' && 'flex flex-wrap',
           layout === 'grid' && 'grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3',
           layout === 'stack' && 'grid grid-cols-1',
@@ -56,7 +56,7 @@ export function OptionGroup<Value extends string>({
           <label
             key={option.value}
             className={cn(
-              'flex cursor-pointer items-start gap-3 rounded-xl border-2 bg-card p-3 text-left transition-colors',
+              'flex cursor-pointer items-start gap-2.5 rounded-lg border-2 bg-card px-3 py-2 text-left transition-colors',
               'has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
               option.value === value
                 ? 'border-primary bg-accent/40'

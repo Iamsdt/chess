@@ -101,6 +101,10 @@ export interface PlayState {
   readonly takebacks: number
   /** Centipawns **from White's point of view**, as of the last search of any lane. */
   readonly evalCp: number | null
+  /** `evalCp` as it stood at the last position before this one, for the trend arrow. */
+  readonly prevEvalCp: number | null
+  /** The ply `evalCp` was searched at, so deeper looks at one position do not count as a trend. */
+  readonly evalPly: number
   /** The engine's current favourites; the guard stays quiet about these. */
   readonly trustedMoves: readonly Uci[]
   /** One calm sentence for the live region and the error strip, or `null`. */
@@ -163,6 +167,8 @@ export function createPlayState(
     drawOffer: 'none',
     takebacks: 0,
     evalCp: null,
+    prevEvalCp: null,
+    evalPly: 0,
     trustedMoves: [],
     error: null,
   }
@@ -286,6 +292,8 @@ function takeback(state: PlayState, at: Timestamp): PlayState {
     drawOffer: 'none',
     trustedMoves: [],
     evalCp: null,
+    prevEvalCp: null,
+    evalPly: 0,
     error: null,
   }
 }
@@ -320,8 +328,13 @@ export function playReducer(state: PlayState, event: PlayEvent): PlayState {
     case 'engine-thinking':
       return state.thinking === event.value ? state : { ...state, thinking: event.value }
 
-    case 'engine-eval':
-      return state.evalCp === event.evalCp ? state : { ...state, evalCp: event.evalCp }
+    case 'engine-eval': {
+      if (state.evalCp === event.evalCp) return state
+      const ply = state.game.history.length
+      return ply === state.evalPly
+        ? { ...state, evalCp: event.evalCp }
+        : { ...state, evalCp: event.evalCp, prevEvalCp: state.evalCp, evalPly: ply }
+    }
 
     case 'guard-context':
       return { ...state, trustedMoves: event.trustedMoves }

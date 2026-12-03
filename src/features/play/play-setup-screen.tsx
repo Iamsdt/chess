@@ -247,87 +247,86 @@ export function PlaySetupScreen({ storage = defaultPlayStorage }: PlaySetupScree
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-4 lg:p-6">
-      <PageHeader
-        eyebrow="Sparring · no rating at stake"
-        title="New game"
-        description="Stockfish runs in your browser. On your turn, Think lets you try moves without playing them. Every game is reviewed afterwards."
-        actions={
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/games">
-              <Library aria-hidden="true" />
-              Past games
-            </Link>
-          </Button>
-        }
-      />
+    <div className="mx-auto w-full max-w-5xl p-3 sm:p-4 lg:px-6">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 leading-tight">
+          <p className="eyebrow">Sparring · no rating at stake</p>
+          <h1 className="font-display text-xl font-medium tracking-tight">New game</h1>
+        </div>
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/games">
+            <Library aria-hidden="true" />
+            Past games
+          </Link>
+        </Button>
+      </div>
 
-      <div className="mt-5 grid gap-6 sm:mt-7 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="space-y-4 sm:space-y-5">
-          <Card>
-            <CardContent className="p-4 sm:p-5 md:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-base font-bold sm:text-lg">Opponent strength</h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Stockfish, tuned to play like a human at this rating.
-                  </p>
-                </div>
-                <Badge variant="secondary">{plan.movetimeMs} ms per move</Badge>
+      <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_280px]">
+        {/* One card, thin dividers: every choice is on one short screen. */}
+        <Card className="gap-0 divide-y py-0">
+          <section className="px-4 py-4 sm:px-5" aria-label="Opponent strength">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold">Opponent strength</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Stockfish, tuned to play like a human at this rating.
+                </p>
               </div>
+              <Badge variant="secondary">{plan.movetimeMs} ms per move</Badge>
+            </div>
 
-              <div className="mt-4 flex items-end gap-3 sm:mt-5">
-                <output
-                  htmlFor={ratingId}
-                  className="font-display text-4xl leading-none font-bold tabular-nums sm:text-5xl"
-                >
-                  {rating}
-                </output>
-                <div className="pb-1 text-sm">
-                  <div className="font-medium">{BAND_COPY[band].title}</div>
-                  <div className="text-muted-foreground">≈{winChance}% win chance for you</div>
-                </div>
+            <div className="mt-3 flex items-end gap-3">
+              <output
+                htmlFor={ratingId}
+                className="font-display text-4xl leading-none font-bold tabular-nums"
+              >
+                {rating}
+              </output>
+              <div className="pb-1 text-sm">
+                <div className="font-medium">{BAND_COPY[band].title}</div>
+                <div className="text-muted-foreground">≈{winChance}% win chance for you</div>
               </div>
+            </div>
 
-              <label htmlFor={ratingId} className="sr-only">
-                Opponent rating
-              </label>
-              <input
-                id={ratingId}
-                type="range"
-                min={OPPONENT_RATING_MIN}
-                max={OPPONENT_RATING_MAX}
-                step={OPPONENT_RATING_STEP}
-                value={rating}
-                onChange={(event) => {
-                  setRating(Number(event.target.value))
-                }}
-                style={{
-                  background: `linear-gradient(to right, var(--primary) 0 ${String(fillPercent)}%, var(--muted) ${String(fillPercent)}% 100%)`,
-                }}
-                className="mt-5 h-2 w-full cursor-pointer appearance-none rounded-full focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:mt-6"
-              />
-              <p className="mt-2 text-xs text-muted-foreground">{BAND_COPY[band].hint}</p>
-            </CardContent>
-          </Card>
+            <label htmlFor={ratingId} className="sr-only">
+              Opponent rating
+            </label>
+            <input
+              id={ratingId}
+              type="range"
+              min={OPPONENT_RATING_MIN}
+              max={OPPONENT_RATING_MAX}
+              step={OPPONENT_RATING_STEP}
+              value={rating}
+              onChange={(event) => {
+                setRating(Number(event.target.value))
+              }}
+              style={{
+                background: `linear-gradient(to right, var(--primary) 0 ${String(fillPercent)}%, var(--muted) ${String(fillPercent)}% 100%)`,
+              }}
+              className="mt-4 h-2 w-full cursor-pointer appearance-none rounded-full focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            />
+            <p className="mt-2 text-xs text-muted-foreground">{BAND_COPY[band].hint}</p>
+          </section>
 
-          <Card>
-            <CardContent className="space-y-6 p-4 sm:p-5 md:p-6">
-              <OptionGroup
-                legend="Your colour"
-                name="colour"
-                value={colorChoice}
-                onChange={setColorChoice}
-                options={[
-                  { value: 'white', label: 'White', hint: 'You move first' },
-                  { value: 'random', label: 'Random', hint: 'Let the coin decide' },
-                  { value: 'black', label: 'Black', hint: 'You answer' },
-                ]}
-              />
+          <div className="grid gap-4 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <OptionGroup
+              legend="Your colour"
+              name="colour"
+              value={colorChoice}
+              onChange={setColorChoice}
+              options={[
+                { value: 'white', label: 'White', hint: 'You move first' },
+                { value: 'random', label: 'Random', hint: 'Let the coin decide' },
+                { value: 'black', label: 'Black', hint: 'You answer' },
+              ]}
+            />
+            <div>
               <OptionGroup
                 legend="Time control"
                 name="time"
                 layout="row"
+                className="min-w-0"
                 value={timeId}
                 onChange={setTimeId}
                 options={TIME_OPTIONS.map((option) => ({
@@ -335,28 +334,26 @@ export function PlaySetupScreen({ storage = defaultPlayStorage }: PlaySetupScree
                   label: option.label,
                 }))}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 10 + 5 gives you time to check every capture and check before you move.
               </p>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          <Card>
-            <CardContent className="p-4 sm:p-5 md:p-6">
-              <OptionGroup
-                legend="Opponent personality"
-                name="personality"
-                value={personality}
-                onChange={setPersonality}
-                options={PERSONALITY_OPTIONS}
-              />
-            </CardContent>
-          </Card>
+          <div className="px-4 py-4 sm:px-5">
+            <OptionGroup
+              legend="Opponent personality"
+              name="personality"
+              value={personality}
+              onChange={setPersonality}
+              options={PERSONALITY_OPTIONS}
+            />
+          </div>
 
-          <Card>
-            <CardContent className="p-4 sm:p-5 md:p-6">
-              <h2 className="text-lg font-bold">Help while you play</h2>
-              <div className="mt-3 space-y-2">
+          <div className="grid gap-4 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div>
+              <h2 className="text-sm font-semibold">Help while you play</h2>
+              <div className="mt-2 space-y-2">
                 <ToggleRow
                   icon={ShieldCheck}
                   label="Training wheels"
@@ -379,11 +376,8 @@ export function PlaySetupScreen({ storage = defaultPlayStorage }: PlaySetupScree
                   onChange={setAllowTakebacks}
                 />
               </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-4 sm:p-5 md:p-6">
+            </div>
+            <div>
               <OptionGroup
                 legend="Start from"
                 name="start-from"
@@ -421,12 +415,12 @@ export function PlaySetupScreen({ storage = defaultPlayStorage }: PlaySetupScree
                   </p>
                 </div>
               ) : null}
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+          </div>
+        </Card>
 
         <aside className="space-y-4 md:sticky md:top-6 md:self-start" aria-label="Game summary">
-          <Card className="overflow-hidden">
+          <Card className="gap-0 overflow-hidden py-0">
             <div className="bg-muted/40 p-3">
               <div className="mx-auto max-w-[168px] overflow-hidden rounded-xl ring-1 ring-border">
                 <Board
@@ -438,9 +432,9 @@ export function PlaySetupScreen({ storage = defaultPlayStorage }: PlaySetupScree
                 />
               </div>
             </div>
-            <CardContent className="p-4 sm:p-5">
+            <CardContent className="p-4">
               <p className="text-xs tracking-wide text-muted-foreground uppercase">Your game</p>
-              <h2 className="mt-1 text-lg font-bold sm:text-xl">vs Stockfish {plan.rating}</h2>
+              <h2 className="mt-1 text-lg font-bold">vs Stockfish {plan.rating}</h2>
               <dl className="mt-3 space-y-2 text-sm">
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">You play</dt>
@@ -469,7 +463,7 @@ export function PlaySetupScreen({ storage = defaultPlayStorage }: PlaySetupScree
                 {allowTakebacks ? <Badge variant="secondary">Take-backs</Badge> : null}
               </div>
               <CtaButton
-                className="mt-5"
+                className="mt-4"
                 block
                 disabled={!canStart || starting}
                 onClick={() => {
@@ -507,8 +501,8 @@ function RecentGames() {
   const recent = useRecentGames(12)
   const games = (recent ?? []).filter((game) => game.source === 'sparring').slice(0, 4)
   return (
-    <Card>
-      <CardContent className="p-4 sm:p-5">
+    <Card className="gap-0 py-0">
+      <CardContent className="p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">Recent games</h2>
           <Link to="/games" className="text-xs text-muted-foreground hover:text-foreground">

@@ -38,7 +38,7 @@ import {
   useTheme,
 } from '@/design'
 import { emptyBoardShapes, START_FEN } from '@/domain'
-import type { BoardShapes, Square } from '@/domain'
+import type { BoardShapes, Color, Square } from '@/domain'
 import type { Engine } from '@/engine'
 import { ThinkBar, ThinkPanel, thinkSageCopy, useThink } from '@/think'
 
@@ -46,7 +46,7 @@ import { describeGuardWarning } from './blunder-guard'
 import { formatTimeControl, remainingAt } from './clock'
 import { headline, TERMINATION_COPY } from './components/game-over-dialog'
 import { MoveList } from './components/move-list'
-import { PlayerStrip } from './components/player-strip'
+import { PlayerStrip, type EvalTrend } from './components/player-strip'
 import {
   buildLegalMoveMap,
   canTakeBack,
@@ -55,6 +55,7 @@ import {
   isYourTurn,
   promotesOn,
 } from './machine'
+import { materialOf } from './material'
 import { usePlayGame } from './use-play-game'
 
 import type { PlayStorage } from './persistence'
@@ -215,9 +216,22 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
 
   /** One strip per colour, so flipping the board swaps who sits on top without
    *  the two strips drifting apart. */
+  const material = materialOf(game.fen)
+  const yourEval =
+    state.config.showEvaluation && state.evalCp !== null && !thinkActive
+      ? {
+          pawns: (you === 'white' ? state.evalCp : -state.evalCp) / 100,
+          trend: evalTrend(state.evalCp, state.prevEvalCp, you),
+        }
+      : null
+
   const strip = (side: typeof you) =>
     side === you ? (
       <PlayerStrip
+        color={you}
+        material={material[you]}
+        pieceSet={pieceSet}
+        evaluation={yourEval}
         name={state.config.yourName}
         subtitle="Your side"
         isEngine={false}
@@ -227,6 +241,9 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
       />
     ) : (
       <PlayerStrip
+        color={opponent}
+        material={material[opponent]}
+        pieceSet={pieceSet}
         name={`Stockfish ${String(state.config.opponentRating)}`}
         subtitle={`${state.config.personality} personality`}
         isEngine
@@ -263,11 +280,6 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
           ? 'Your move.'
           : 'Waiting for Stockfish.'
 
-  const evalLabel =
-    state.config.showEvaluation && state.evalCp !== null
-      ? `${state.evalCp > 0 ? '+' : ''}${(state.evalCp / 100).toFixed(1)}`
-      : null
-
   // The page has no visible header (the breadcrumb names it), so the game's badges and
   // actions sit on top of the side column and the board gets the full height.
   const toolbar = (
@@ -285,11 +297,6 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
           Assisted
         </Badge>
       ) : null}
-      {evalLabel === null || thinkActive ? null : (
-        <Badge variant="muted" aria-label={`Evaluation ${evalLabel}`}>
-          {evalLabel}
-        </Badge>
-      )}
       <SimpleTooltip content="Flip board orientation">
         <Button
           variant="ghost"
@@ -307,8 +314,8 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
       <Button variant="ghost" size="sm" asChild>
         <Link to="/play">Setup</Link>
       </Button>
-      {/* Under Think the game's own action card is hidden, so Resign lives here. */}
-      {thinkActive ? (
+      {/* Resign sits up here, away from the move buttons, so the side card stays short. */}
+      {state.phase === 'playing' ? (
         <Button
           variant="ghost"
           size="sm"
@@ -326,7 +333,7 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
 
   return (
     <Frame>
-      <div className="grid gap-3 sm:gap-4 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_minmax(0,1fr)]">
+      <div className="grid gap-3 sm:gap-4 lg:max-h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_minmax(0,1fr)]">
         <div className="lg:col-start-2 lg:row-start-1">{toolbar}</div>
         <section
           className="flex min-h-0 justify-center lg:col-start-1 lg:row-span-2 lg:row-start-1"
@@ -398,28 +405,27 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
         </section>
 
         {thinkActive ? (
-          <div className="flex min-h-0 min-w-0 flex-col gap-2 lg:col-start-2 lg:row-start-2 lg:overflow-y-auto">
+          <div className="flex min-h-0 min-w-0 flex-col gap-2 lg:col-start-2 lg:row-start-2 lg:overflow-y-auto lg:[contain:size]">
             <ThinkPanel think={think} />
           </div>
         ) : (
-          <div className="flex min-h-0 min-w-0 flex-col gap-2 lg:col-start-2 lg:row-start-2">
+          <div className="flex min-h-0 min-w-0 flex-col gap-2 lg:col-start-2 lg:row-start-2 lg:min-h-64 lg:[contain:size]">
             <Card className="flex min-h-0 flex-1 flex-col overflow-hidden p-0">
-              <div className="flex items-center gap-2 border-b px-3 py-2.5 sm:px-4 sm:py-3">
-                <div className="min-w-0 leading-tight">
-                  <div className="truncate text-sm font-semibold">
-                    {opening?.name ?? 'Out of book'}
+              <Tabs defaultValue="moves" className="min-h-0 flex-1 gap-0">
+                <div className="flex items-center gap-2 border-b px-3 py-2 sm:px-4">
+                  <div className="min-w-0 flex-1 leading-tight">
+                    <div className="truncate text-sm font-semibold">
+                      {opening?.name ?? 'Out of book'}
+                    </div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {opening?.eco ?? 'Your own game from here'}
+                    </div>
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {opening?.eco ?? 'Your own game from here'}
-                  </div>
+                  <TabsList className="shrink-0">
+                    <TabsTrigger value="moves">Moves</TabsTrigger>
+                    <TabsTrigger value="options">Options</TabsTrigger>
+                  </TabsList>
                 </div>
-              </div>
-
-              <Tabs defaultValue="moves" className="min-h-0 flex-1">
-                <TabsList className="mx-3 mt-2">
-                  <TabsTrigger value="moves">Moves</TabsTrigger>
-                  <TabsTrigger value="options">Options</TabsTrigger>
-                </TabsList>
                 <TabsContent value="moves" className="min-h-0 flex-1 overflow-auto p-2">
                   <MoveList moves={game.history} label="Moves played" />
                 </TabsContent>
@@ -545,7 +551,11 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
                       onClick={actions.offerDraw}
                     >
                       <Handshake aria-hidden="true" />
-                      Offer draw
+                      {state.drawOffer === 'pending'
+                        ? 'Draw offered'
+                        : state.drawOffer === 'declined'
+                          ? 'Draw declined'
+                          : 'Offer draw'}
                     </Button>
                   </div>
                   {claimable === null ? null : (
@@ -559,22 +569,8 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
                       Claim the draw
                     </Button>
                   )}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full text-muted-foreground"
-                    disabled={state.phase !== 'playing'}
-                    onClick={() => {
-                      setResignOpen(true)
-                    }}
-                  >
-                    <Flag aria-hidden="true" />
-                    Resign
-                  </Button>
-                  <p
-                    aria-live="polite"
-                    className="min-h-4 text-center text-xs text-muted-foreground"
-                  >
+                  {/* Read out only: the Offer draw button shows the same state, so nothing shifts. */}
+                  <p aria-live="polite" className="sr-only">
                     {state.drawOffer === 'pending'
                       ? 'Draw offered. Stockfish is considering it.'
                       : state.drawOffer === 'declined'
@@ -632,6 +628,15 @@ function Row({ term, value }: { readonly term: string; readonly value: string })
 }
 
 /** The screen's one `<h1>`, kept for screen readers: the breadcrumb already names the page. */
+/** A change of at least a third of a pawn, from your side, counts as a trend. */
+const TREND_CP = 30
+
+function evalTrend(nowCp: number, beforeCp: number | null, you: Color): EvalTrend {
+  if (beforeCp === null) return 'flat'
+  const delta = (nowCp - beforeCp) * (you === 'white' ? 1 : -1)
+  return delta >= TREND_CP ? 'up' : delta <= -TREND_CP ? 'down' : 'flat'
+}
+
 function Frame({ children }: { readonly children: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col p-2 sm:p-3 lg:h-full">
