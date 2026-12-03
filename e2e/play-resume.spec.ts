@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { chooseOption } from './helpers/option'
+
 /**
  * S12's merge gate: **a game survives a reload**.
  *
@@ -12,16 +14,16 @@ import { expect, test, type Page } from '@playwright/test'
 async function startUntimedGameAsWhite(page: Page): Promise<void> {
   await page.goto('/play')
   await expect(page.getByRole('heading', { level: 1, name: 'New game' })).toBeVisible()
-  await page.getByRole('radio', { name: /^White/ }).check()
-  await page.getByRole('radio', { name: 'Untimed' }).check()
+  await chooseOption(page, /^White/)
+  await chooseOption(page, 'Untimed')
   await page.getByRole('button', { name: /Start game/ }).click()
   await expect(page.getByRole('grid', { name: 'Sparring board' })).toBeVisible()
 }
 
 /** Click-to-move: the board selects on the first square and moves on the second. */
 async function play(page: Page, from: string, to: string): Promise<void> {
-  await page.locator(`[data-square="${from}"]`).click()
-  await page.locator(`[data-square="${to}"]`).click()
+  await page.locator(`[role="gridcell"][data-square="${from}"]`).click()
+  await page.locator(`[role="gridcell"][data-square="${to}"]`).click()
 }
 
 test.describe('resuming a game', () => {
@@ -43,9 +45,9 @@ test.describe('resuming a game', () => {
   test('the opponent and the settings come back with the game', async ({ page }) => {
     await page.goto('/play')
     await page.getByRole('slider', { name: 'Opponent rating' }).fill('900')
-    await page.getByRole('radio', { name: /^White/ }).check()
-    await page.getByRole('radio', { name: 'Untimed' }).check()
-    await page.getByRole('radio', { name: /Tricky/ }).check()
+    await chooseOption(page, /^White/)
+    await chooseOption(page, 'Untimed')
+    await chooseOption(page, /Tricky/)
     await page.getByRole('button', { name: /Start game/ }).click()
     await expect(page.getByRole('grid', { name: 'Sparring board' })).toBeVisible()
 

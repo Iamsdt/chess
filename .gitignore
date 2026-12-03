@@ -18,3 +18,4 @@ docs/screenshots/
 
 # Local decision-model training pipeline; not shipped with the app.
 training/
+.playwright-browsers/

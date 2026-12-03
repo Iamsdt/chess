@@ -56,8 +56,9 @@ test.describe('offline', () => {
     await page.getByRole('radio', { name: 'Untimed' }).check({ force: true })
     await page.getByRole('button', { name: /Start game/ }).click()
     await expect(page.getByRole('grid', { name: 'Sparring board' })).toBeVisible()
-    await page.locator('[data-square="e2"]').click()
-    await page.locator('[data-square="e4"]').click()
+    const sparring = page.getByRole('grid', { name: 'Sparring board' })
+    await sparring.locator('[data-square="e2"]').click()
+    await sparring.locator('[data-square="e4"]').click()
     await expect(page.getByRole('list', { name: 'Moves played' })).toContainText('e4')
 
     await page.goto('/puzzles')

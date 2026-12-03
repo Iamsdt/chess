@@ -21,15 +21,24 @@ const QUEUED_JOB_ID = 'e2e-job-1'
 /** Write a job row the way a feature would, but without needing that feature. */
 async function seedQueuedJob(page: Page, id: string): Promise<void> {
   await page.evaluate(async (jobId) => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('chessking')
-      request.onsuccess = () => {
-        resolve(request.result)
-      }
-      request.onerror = () => {
-        reject(new Error('could not open chessking'))
-      }
-    })
+    // The app creates the stores on its first open; opening without a version before that
+    // would hand back an empty database, so wait until the jobs store is really there.
+    const openDb = () =>
+      new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('chessking')
+        request.onsuccess = () => {
+          resolve(request.result)
+        }
+        request.onerror = () => {
+          reject(new Error('could not open chessking'))
+        }
+      })
+    let db = await openDb()
+    for (let i = 0; i < 50 && !db.objectStoreNames.contains('jobs'); i++) {
+      db.close()
+      await new Promise((r) => setTimeout(r, 100))
+      db = await openDb()
+    }
     const at = Date.now()
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction('jobs', 'readwrite')

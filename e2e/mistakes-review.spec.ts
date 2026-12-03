@@ -92,9 +92,9 @@ async function move(page: Page, from: string, to: string): Promise<void> {
 test.describe('the mistake review loop', () => {
   test('finding the move shows the idea and moves the position out of today', async ({ page }) => {
     await seedBank(page)
-    await expect(page.getByRole('heading', { level: 2, name: /1\s*due today/ })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Due today' })).toContainText(/1\s*due today/)
 
-    await page.getByRole('button', { name: /Start review/ }).click()
+    await page.getByRole('button', { name: /^Start review/ }).click()
     await expect(page.getByRole('grid', { name: 'Review board' })).toBeVisible()
 
     await move(page, 'd1', 'd8')
@@ -106,12 +106,12 @@ test.describe('the mistake review loop', () => {
     await page.getByRole('button', { name: 'Back to Mistakes' }).click()
 
     // A recalled new card is in its learning steps, so nothing is due right now.
-    await expect(page.getByRole('heading', { level: 2, name: /0\s*due today/ })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Due today' })).toContainText(/0\s*due today/)
   })
 
   test('a wrong move explains the idea you missed, calmly', async ({ page }) => {
     await seedBank(page)
-    await page.getByRole('button', { name: /Start review/ }).click()
+    await page.getByRole('button', { name: /^Start review/ }).click()
     await expect(page.getByRole('grid', { name: 'Review board' })).toBeVisible()
 
     await move(page, 'g1', 'f1')
@@ -125,9 +125,9 @@ test.describe('the mistake review loop', () => {
     page,
   }) => {
     await seedBank(page)
-    await page.getByRole('button', { name: /Start review/ }).click()
+    await page.getByRole('button', { name: /^Start review/ }).click()
     await expect(page.getByRole('grid', { name: 'Review board' })).toBeVisible()
     await page.reload()
-    await expect(page.getByRole('heading', { level: 2, name: /1\s*due today/ })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Due today' })).toContainText(/1\s*due today/)
   })
 })

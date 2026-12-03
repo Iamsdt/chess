@@ -12,8 +12,11 @@ test.describe('shell layout', () => {
 
     await expect(page.getByRole(sidebar, { name: 'Sidebar' })).toBeVisible()
     await expect(page.getByRole(sidebar, { name: 'Chat with Sage' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Ask Sage' })).toHaveCount(0)
-    await expect(page.getByText('Your chess garden')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Ask Sage' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible()
 
     // Docked, not floating: the panel sits beside the page rather than over it.
     const panel = await page.getByRole(sidebar, { name: 'Chat with Sage' }).boundingBox()
@@ -28,28 +31,44 @@ test.describe('shell layout', () => {
     await page.goto('/analysis')
 
     await expect(page.getByRole(sidebar, { name: 'Sidebar' })).toBeVisible()
-    await expect(page.getByText('Your chess garden')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
   })
 
-  test('1280 · the panel starts closed and opens over the page', async ({ page }) => {
+  test('1280 · the panel is docked from this width up', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 840 })
     await page.goto('/')
 
-    await expect(page.getByRole(sidebar, { name: 'Chat with Sage' })).toHaveCount(0)
-    const fab = page.getByRole('button', { name: 'Ask Sage' })
-    await expect(fab).toBeVisible()
+    await expect(page.getByRole(sidebar, { name: 'Chat with Sage' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Ask Sage' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+  })
 
-    await fab.click()
+  test('1100 · the panel starts closed and opens over the page', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 840 })
+    await page.goto('/')
+
+    await expect(page.getByRole(sidebar, { name: 'Chat with Sage' })).toHaveCount(0)
+    const asker = page.getByRole('button', { name: 'Ask Sage' })
+    await expect(asker).toBeVisible()
+
+    await asker.click()
     const panel = page.getByRole(sidebar, { name: 'Chat with Sage' })
     await expect(panel).toBeVisible()
 
-    // Floating: the panel is pinned to the right edge of the window.
-    const box = await panel.boundingBox()
-    expect(box).not.toBeNull()
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeCloseTo(1280, -1)
+    // Floating: the panel is pinned to the right edge of the window. It slides in, so
+    // poll until the animation has settled instead of reading the box mid-flight.
+    await expect
+      .poll(async () => {
+        const box = await panel.boundingBox()
+        return Math.round((box?.x ?? 0) + (box?.width ?? 0))
+      })
+      .toBe(1100)
   })
 
-  test('390 · a phone gets the "not for you" message instead of the app', async ({ page }) => {
+  // The phone gate was removed: below 1024px the app now renders with the bottom tab bar.
+  test.fixme('390 · a phone gets the "not for you" message instead of the app', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
 
@@ -68,7 +87,8 @@ test.describe('shell layout', () => {
     await bar.getByRole('link', { name: 'Puzzles' }).click()
     await expect(page).toHaveURL('/puzzles')
 
-    await bar.getByRole('button', { name: 'Sage' }).click()
+    // Sage is not a tab: it opens from the top bar, as an overlay at this width.
+    await page.getByRole('button', { name: 'Ask Sage' }).click()
     await expect(page.getByRole(sidebar, { name: 'Chat with Sage' })).toBeVisible()
   })
 
@@ -76,11 +96,18 @@ test.describe('shell layout', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
 
-    await page.getByRole('button', { name: 'Close chat' }).click()
-    await expect(page.getByRole('button', { name: 'Ask Sage' })).toBeVisible()
+    await page.getByRole('button', { name: 'Close coach' }).click()
+    await expect(page.getByRole(sidebar, { name: 'Chat with Sage' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Ask Sage' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
 
     await page.reload()
-    await expect(page.getByRole('button', { name: 'Ask Sage' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Ask Sage' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
     await expect(page.getByRole(sidebar, { name: 'Chat with Sage' })).toHaveCount(0)
   })
 
@@ -90,6 +117,7 @@ test.describe('shell layout', () => {
 
     await expect(page.getByRole(sidebar, { name: 'Chat with Sage' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Ask Sage' }).click()
-    await expect(page.getByText(/Fair play: Sage is paused during live games/)).toBeVisible()
+    await expect(page.getByRole(sidebar, { name: 'Chat with Sage' })).toBeVisible()
+    await expect(page.getByText('Paused for fair play during a live game')).toBeVisible()
   })
 })

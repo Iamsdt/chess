@@ -18,12 +18,19 @@ const square = (page: Page, name: string) => page.locator(`[data-square="${name}
 async function gotoAnalysis(page: Page): Promise<void> {
   await page.goto('/analysis')
   await expect(page.getByRole('heading', { level: 1, name: 'Analysis' })).toBeVisible()
+  // The screen opens in Think; "Done" drops into the free board with the tree.
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByRole('tab', { name: 'Moves' })).toBeVisible()
 }
 
 /** Start every run from a board nobody has left a tree on. */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    indexedDB.deleteDatabase('chessking')
+    // Once per tab: the init script also runs on reload, which would wipe the tree under test.
+    if (sessionStorage.getItem('ck-e2e-wiped') === null) {
+      sessionStorage.setItem('ck-e2e-wiped', '1')
+      indexedDB.deleteDatabase('chessking')
+    }
   })
 })
 
@@ -54,6 +61,7 @@ test.describe('analysis board', () => {
     await page.reload()
 
     await expect(page.getByRole('heading', { level: 1, name: 'Analysis' })).toBeVisible()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(page.getByRole('button', { name: '1. e4' })).toBeVisible()
     await expect(page.getByRole('button', { name: '1… e5' })).toBeVisible()
   })
@@ -93,23 +101,23 @@ test.describe('analysis board', () => {
   test('sets up a position by hand and loads it', async ({ page }) => {
     await gotoAnalysis(page)
 
-    await page.getByRole('button', { name: 'Set up' }).click()
+    await page.getByRole('button', { name: 'Set up position' }).click()
     const dialog = page.getByRole('dialog', { name: 'Set up a position' })
     await expect(dialog).toBeVisible()
 
-    await dialog.getByLabel('FEN').fill(ITALIAN)
+    await dialog.getByRole('textbox', { name: 'FEN' }).fill(ITALIAN)
     await expect(dialog.getByRole('status')).toContainText('Legal position')
     await dialog.getByRole('button', { name: 'Load position' }).click()
 
     await expect(dialog).toBeHidden()
     await page.getByRole('tab', { name: 'FEN / PGN' }).click()
-    await expect(page.getByLabel('FEN')).toHaveValue(ITALIAN)
+    await expect(page.getByRole('textbox', { name: 'FEN' })).toHaveValue(ITALIAN)
   })
 
   test('refuses an impossible position and says why', async ({ page }) => {
     await gotoAnalysis(page)
 
-    await page.getByRole('button', { name: 'Set up' }).click()
+    await page.getByRole('button', { name: 'Set up position' }).click()
     const dialog = page.getByRole('dialog', { name: 'Set up a position' })
     await dialog.getByRole('button', { name: 'Clear' }).click()
 
@@ -121,7 +129,7 @@ test.describe('analysis board', () => {
     await gotoAnalysis(page)
 
     await page.getByRole('tab', { name: 'FEN / PGN' }).click()
-    await page.getByLabel('PGN').fill('1. e4 e5 (1... c5 2. Nf3) 2. Nf3 Nc6 *')
+    await page.getByRole('textbox', { name: 'PGN' }).fill('1. e4 e5 (1... c5 2. Nf3) 2. Nf3 Nc6 *')
     await page.getByRole('button', { name: 'Load PGN' }).click()
 
     await page.getByRole('tab', { name: 'Moves' }).click()
@@ -134,7 +142,7 @@ test.describe('analysis board', () => {
     await gotoAnalysis(page)
 
     await page.getByRole('tab', { name: 'FEN / PGN' }).click()
-    await page.getByLabel('PGN').fill('1. e4 e5 2. Nf3 *')
+    await page.getByRole('textbox', { name: 'PGN' }).fill('1. e4 e5 2. Nf3 *')
     await page.getByRole('button', { name: 'Load PGN' }).click()
     await page.getByRole('tab', { name: 'Moves' }).click()
 

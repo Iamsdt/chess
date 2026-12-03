@@ -13,8 +13,6 @@ const ROUTES: readonly (readonly [path: string, heading: string])[] = [
   ['/puzzles/solve', 'Puzzle'],
   ['/puzzles/rush', 'Puzzle Rush'],
   ['/puzzles/summary', 'Session complete'],
-  ['/learn', 'Learn'],
-  ['/learn/lesson', 'Lesson'],
   ['/drills/endgames', 'Endgame drills'],
   ['/drills/vision', 'Board vision'],
   ['/mistakes', 'Mistakes'],

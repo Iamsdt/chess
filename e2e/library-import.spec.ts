@@ -91,13 +91,18 @@ test.describe('the games library', () => {
   })
 
   test('keeps the page usable while a large file imports', async ({ page }) => {
-    test.slow()
+    // ~15k games go through the worker and into IndexedDB; that takes minutes, not seconds.
+    test.setTimeout(400_000)
     await openEmptyLibrary(page)
 
-    // The 5 MB the sprint promises, pasted in one go as a person would paste it.
+    // The 5 MB the sprint promises, chosen as a file: filling a 5 MB string into the
+    // (auto-growing) textarea stalls Playwright itself before the import ever starts.
     await page.getByRole('tab', { name: 'Paste or upload' }).click()
-    await page.getByLabel('PGN', { exact: true }).fill(pgnOfAtLeast(5 * 1024 * 1024))
-    await page.getByRole('button', { name: 'Import', exact: true }).click()
+    await page.getByLabel('Choose a PGN file').setInputFiles({
+      name: 'large.pgn',
+      mimeType: 'application/x-chess-pgn',
+      buffer: Buffer.from(pgnOfAtLeast(5 * 1024 * 1024)),
+    })
 
     // Progress must appear, and the rest of the page must still answer while it runs.
     await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible()
@@ -107,7 +112,7 @@ test.describe('the games library', () => {
     await expect(page.getByRole('radio', { name: 'Won' })).toHaveAttribute('aria-checked', 'true')
 
     await expect(page.getByRole('button', { name: 'Cancel' })).toBeHidden({ timeout: 300_000 })
-    await expect(page.getByText(/imported/)).toBeVisible()
+    await expect(page.getByText(/^\d+ imported/)).toBeVisible()
   })
 
   test('imports from Lichess without leaving the browser', async ({ page }) => {
@@ -158,16 +163,23 @@ test.describe('the games library', () => {
   })
 
   test('says how long to wait when the provider rate-limits', async ({ page }) => {
+    // Three attempts, each waiting out the 11 s Retry-After, before the message appears.
+    test.setTimeout(75_000)
     await openEmptyLibrary(page)
     await page.route('https://lichess.org/api/games/user/**', async (route) => {
-      await route.fulfill({ status: 429, headers: { 'retry-after': '11' }, body: '' })
+      // A cross-origin page cannot read Retry-After unless the server exposes it.
+      await route.fulfill({
+        status: 429,
+        headers: { 'retry-after': '11', 'access-control-expose-headers': 'retry-after' },
+        body: '',
+      })
     })
 
     await page.getByRole('tab', { name: 'Lichess' }).click()
     await page.getByLabel('Lichess username').fill('bishop_bard')
     await page.getByRole('button', { name: 'Fetch' }).click()
 
-    await expect(page.getByText(/11 seconds/)).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText(/11 seconds/)).toBeVisible({ timeout: 60_000 })
   })
 
   test('degrades to a readable message when the network is gone', async ({ page }) => {

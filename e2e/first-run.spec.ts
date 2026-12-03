@@ -20,9 +20,10 @@ test('a shared link opens as linked on a first visit', async ({ page }) => {
 
 test('finishing setup lands on Today with the name that was given', async ({ page }) => {
   await page.goto('/')
-  await page.getByLabel('What should we call you?').fill('Ada')
-  await page.getByRole('button', { name: 'Step 4: AI coach' }).click()
-  await page.getByRole('button', { name: /Start playing/i }).click()
+  await page.getByLabel('Your name').fill('Ada')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'Finish' }).click()
 
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Ada')

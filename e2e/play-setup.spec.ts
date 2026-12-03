@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { chooseOption } from './helpers/option'
+
 /**
  * S12 · the setup screen, end to end.
  *
@@ -29,15 +31,19 @@ test.describe('play setup', () => {
     await expect(page.getByRole('heading', { level: 2, name: /vs Stockfish 1250/ })).toBeVisible()
 
     // Radio groups take one tab stop and move with the arrow keys, as the platform does.
+    await chooseOption(page, /^White/)
+    await page.getByRole('radio', { name: /^White/ }).focus()
+    await page.keyboard.press('ArrowRight') // Random
+    await page.keyboard.press('ArrowRight') // Black
     const black = page.getByRole('radio', { name: /Black/ })
-    await black.focus()
+    await expect(black).toBeFocused()
     await expect(black).toBeChecked()
     await expect(page.getByRole('definition').filter({ hasText: 'black' })).toBeVisible()
   })
 
   test('a pasted position is checked before the game can start', async ({ page }) => {
-    await page.getByRole('radio', { name: /Paste a FEN/ }).check()
-    const field = page.getByLabel('FEN')
+    await chooseOption(page, /Paste a FEN/)
+    const field = page.getByRole('textbox', { name: 'FEN' })
     await field.fill('this is not a position')
 
     await expect(page.getByRole('button', { name: /Start game/ })).toBeDisabled()
@@ -47,8 +53,8 @@ test.describe('play setup', () => {
   })
 
   test('starting a game lands on the board', async ({ page }) => {
-    await page.getByRole('radio', { name: /^White/ }).check()
-    await page.getByRole('radio', { name: 'Untimed' }).check()
+    await chooseOption(page, /^White/)
+    await chooseOption(page, 'Untimed')
     await page.getByRole('button', { name: /Start game/ }).click()
 
     await expect(page).toHaveURL('/play/game')

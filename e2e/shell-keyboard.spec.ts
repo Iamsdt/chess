@@ -18,6 +18,8 @@ test.describe('keyboard layer', () => {
   })
 
   test('"/" opens the Sage panel and lands in the composer', async ({ page }) => {
+    // 1100px: below the 1280px docking width, so the panel starts closed.
+    await page.setViewportSize({ width: 1100, height: 840 })
     await gotoShell(page, '/')
     await expect(page.getByRole('complementary', { name: 'Chat with Sage' })).toHaveCount(0)
 
@@ -28,6 +30,7 @@ test.describe('keyboard layer', () => {
   })
 
   test('"/" is just a slash while the composer has the caret', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 840 })
     await gotoShell(page, '/')
     await page.keyboard.press('/')
 
@@ -39,6 +42,7 @@ test.describe('keyboard layer', () => {
   })
 
   test('Escape closes the floating panel and hands focus back', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 840 })
     await gotoShell(page, '/')
     await page.getByRole('button', { name: 'Ask Sage' }).click()
     await expect(page.getByRole('complementary', { name: 'Chat with Sage' })).toBeVisible()

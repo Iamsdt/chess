@@ -9,27 +9,28 @@ test.use({ storageState: { cookies: [], origins: [] } })
 
 const BUDGET_MS = 60_000
 
-test('four steps, a theme and a skipped coach reach Today within the minute', async ({ page }) => {
+test('three steps, a name and a deferred coach reach Today within the minute', async ({
+  page,
+}) => {
   const started = Date.now()
   await page.goto('/')
   await expect(page).toHaveURL(/\/onboarding$/)
 
-  // 1. Level
-  await page.getByLabel('What should we call you?').fill('Ada')
-  await page.getByRole('radio', { name: /Club player/ }).click()
-  await page.getByRole('button', { name: /Continue/ }).click()
+  // 1. Name
+  await page.getByLabel('Your name').fill('Ada')
+  await page.getByRole('button', { name: 'Continue' }).click()
 
-  // 2. Goals
-  await page.getByRole('button', { name: /Continue/ }).click()
+  // 2. Level
+  await page.getByRole('button', { name: /^Club/ }).click()
+  await expect(page.getByRole('button', { name: /^Club/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Continue' }).click()
 
-  // 3. Daily time and board
-  await page.getByRole('button', { name: /Continue/ }).click()
-
-  // 4. Coach, skipped
+  // 3. Coach, later
   await expect(
-    page.getByRole('heading', { level: 2, name: 'Want Sage, your AI coach?' }),
+    page.getByRole('heading', { level: 2, name: 'Connect Sage to a model?' }),
   ).toBeVisible()
-  await page.getByRole('button', { name: /Skip — everything works without it/ }).click()
+  await page.getByRole('button', { name: /^Later/ }).click()
+  await page.getByRole('button', { name: 'Finish' }).click()
 
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Ada')
@@ -40,36 +41,33 @@ test('four steps, a theme and a skipped coach reach Today within the minute', as
   await expect(page).toHaveURL(/\/$/)
 })
 
-test('Skip setup works from the first screen and leaves a usable app', async ({ page }) => {
+test('Skip works from the first screen and leaves a usable app', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Skip setup' }).click()
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.goto('/puzzles')
   await expect(page).toHaveURL(/\/puzzles$/)
 })
 
-test('placement can be skipped at any point and still ends on Today', async ({ page }) => {
+test('choosing to set Sage up now finishes setup and opens Settings', async ({ page }) => {
   await page.goto('/')
-  await page.getByLabel(/Not sure\? Take a 5-puzzle placement/).check()
-  await page.getByRole('button', { name: 'Step 4: AI coach' }).click()
-  await page.getByRole('button', { name: /Start playing/i }).click()
-
-  // Either the puzzles are on this device and placement shows, or it says so and moves on.
-  const skip = page.getByRole('button', { name: /Skip placement|Continue to Today/ })
-  await skip.click()
-  await expect(page).toHaveURL(/\/$/)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: /^Set it up now/ }).click()
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await expect(page).toHaveURL(/\/settings$/)
 })
 
 test('setup can be replayed from Settings and keeps the saved name', async ({ page }) => {
   await page.goto('/')
-  await page.getByLabel('What should we call you?').fill('Grace')
-  await page.getByRole('button', { name: 'Step 4: AI coach' }).click()
-  await page.getByRole('button', { name: /Start playing/i }).click()
+  await page.getByLabel('Your name').fill('Grace')
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
   await expect(page).toHaveURL(/\/$/)
 
   await page.goto('/settings')
-  await page.getByRole('link', { name: /Replay first-run setup/ }).click()
+  await page.getByRole('tab', { name: 'Profile & data' }).click()
+  await page.getByRole('link', { name: 'Run setup again' }).click()
   await expect(page).toHaveURL(/\/onboarding$/)
-  await expect(page.getByLabel('What should we call you?')).toHaveValue('Grace')
+  await expect(page.getByLabel('Your name')).toHaveValue('Grace')
 })
