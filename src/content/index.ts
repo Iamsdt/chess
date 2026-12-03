@@ -123,24 +123,6 @@ export {
 
 export { createContentPackRegistry, type ContentPackRegistry } from './pack-registry'
 
-// The builtin lesson pack, converted from `public/tutorial/`.
-export {
-  DEFAULT_TUTORIAL_BASE_URL,
-  TUTORIAL_PACK_ID,
-  TUTORIAL_PACK_LICENCE,
-  TutorialFileSchema,
-  TutorialIndexSchema,
-  loadTutorialPack,
-  tutorialToLesson,
-  type LoadTutorialPackOptions,
-  type TutorialFile,
-  type TutorialPackLoad,
-  type TutorialIndex,
-} from './tutorial-pack'
-
-// SAN replay: the one thing in here that needs the rules of chess.
-export { createChessJsReplay, type ReplayedMove, type SanReplay } from './san-replay'
-
 // Validation shared by the app and `npm run content:validate`.
 export {
   formatContentFailures,

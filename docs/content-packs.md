@@ -131,24 +131,5 @@ offending field, which is what the import dialog renders. Nothing throws.
 
 ## The builtin lesson pack
 
-The 48 tutorials in `public/tutorial/` are converted into a pack at load time by
-`loadTutorialPack()` rather than checked in as a built file, so the conversion can
-never drift from its source. Two shape mismatches are resolved in the conversion,
-and both are worth knowing if you are writing lessons:
-
-- A tutorial step is a move in a line and carries no position. The line is
-  replayed and each step keeps the position it starts from.
-- `LessonStepKind` has no "the opponent replies now" value, so an opponent move
-  becomes an `info` step at the position before it with the reply drawn as a
-  `threat` arrow. The commentary survives and the player is never asked to play
-  the opponent's move. If S16 would rather auto-play those, the schema needs a
-  step kind for it — that is a domain change, not a conversion change.
-
-### Known defect in the shipped tutorials
-
-19 of the 48 tutorials stop replaying part-way through: the hand-authored line
-becomes illegal (`back-rank-mate`, for instance, plays `Rd1` with the rook still
-on a1 and the d-file blocked). Those lessons are **left out of the pack** and
-reported; the other 29 load normally. `npm run content:validate` lists every one,
-which is why it currently exits `1` on a clean checkout. Fixing them means editing
-`public/tutorial/*.json`, which S10 does not own.
+None. The tutorial pack that used to be converted from `public/tutorial/` has been
+removed; lessons come only from community packs a user imports.

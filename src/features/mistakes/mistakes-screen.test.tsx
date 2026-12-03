@@ -140,12 +140,13 @@ describe('MistakesScreen', () => {
   })
 
   it('pages the list with a real Show more', async () => {
-    for (let i = 0; i < 11; i += 1) await seed(`m${String(i)}`, -1)
+    // One page is 12 cards; 14 leaves two behind the button.
+    for (let i = 0; i < 14; i += 1) await seed(`m${String(i)}`, -1)
     renderMistakesScreen()
     const more = await screen.findByRole('button', { name: /Show more \(2 left\)/ })
-    expect(screen.getAllByRole('article')).toHaveLength(9)
+    expect(screen.getAllByRole('article')).toHaveLength(12)
     fireEvent.click(more)
-    expect(screen.getAllByRole('article')).toHaveLength(11)
+    expect(screen.getAllByRole('article')).toHaveLength(14)
   })
 
   it('"Not today" moves every due card to tomorrow', async () => {

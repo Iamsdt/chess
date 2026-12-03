@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, inject, it } from 'vitest'
 
 import { createGame, legalMoves, playMoves } from '@/chess'
 import type { ChessGame } from '@/chess'
@@ -75,7 +75,9 @@ describe('the blunder guard', () => {
  * (16.7 ms); this asserts an order of magnitude under that and prints the figure
  * so a regression is visible rather than merely failing.
  */
-describe('guard timing', () => {
+// Skipped under coverage: V8 coverage makes the guard about five times slower
+// (≈3 ms → ≈14 ms a move), so the budget would measure the instrumentation.
+describe.skipIf(inject('coverageEnabled'))('guard timing', () => {
   it('judges a move in well under one frame', () => {
     const middlegame = afterMoves([
       'e4',
@@ -97,18 +99,22 @@ describe('guard timing', () => {
     // Warm the rules cache so the figure is the guard's cost, not chess.js's first parse.
     for (const move of candidates) checkMoveForBlunder(middlegame, move.uci)
 
+    // CPU time, not wall-clock: when the whole suite runs, this worker shares the
+    // cores with every other test file, and the wall clock then counts the time it
+    // spent waiting for a core. The budget is about the guard's own cost.
     const samples: number[] = []
     for (const move of candidates) {
-      const start = performance.now()
+      const start = process.cpuUsage()
       checkMoveForBlunder(middlegame, move.uci)
-      samples.push(performance.now() - start)
+      const used = process.cpuUsage(start)
+      samples.push((used.user + used.system) / 1000)
     }
     samples.sort((left, right) => left - right)
     const median = samples[Math.floor(samples.length / 2)] ?? 0
     const worst = samples[samples.length - 1] ?? 0
 
     console.warn(
-      `blunder guard: median ${median.toFixed(3)} ms, worst ${worst.toFixed(3)} ms over ${String(samples.length)} moves`,
+      `blunder guard: median ${median.toFixed(3)} ms, worst ${worst.toFixed(3)} ms CPU over ${String(samples.length)} moves`,
     )
     // The budget is one frame at 60 Hz, judged on the median: a single sample can
     // be stretched by whatever else the machine is doing, and the claim is about

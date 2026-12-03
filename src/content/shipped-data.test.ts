@@ -1,4 +1,4 @@
-import { Chess } from 'chess.js'
+import { Chess, type Square } from 'chess.js'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { PUZZLE_BANDS, puzzleUserMoves, type Puzzle, type PuzzleBand } from '@/domain'
@@ -148,9 +148,12 @@ describe('the puzzles are playable', () => {
       const game = new Chess()
       game.load(puzzle.fen)
       // A legal move for the side to move is, by definition, that side's move.
+      // Only the from-square's moves are generated: building every verbose move of
+      // 500 positions is what made this test slow, several seconds under coverage.
+      const from = first.slice(0, 2) as Square
       return !game
-        .moves({ verbose: true })
-        .some((move) => move.from === first.slice(0, 2) && move.to === first.slice(2, 4))
+        .moves({ square: from, verbose: true })
+        .some((move) => move.to === first.slice(2, 4))
     })
     expect(wrongTurn.map((puzzle) => puzzle.id)).toEqual([])
   })

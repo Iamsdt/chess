@@ -4,7 +4,6 @@ import { bandCsvUrl, parseQuizManifest, quizManifestUrl } from './manifest'
 import { parseContentPackText } from './pack-file'
 import { createInlinePuzzleParser, type CsvChunkSource } from './puzzle-parser'
 import { formatSkippedRow, type SkippedPuzzleRow } from './puzzle-row'
-import { DEFAULT_TUTORIAL_BASE_URL, loadTutorialPack } from './tutorial-pack'
 
 import type { PackProblem } from './pack-file'
 
@@ -22,7 +21,6 @@ export interface ContentValidationOptions {
   /** Read a URL-shaped path as text. The CLI maps it onto `public/`. */
   readonly readText: (url: string) => Promise<Result<string>>
   readonly quizBaseUrl?: string | undefined
-  readonly tutorialBaseUrl?: string | undefined
   /** Extra pack files to validate, e.g. one passed on the command line. */
   readonly packPaths?: readonly string[] | undefined
   readonly now?: (() => Timestamp) | undefined
@@ -74,7 +72,6 @@ export async function validateContent(
 ): Promise<ContentValidationReport> {
   const { readText, onProgress } = options
   const quizBaseUrl = options.quizBaseUrl ?? '/quiz'
-  const tutorialBaseUrl = options.tutorialBaseUrl ?? DEFAULT_TUTORIAL_BASE_URL
 
   const errors: string[] = []
   const bands: BandValidation[] = []
@@ -141,39 +138,6 @@ export async function validateContent(
       `band_${band}.csv · ${String(valid)}/${String(parsed.value.rowsRead)} rows valid` +
         (bandSkipped.length === 0 ? '' : ` · ${String(bandSkipped.length)} skipped`),
     )
-  }
-
-  const tutorials = await loadTutorialPack({
-    baseUrl: tutorialBaseUrl,
-    fetchJson: async (url) => {
-      const text = await readText(url)
-      if (!text.ok) return text
-      const body: unknown = JSON.parse(text.value)
-      return ok(body)
-    },
-    ...(options.now === undefined ? {} : { now: options.now }),
-  })
-  if (tutorials.ok) {
-    const { pack, problems } = tutorials.value
-    packs.push({
-      where: `${tutorialBaseUrl}/index.json`,
-      name: pack.name,
-      lessons: pack.lessons.length,
-      puzzles: pack.puzzles.length,
-      problems,
-    })
-    onProgress?.(
-      `${pack.name} · ${String(pack.lessons.length)} lessons` +
-        (problems.length === 0 ? '' : ` · ${String(tutorials.value.skipped.length)} not converted`),
-    )
-  } else {
-    packs.push({
-      where: tutorials.error.where,
-      name: 'Chess King tutorials',
-      lessons: 0,
-      puzzles: 0,
-      problems: tutorials.error.problems,
-    })
   }
 
   for (const path of options.packPaths ?? []) {

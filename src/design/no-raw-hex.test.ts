@@ -20,7 +20,6 @@ const sources = import.meta.glob<string>(['/src/**/*.ts', '/src/**/*.tsx'], {
  * Each of the screens below belongs to a sprint that has not been redesigned onto tokens yet.
  */
 const ALLOWED: Readonly<Record<string, string>> = {
-  '/src/content/tutorial-pack.ts': 'data: the converted tutorials name arrow colours by hex',
   '/src/features/friends/live-game-screen.tsx': 'friends redesign pending',
   '/src/features/friends/friends-screen.tsx': 'friends redesign pending',
   '/src/features/share/shared-challenge-screen.tsx': 'share redesign pending',

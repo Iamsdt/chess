@@ -43,26 +43,9 @@ const csvRow = (band: string, index: number, rating = '789') =>
     '{}',
   ].join(',')
 
-const tutorial = {
-  id: 'first-lesson',
-  kind: 'tutorial',
-  slug: 'first-lesson',
-  title: 'First lesson',
-  category: 'tactics',
-  difficulty: 'beginner',
-  summary: 'Open with the king pawn.',
-  description: 'A first look at the centre.',
-  defaultOrientation: 'white',
-  steps: [
-    { actor: 'player', san: 'e4', title: 'Open', instruction: 'Play e4.' },
-    { actor: 'opponent', san: 'e5', title: 'Black replies', instruction: 'Black plays e5.' },
-  ],
-}
-
 async function makeContentRoot(options: { badRow?: boolean } = {}): Promise<string> {
   const root = await mkdtemp(path.join(tmpdir(), 'chessking-content-'))
   await mkdir(path.join(root, 'quiz'), { recursive: true })
-  await mkdir(path.join(root, 'tutorial'), { recursive: true })
 
   const bands: Record<string, number> = {}
   for (const band of PUZZLE_BANDS) {
@@ -73,16 +56,6 @@ async function makeContentRoot(options: { badRow?: boolean } = {}): Promise<stri
   }
   await writeFile(path.join(root, 'quiz', 'index.json'), JSON.stringify({ version: 1, bands }))
 
-  await writeFile(
-    path.join(root, 'tutorial', 'index.json'),
-    JSON.stringify({
-      version: 1,
-      items: [
-        { id: tutorial.id, title: tutorial.title, tags: [], file: '/tutorial/first-lesson.json' },
-      ],
-    }),
-  )
-  await writeFile(path.join(root, 'tutorial', 'first-lesson.json'), JSON.stringify(tutorial))
   return root
 }
 
@@ -108,7 +81,7 @@ beforeAll(async () => {
 }, 60_000)
 
 describe('the content validator CLI', () => {
-  it('exits 0 when every row and every lesson is valid', async () => {
+  it('exits 0 when every puzzle row is valid', async () => {
     const result = await runCli(['--public', cleanRoot])
     expect(result.stderr).toBe('')
     expect(result.code).toBe(0)

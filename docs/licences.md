@@ -95,9 +95,9 @@ waiting on them are marked **unverified** rather than guessed.
 
 ## Lesson content
 
-- **What:** the 48 tutorials in `public/tutorial/`, converted into the builtin
-  lesson pack by `@/content`'s `loadTutorialPack()`.
-- **Licence:** MIT, as part of this repository. Authored for this project.
+- **What:** no lesson content ships with the app (the tutorial pack was removed).
+  Lessons come only from community packs a user imports.
+- **Licence:** each imported pack carries its own `licence` field (see below).
 
 ## Application code
 
