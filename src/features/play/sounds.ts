@@ -1,16 +1,13 @@
-import type { SoundSettings } from '@/domain'
+import type { Color, SoundSettings } from '@/domain'
 
 /**
  * Move sounds, synthesised.
  *
  * **Why there are no audio files.** This repository ships no audio assets, and
  * inventing paths to files that do not exist would give the app a silent failure
- * on every move. The Web Audio API can make the four sounds a chess board needs
- * out of an oscillator and a gain envelope: a short muted knock for a move, a
- * brighter and louder one for a capture, a rising two-note figure for check, and a
- * falling one when the game ends. They are small, they are offline by
- * construction, and they can be tuned by changing numbers rather than by
- * re-recording.
+ * on every move. The Web Audio API makes them instead: moves are a wooden knock
+ * (filtered noise for the contact, a falling sine for the board's body), alerts are
+ * short melodic figures. They are offline by construction and tuned by numbers.
  *
  * Everything is lazy and forgiving: the `AudioContext` is created on the first
  * sound (browsers refuse one before a gesture), a browser without Web Audio simply
@@ -18,31 +15,68 @@ import type { SoundSettings } from '@/domain'
  */
 
 export type PlaySound =
-  'move' | 'capture' | 'check' | 'castle' | 'promote' | 'game-end' | 'low-time'
+  'move' | 'capture' | 'check' | 'castle' | 'promote' | 'game-end' | 'low-time' | 'piece-lost'
+
+/**
+ * The notification sounds, switched by `alertSounds`; everything else is a move sound and
+ * follows `moveSounds`. Why two switches: the knock on every move is the one people turn off,
+ * while "your queen just went" and "one minute left" are the ones worth keeping.
+ */
+const ALERTS: ReadonlySet<PlaySound> = new Set(['check', 'game-end', 'low-time', 'piece-lost'])
+
+export function isAlertSound(sound: PlaySound): boolean {
+  return ALERTS.has(sound)
+}
 
 export interface SoundPlayer {
   play: (sound: PlaySound) => void
+  /**
+   * The sound for a move just played, seen from `you`: an alert when it takes your piece or
+   * gives check, otherwise the plain move sound. With alerts off, those moves still knock.
+   */
+  playMove: (move: MoveForSound, you: Color) => void
   /** Call on unmount; an orphaned `AudioContext` keeps the audio hardware awake. */
   close: () => void
 }
 
+/** A melodic notification: alerts are meant to be noticed, so they ring rather than knock. */
 interface Tone {
-  /** Hertz, in order; more than one makes a short figure. */
+  /** Hertz, in order; a 0 is a rest. */
   readonly notes: readonly number[]
-  readonly durationMs: number
+  /** Length of each note, seconds. */
+  readonly noteS: number
   readonly type: OscillatorType
-  /** Relative loudness before the user's volume is applied. */
   readonly gain: number
 }
 
-const TONES: Readonly<Record<PlaySound, Tone>> = {
-  move: { notes: [196], durationMs: 70, type: 'triangle', gain: 0.5 },
-  capture: { notes: [130, 98], durationMs: 110, type: 'square', gain: 0.65 },
-  check: { notes: [587, 784], durationMs: 130, type: 'triangle', gain: 0.6 },
-  castle: { notes: [220, 262], durationMs: 100, type: 'triangle', gain: 0.5 },
-  promote: { notes: [523, 659, 784], durationMs: 150, type: 'sine', gain: 0.6 },
-  'game-end': { notes: [392, 330, 262], durationMs: 220, type: 'sine', gain: 0.7 },
-  'low-time': { notes: [880, 880], durationMs: 90, type: 'square', gain: 0.5 },
+/**
+ * A piece set down on a wooden board: a short burst of filtered noise (the click of contact)
+ * over a falling low sine (the board resonating). `hits` > 1 is several pieces in quick
+ * succession, which is how a capture and castling sound different from a quiet move.
+ */
+interface Knock {
+  readonly hits: readonly number[]
+  /** Centre of the contact click, Hz. Lower is duller and heavier. */
+  readonly click: number
+  /** Start pitch of the body thump, Hz. */
+  readonly body: number
+  readonly gain: number
+  /** A promotion ends with a small chime on top of the knock. */
+  readonly chime?: boolean
+}
+
+const KNOCKS: Readonly<Partial<Record<PlaySound, Knock>>> = {
+  move: { hits: [0], click: 1500, body: 190, gain: 1 },
+  capture: { hits: [0, 0.055], click: 1100, body: 150, gain: 1.25 },
+  castle: { hits: [0, 0.13], click: 1500, body: 190, gain: 0.95 },
+  promote: { hits: [0], click: 1500, body: 190, gain: 1, chime: true },
+}
+
+const TONES: Readonly<Partial<Record<PlaySound, Tone>>> = {
+  check: { notes: [659, 880], noteS: 0.14, type: 'triangle', gain: 0.9 },
+  'game-end': { notes: [523, 392, 262], noteS: 0.26, type: 'sine', gain: 1 },
+  'low-time': { notes: [988, 0, 988, 0, 988], noteS: 0.09, type: 'square', gain: 0.45 },
+  'piece-lost': { notes: [587, 392], noteS: 0.2, type: 'triangle', gain: 1 },
 }
 
 /** The three styles in settings, as a timbre and a loudness, not three sample packs. */
@@ -69,6 +103,21 @@ export interface SoundPlayerOptions {
   readonly settings: () => SoundSettings
 }
 
+export interface MoveForSound {
+  readonly color: Color
+  readonly isCapture: boolean
+  readonly isCastle: boolean
+  readonly isCheck: boolean
+  readonly promotion?: unknown
+}
+
+/** The alert a move deserves from `you`'s side, if any. */
+export function alertForMove(move: MoveForSound, you: Color): PlaySound | undefined {
+  if (move.isCapture && move.color !== you) return 'piece-lost'
+  if (move.isCheck) return 'check'
+  return undefined
+}
+
 export function createSoundPlayer(options: SoundPlayerOptions): SoundPlayer {
   let context: AudioContext | null = null
 
@@ -85,32 +134,93 @@ export function createSoundPlayer(options: SoundPlayerOptions): SoundPlayer {
     return context
   }
 
-  return {
-    play: (sound) => {
-      const settings = options.settings()
-      const wanted = sound === 'low-time' ? settings.lowTimeWarning : settings.moveSounds
-      if (!wanted || settings.volume <= 0) return
-      const audio = ensureContext()
-      if (audio === null) return
-      if (audio.state === 'suspended') void audio.resume()
+  /** One shared second of white noise, the raw material of every click. */
+  let noise: AudioBuffer | null = null
+  const noiseBuffer = (audio: AudioContext): AudioBuffer => {
+    if (noise !== null && noise.sampleRate === audio.sampleRate) return noise
+    const buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let index = 0; index < data.length; index += 1) data[index] = Math.random() * 2 - 1
+    noise = buffer
+    return buffer
+  }
 
-      const tone = TONES[sound]
-      const level = (settings.volume / 100) * STYLE_GAIN[settings.style] * tone.gain * 0.2
-      const step = tone.durationMs / 1000 / tone.notes.length
-      tone.notes.forEach((frequency, index) => {
-        const startAt = audio.currentTime + index * step
-        const oscillator = audio.createOscillator()
-        const envelope = audio.createGain()
-        oscillator.type = tone.type
-        oscillator.frequency.setValueAtTime(frequency, startAt)
-        // A percussive envelope: no attack to speak of, then an exponential tail.
-        envelope.gain.setValueAtTime(level, startAt)
-        envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + step)
-        oscillator.connect(envelope)
-        envelope.connect(audio.destination)
-        oscillator.start(startAt)
-        oscillator.stop(startAt + step)
-      })
+  const envelope = (audio: AudioContext, level: number, at: number, decay: number): GainNode => {
+    const gain = audio.createGain()
+    gain.gain.setValueAtTime(0.0001, at)
+    // A 3 ms attack: instant enough to read as a hit, soft enough not to click the speaker.
+    gain.gain.exponentialRampToValueAtTime(Math.max(level, 0.0002), at + 0.003)
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + decay)
+    gain.connect(audio.destination)
+    return gain
+  }
+
+  const knock = (audio: AudioContext, spec: Knock, level: number): void => {
+    for (const offset of spec.hits) {
+      const at = audio.currentTime + 0.005 + offset
+
+      const click = audio.createBufferSource()
+      click.buffer = noiseBuffer(audio)
+      const band = audio.createBiquadFilter()
+      band.type = 'bandpass'
+      band.frequency.setValueAtTime(spec.click, at)
+      band.Q.setValueAtTime(1.4, at)
+      click.connect(band)
+      band.connect(envelope(audio, level * 0.9, at, 0.07))
+      click.start(at, Math.random() * 0.5)
+      click.stop(at + 0.08)
+
+      const body = audio.createOscillator()
+      body.type = 'sine'
+      body.frequency.setValueAtTime(spec.body, at)
+      body.frequency.exponentialRampToValueAtTime(spec.body * 0.55, at + 0.12)
+      body.connect(envelope(audio, level, at, 0.18))
+      body.start(at)
+      body.stop(at + 0.2)
+    }
+    if (spec.chime === true) {
+      ring(audio, { notes: [784, 1047], noteS: 0.12, type: 'sine', gain: 0.6 }, level, 0.12)
+    }
+  }
+
+  const ring = (audio: AudioContext, tone: Tone, level: number, delay = 0): void => {
+    tone.notes.forEach((frequency, index) => {
+      if (frequency === 0) return
+      const at = audio.currentTime + 0.005 + delay + index * tone.noteS
+      const oscillator = audio.createOscillator()
+      oscillator.type = tone.type
+      oscillator.frequency.setValueAtTime(frequency, at)
+      oscillator.connect(envelope(audio, level * tone.gain, at, tone.noteS * 1.6))
+      oscillator.start(at)
+      oscillator.stop(at + tone.noteS * 1.7)
+    })
+  }
+
+  const play = (sound: PlaySound): void => {
+    const settings = options.settings()
+    const wanted = isAlertSound(sound) ? settings.alertSounds : settings.moveSounds
+    if (!wanted || settings.volume <= 0) return
+    const audio = ensureContext()
+    if (audio === null) return
+    if (audio.state === 'suspended') void audio.resume()
+
+    const level = (settings.volume / 100) * STYLE_GAIN[settings.style]
+    const knockSpec = KNOCKS[sound]
+    if (knockSpec !== undefined) {
+      knock(audio, knockSpec, level * knockSpec.gain * 0.8)
+      return
+    }
+    const tone = TONES[sound]
+    if (tone !== undefined) ring(audio, tone, level * 0.3)
+  }
+
+  return {
+    play,
+
+    playMove: (move, you) => {
+      const alert = alertForMove(move, you)
+      if (alert !== undefined && options.settings().alertSounds) play(alert)
+      else play(soundForMove({ ...move, isCheck: false }))
     },
 
     close: () => {

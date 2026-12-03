@@ -61,6 +61,13 @@
   --sidebar: #dfe3e1;
   --radius: 0.5rem;
 
+  /* The accent picker's swatches: fixed in both modes, so every option reads at once. */
+  --swatch-green: #3f7a33;
+  --swatch-blue: #2f62b8;
+  --swatch-violet: #6a3fb0;
+  --swatch-amber: #b0761f;
+  --swatch-rose: #b8335f;
+
   /* board-native additions */
   --cand-a: #2f6fc7;
   --cand-b: #b57a0a;
@@ -182,6 +189,202 @@
   --vb-ctl-white: rgba(111, 174, 91, 0.34);
   --vb-ctl-black: rgba(52, 184, 204, 0.34);
   --vb-ctl-contested: rgba(245, 190, 60, 0.4);
+}
+
+/* App accent themes (Settings → Appearance → Accent). Green is the default above; each
+   accent re-tints the brand colour and the faintly tinted neutrals, never the semantic
+   colours (move quality, success, danger) or the board. */
+[data-accent='blue'] {
+  --background: #dfe1e3;
+  --card: #f8f8f9;
+  --popover: #f8f8f9;
+  --primary: #33527a;
+  --primary-foreground: #ffffff;
+  --secondary: #eeeff1;
+  --muted: #eeeff1;
+  --muted-foreground: #565d65;
+  --accent: #e2e6eb;
+  --accent-foreground: #264063;
+  --border: #d1d4d7;
+  --input: #bfc3c8;
+  --ring: #33527a;
+  --cta: #33527a;
+  --cta-strong: #264063;
+  --cta-soft: rgba(51, 82, 122, 0.11);
+  --sidebar: #dfe1e3;
+  --chk: rgba(40, 53, 70, 0.055);
+  --frame: #ecedee;
+  --faint: #7d848c;
+  --engine: #333a42;
+  --engine-foreground: #d3dae2;
+}
+.dark[data-accent='blue'] {
+  --background: #0d0f12;
+  --card: #181b20;
+  --popover: #181b20;
+  --primary: #5b7fae;
+  --primary-foreground: #090e14;
+  --secondary: #1d2126;
+  --muted: #1d2126;
+  --muted-foreground: #9aa1aa;
+  --accent: #242b34;
+  --accent-foreground: #7799c6;
+  --border: #262b31;
+  --input: #31373e;
+  --ring: #5b7fae;
+  --cta: #5b7fae;
+  --cta-strong: #3c5e8a;
+  --cta-soft: rgba(91, 127, 174, 0.14);
+  --sidebar: #0d0f12;
+  --chk: rgba(91, 127, 174, 0.07);
+  --frame: #121519;
+  --faint: #6f7680;
+  --engine: #2b323a;
+  --engine-foreground: #cfd6e0;
+}
+[data-accent='violet'] {
+  --background: #e0dfe3;
+  --card: #f8f8f9;
+  --popover: #f8f8f9;
+  --primary: #4d337a;
+  --primary-foreground: #ffffff;
+  --secondary: #efeef1;
+  --muted: #efeef1;
+  --muted-foreground: #5c5665;
+  --accent: #e5e2eb;
+  --accent-foreground: #3c2663;
+  --border: #d3d1d7;
+  --input: #c2bfc8;
+  --ring: #4d337a;
+  --cta: #4d337a;
+  --cta-strong: #3c2663;
+  --cta-soft: rgba(77, 51, 122, 0.11);
+  --sidebar: #e0dfe3;
+  --chk: rgba(51, 40, 70, 0.055);
+  --frame: #edecee;
+  --faint: #837d8c;
+  --engine: #393342;
+  --engine-foreground: #d8d3e2;
+}
+.dark[data-accent='violet'] {
+  --background: #0f0d12;
+  --card: #1b1820;
+  --popover: #1b1820;
+  --primary: #795bae;
+  --primary-foreground: #0d0914;
+  --secondary: #201d26;
+  --muted: #201d26;
+  --muted-foreground: #a09aaa;
+  --accent: #2a2434;
+  --accent-foreground: #9477c6;
+  --border: #2a2631;
+  --input: #36313e;
+  --ring: #795bae;
+  --cta: #795bae;
+  --cta-strong: #593c8a;
+  --cta-soft: rgba(121, 91, 174, 0.14);
+  --sidebar: #0f0d12;
+  --chk: rgba(121, 91, 174, 0.07);
+  --frame: #151219;
+  --faint: #756f80;
+  --engine: #312b3a;
+  --engine-foreground: #d5cfe0;
+}
+[data-accent='amber'] {
+  --background: #e3e1df;
+  --card: #f9f9f8;
+  --popover: #f9f9f8;
+  --primary: #7a5e33;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f0ee;
+  --muted: #f1f0ee;
+  --muted-foreground: #655f56;
+  --accent: #ebe7e2;
+  --accent-foreground: #634b26;
+  --border: #d7d5d1;
+  --input: #c8c4bf;
+  --ring: #7a5e33;
+  --cta: #7a5e33;
+  --cta-strong: #634b26;
+  --cta-soft: rgba(122, 94, 51, 0.11);
+  --sidebar: #e3e1df;
+  --chk: rgba(70, 58, 40, 0.055);
+  --frame: #eeedec;
+  --faint: #8c867d;
+  --engine: #423c33;
+  --engine-foreground: #e2dcd3;
+}
+.dark[data-accent='amber'] {
+  --background: #12100d;
+  --card: #201d18;
+  --popover: #201d18;
+  --primary: #ae8d5b;
+  --primary-foreground: #141009;
+  --secondary: #26221d;
+  --muted: #26221d;
+  --muted-foreground: #aaa49a;
+  --accent: #342e24;
+  --accent-foreground: #c6a677;
+  --border: #312d26;
+  --input: #3e3931;
+  --ring: #ae8d5b;
+  --cta: #ae8d5b;
+  --cta-strong: #8a6b3c;
+  --cta-soft: rgba(174, 141, 91, 0.14);
+  --sidebar: #12100d;
+  --chk: rgba(174, 141, 91, 0.07);
+  --frame: #191612;
+  --faint: #80796f;
+  --engine: #3a342b;
+  --engine-foreground: #e0d9cf;
+}
+[data-accent='rose'] {
+  --background: #e3dfe0;
+  --card: #f9f8f8;
+  --popover: #f9f8f8;
+  --primary: #7a3346;
+  --primary-foreground: #ffffff;
+  --secondary: #f1eeef;
+  --muted: #f1eeef;
+  --muted-foreground: #65565a;
+  --accent: #ebe2e4;
+  --accent-foreground: #632636;
+  --border: #d7d1d3;
+  --input: #c8bfc1;
+  --ring: #7a3346;
+  --cta: #7a3346;
+  --cta-strong: #632636;
+  --cta-soft: rgba(122, 51, 70, 0.11);
+  --sidebar: #e3dfe0;
+  --chk: rgba(70, 40, 48, 0.055);
+  --frame: #eeeced;
+  --faint: #8c7d81;
+  --engine: #423337;
+  --engine-foreground: #e2d3d7;
+}
+.dark[data-accent='rose'] {
+  --background: #120d0e;
+  --card: #20181a;
+  --popover: #20181a;
+  --primary: #ae5b71;
+  --primary-foreground: #14090c;
+  --secondary: #261d1f;
+  --muted: #261d1f;
+  --muted-foreground: #aa9a9e;
+  --accent: #342428;
+  --accent-foreground: #c6778c;
+  --border: #312629;
+  --input: #3e3134;
+  --ring: #ae5b71;
+  --cta: #ae5b71;
+  --cta-strong: #8a3c51;
+  --cta-soft: rgba(174, 91, 113, 0.14);
+  --sidebar: #120d0e;
+  --chk: rgba(174, 91, 113, 0.07);
+  --frame: #191214;
+  --faint: #806f74;
+  --engine: #3a2b2f;
+  --engine-foreground: #e0cfd4;
 }
 
 [data-board='walnut'] {

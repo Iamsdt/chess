@@ -1,4 +1,4 @@
-import { cn } from '@/design'
+import { ACCENT_THEMES, cn, type AccentTheme } from '@/design'
 
 import type { ReactNode } from 'react'
 
@@ -127,6 +127,58 @@ export function Seg<T extends string>({
           )}
         >
           {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Each accent's swatch: its light-mode brand colour, fixed so the picker shows all five at once. */
+const ACCENT_SWATCH: Readonly<Record<AccentTheme, string>> = {
+  green: 'var(--swatch-green)',
+  blue: 'var(--swatch-blue)',
+  violet: 'var(--swatch-violet)',
+  amber: 'var(--swatch-amber)',
+  rose: 'var(--swatch-rose)',
+}
+
+const ACCENT_LABEL: Readonly<Record<AccentTheme, string>> = {
+  green: 'Green',
+  blue: 'Blue',
+  violet: 'Violet',
+  amber: 'Amber',
+  rose: 'Rose',
+}
+
+export function AccentPicker({
+  value,
+  onChange,
+}: {
+  readonly value: AccentTheme
+  readonly onChange: (next: AccentTheme) => void
+}) {
+  return (
+    <div role="group" aria-label="Accent" className="flex items-center gap-1.5">
+      {ACCENT_THEMES.map((accent) => (
+        <button
+          key={accent}
+          type="button"
+          aria-label={ACCENT_LABEL[accent]}
+          title={ACCENT_LABEL[accent]}
+          aria-pressed={value === accent}
+          onClick={() => {
+            onChange(accent)
+          }}
+          className={cn(
+            'grid size-8 cursor-pointer place-items-center rounded-full ring-offset-2 ring-offset-card transition-shadow',
+            value === accent ? 'ring-2 ring-foreground' : 'hover:ring-2 hover:ring-border',
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className="size-6 rounded-full"
+            style={{ backgroundColor: ACCENT_SWATCH[accent] }}
+          />
         </button>
       ))}
     </div>

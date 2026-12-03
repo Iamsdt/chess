@@ -196,7 +196,6 @@ export function CoachPanel({
 }: CoachPanelProps) {
   const [spoilerGuard, setSpoilerGuard] = useState(defaultSpoilerGuard)
   const [allowEngineLines, setAllowEngineLines] = useState(defaultAllowEngineLines)
-  const [blunderWarning, setBlunderWarning] = useState(false)
   const [memoryOpen, setMemoryOpen] = useState(false)
 
   const fullContext = useMemo<CoachContext>(
@@ -347,8 +346,6 @@ export function CoachPanel({
           onSpoilerGuardChange={setSpoilerGuard}
           allowEngineLines={allowEngineLines}
           onAllowEngineLinesChange={setAllowEngineLines}
-          blunderWarning={blunderWarning}
-          onBlunderWarningChange={setBlunderWarning}
         />
         <MemorySheet
           open={memoryOpen}

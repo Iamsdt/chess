@@ -116,8 +116,25 @@ export function flaggedAt(clock: ClockState, at: Timestamp): Color | null {
   return remainingAt(clock, clock.runningFor, at) <= 0 ? clock.runningFor : null
 }
 
-export function isLowTime(clock: ClockState, color: Color, at: Timestamp): boolean {
-  return clock.timed && remainingAt(clock, color, at) <= LOW_TIME_MS
+export function isLowTime(
+  clock: ClockState,
+  color: Color,
+  at: Timestamp,
+  thresholdMs: DurationMs = LOW_TIME_MS,
+): boolean {
+  return clock.timed && remainingAt(clock, color, at) <= thresholdMs
+}
+
+/** The "one minute left" alert. */
+export const ALERT_TIME_MS = 60_000
+
+/**
+ * When the low-time alert sounds: a minute left, unless the game is so short that a minute is
+ * most of it (a 1- or 2-minute game would beep from the first move); then the urgent 30 s.
+ */
+export function alertThresholdMs(control: TimeControl): DurationMs {
+  if (control.kind !== 'increment') return LOW_TIME_MS
+  return (control.initialMs > ALERT_TIME_MS * 2 ? ALERT_TIME_MS : LOW_TIME_MS)
 }
 
 /** `9:12`, or `0:08.4` once every tenth matters. Why here: the clock strip and the

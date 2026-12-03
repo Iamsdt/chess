@@ -7,12 +7,12 @@ import { now } from '@/domain'
 import type { Settings, Timestamp, Uci } from '@/domain'
 import { scoreToMoverCentipawns } from '@/engine'
 
-import { isLowTime } from './clock'
+import { alertThresholdMs, isLowTime } from './clock'
 import { settleFinishedGame } from './finish-game'
 import { isEnginesTurn, isYourTurn, playReducer } from './machine'
 import { defaultPlayStorage, loadResumableGame, saveGame } from './persistence'
 import { usePlayPorts } from './ports'
-import { createSoundPlayer, soundForMove } from './sounds'
+import { createSoundPlayer } from './sounds'
 import { chooseOpponentMove, planStrength, respondToDrawOffer } from './strength'
 
 import type { PlayEvent, PlayState } from './machine'
@@ -347,7 +347,7 @@ export function usePlayGame(options: UsePlayGameOptions = {}): PlayGameControlle
     soundedPly.current = playedPly
     if (rewound) return
     const move = state.game.history[playedPly - 1]
-    if (move !== undefined) soundsRef.current?.play(soundForMove(move))
+    if (move !== undefined) soundsRef.current?.playMove(move, state.config.youPlay)
   }, [playedPly, state])
 
   const phase = state?.phase ?? null
@@ -358,7 +358,7 @@ export function usePlayGame(options: UsePlayGameOptions = {}): PlayGameControlle
   const lowTime =
     state !== null &&
     state.phase === 'playing' &&
-    isLowTime(state.clock, state.config.youPlay, nowMs)
+    isLowTime(state.clock, state.config.youPlay, nowMs, alertThresholdMs(state.config.timeControl))
   const warnedLowTime = useRef(false)
   useEffect(() => {
     if (!lowTime) {

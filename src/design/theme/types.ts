@@ -27,11 +27,22 @@ export const PIECE_SETS = [
   'alpha',
 ] as const satisfies readonly PieceSet[]
 
+/** The app's brand colour. `green` is the stylesheet's default; the rest re-tint it. */
+export type AccentTheme = 'green' | 'blue' | 'violet' | 'amber' | 'rose'
+export const ACCENT_THEMES = [
+  'green',
+  'blue',
+  'violet',
+  'amber',
+  'rose',
+] as const satisfies readonly AccentTheme[]
+
 /** Keys shared with the prototype — changing them would orphan a user's saved look. */
 export const STORAGE_KEYS = {
   theme: 'ck-theme',
   board: 'ck-board',
   pieceSet: 'ck-set',
+  accent: 'ck-accent',
 } as const
 
 export interface ThemeContextValue {
@@ -46,4 +57,6 @@ export interface ThemeContextValue {
   setBoard: (board: BoardTheme) => void
   pieceSet: PieceSet
   setPieceSet: (pieceSet: PieceSet) => void
+  accent: AccentTheme
+  setAccent: (accent: AccentTheme) => void
 }

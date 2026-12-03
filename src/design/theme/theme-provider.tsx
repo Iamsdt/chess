@@ -1,16 +1,25 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import {
+  readStoredAccent,
   readStoredBoard,
   readStoredPieceSet,
   readStoredTheme,
+  writeStoredAccent,
   writeStoredBoard,
   writeStoredPieceSet,
   writeStoredTheme,
 } from './storage'
 import { ThemeContext } from './theme-context'
 
-import type { BoardTheme, PieceSet, ResolvedTheme, ThemeContextValue, ThemeMode } from './types'
+import type {
+  AccentTheme,
+  BoardTheme,
+  PieceSet,
+  ResolvedTheme,
+  ThemeContextValue,
+  ThemeMode,
+} from './types'
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'
 
@@ -36,6 +45,7 @@ export function ThemeProvider({ children, defaultTheme = 'system' }: ThemeProvid
   const [theme, setThemeState] = useState<ThemeMode>(() => readStoredTheme() ?? defaultTheme)
   const [board, setBoardState] = useState<BoardTheme>(readStoredBoard)
   const [pieceSet, setPieceSetState] = useState<PieceSet>(readStoredPieceSet)
+  const [accent, setAccentState] = useState<AccentTheme>(readStoredAccent)
   const [systemPrefersDark, setSystemPrefersDark] = useState(
     () => darkMediaQuery()?.matches ?? false,
   )
@@ -67,6 +77,17 @@ export function ThemeProvider({ children, defaultTheme = 'system' }: ThemeProvid
     else root.dataset.board = board
   }, [board])
 
+  useEffect(() => {
+    const root = document.documentElement
+    if (accent === 'green') root.removeAttribute('data-accent')
+    else root.dataset.accent = accent
+  }, [accent])
+
+  const setAccent = useCallback((next: AccentTheme) => {
+    writeStoredAccent(next)
+    setAccentState(next)
+  }, [])
+
   const setTheme = useCallback((next: ThemeMode) => {
     writeStoredTheme(next)
     setThemeState(next)
@@ -96,8 +117,21 @@ export function ThemeProvider({ children, defaultTheme = 'system' }: ThemeProvid
       setBoard,
       pieceSet,
       setPieceSet,
+      accent,
+      setAccent,
     }),
-    [theme, resolvedTheme, setTheme, toggleTheme, board, setBoard, pieceSet, setPieceSet],
+    [
+      theme,
+      resolvedTheme,
+      setTheme,
+      toggleTheme,
+      board,
+      setBoard,
+      pieceSet,
+      setPieceSet,
+      accent,
+      setAccent,
+    ],
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

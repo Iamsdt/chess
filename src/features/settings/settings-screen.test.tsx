@@ -266,9 +266,9 @@ describe('SettingsScreen', () => {
       await setUp('qwen3:8b')
       fireEvent.click(screen.getByRole('button', { name: 'Test connection' }))
       await waitFor(() => {
-        expect(screen.getByRole('status')).toHaveTextContent(
-          'Connected. 2 models available, including qwen3:8b.',
-        )
+        expect(
+          within(screen.getByRole('region', { name: 'Sage model' })).getByRole('status'),
+        ).toHaveTextContent('Connected. 2 models available, including qwen3:8b.')
       }, SLOW)
       expect(fetchMock.mock.calls[0]?.[0]).toBe('http://localhost:11434/v1/models')
     })

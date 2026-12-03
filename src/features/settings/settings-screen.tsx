@@ -24,6 +24,7 @@ import type {
   ThemeMode,
 } from '@/domain'
 
+import { AppearancePreview } from './appearance-preview'
 import { SageModelCard } from './sage-model-card'
 import {
   changeProfile,
@@ -32,7 +33,7 @@ import {
   importBackupFile,
   wipeEverything,
 } from './settings-actions'
-import { Card, Row, Seg, StatusPill } from './settings-parts'
+import { AccentPicker, Card, Row, Seg, StatusPill } from './settings-parts'
 
 const THEME_OPTIONS: readonly { value: ThemeMode; label: string }[] = [
   { value: 'system', label: 'System' },
@@ -113,7 +114,16 @@ export function SettingsScreen() {
     window.history.replaceState(window.history.state, '', `#${found.id}`)
   }
 
-  const { theme, setTheme, board: boardTheme, setBoard, pieceSet, setPieceSet } = useTheme()
+  const {
+    theme,
+    setTheme,
+    board: boardTheme,
+    setBoard,
+    pieceSet,
+    setPieceSet,
+    accent,
+    setAccent,
+  } = useTheme()
   const settings = useSettings()
   const profile = useProfile()
   const importInput = useRef<HTMLInputElement>(null)
@@ -265,6 +275,14 @@ export function SettingsScreen() {
                   }}
                 />
               </Row>
+              <Row title="Accent" hint="The app's colour: buttons, highlights, tints.">
+                <AccentPicker
+                  value={accent}
+                  onChange={(next) => {
+                    setAccent(next)
+                  }}
+                />
+              </Row>
               <Row title="Board" hint="Square colours.">
                 <Seg
                   label="Board"
@@ -287,7 +305,7 @@ export function SettingsScreen() {
                   }}
                 />
               </Row>
-              <Row title="Move sounds" hint="A soft click on every move.">
+              <Row title="Move sounds" hint="A soft knock on every move, both sides.">
                 <Seg
                   label="Move sounds"
                   value={flag(sound.moveSounds)}
@@ -297,13 +315,22 @@ export function SettingsScreen() {
                   }}
                 />
               </Row>
-            </Card>
-
-            <Card title="Engine">
-              <Row title="Stockfish" hint="Runs in a web worker on this device.">
-                <StatusPill ok={false}>Starts when needed</StatusPill>
+              <Row
+                title="Alert sounds"
+                hint="Check, a piece of yours taken, one minute left, game over."
+              >
+                <Seg
+                  label="Alert sounds"
+                  value={flag(sound.alertSounds)}
+                  options={ON_OFF}
+                  onChange={(next) => {
+                    saveSound({ alertSounds: next === 'on' })
+                  }}
+                />
               </Row>
             </Card>
+
+            <AppearancePreview boardTheme={boardTheme} pieceSet={pieceSet} sound={sound} />
           </div>
         </TabsContent>
 
@@ -396,6 +423,12 @@ export function SettingsScreen() {
               <p className="text-[13px] text-muted-foreground">
                 Games, solved puzzles and settings live in this browser only.
               </p>
+            </Card>
+
+            <Card title="Engine">
+              <Row title="Stockfish" hint="Runs in a web worker on this device.">
+                <StatusPill ok={false}>Starts when needed</StatusPill>
+              </Row>
             </Card>
           </div>
         </TabsContent>

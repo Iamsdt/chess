@@ -1,7 +1,9 @@
 import {
+  ACCENT_THEMES,
   BOARD_THEMES,
   PIECE_SETS,
   STORAGE_KEYS,
+  type AccentTheme,
   type BoardTheme,
   type PieceSet,
   type ThemeMode,
@@ -53,4 +55,14 @@ export function readStoredPieceSet(): PieceSet {
 
 export function writeStoredPieceSet(pieceSet: PieceSet): void {
   write(STORAGE_KEYS.pieceSet, pieceSet)
+}
+
+export function readStoredAccent(): AccentTheme {
+  const value = read(STORAGE_KEYS.accent)
+  return ACCENT_THEMES.find((accent) => accent === value) ?? 'green'
+}
+
+/** `green` is the unset default, so the stylesheet's own tokens apply. */
+export function writeStoredAccent(accent: AccentTheme): void {
+  write(STORAGE_KEYS.accent, accent === 'green' ? null : accent)
 }

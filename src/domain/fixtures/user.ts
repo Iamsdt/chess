@@ -60,6 +60,7 @@ export function makeSettings(overrides?: Partial<Settings>): Settings {
         moveSounds: true,
         volume: 60,
         style: 'wood',
+        alertSounds: true,
         lowTimeWarning: true,
         celebrations: false,
       },

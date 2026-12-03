@@ -20,6 +20,8 @@
             saved === 'dark' ||
             (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
           if (dark) document.documentElement.classList.add('dark')
+          var accent = localStorage.getItem('ck-accent')
+          if (accent) document.documentElement.dataset.accent = accent
         } catch {}
       })()
     </script>

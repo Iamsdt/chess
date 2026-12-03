@@ -108,7 +108,10 @@ export const BoardSettingsSchema = z.object({
 export type BoardSettings = z.infer<typeof BoardSettingsSchema>
 
 export const SoundSettingsSchema = z.object({
+  /** A knock on every move, either side's. */
   moveSounds: z.boolean().default(true),
+  /** Notification sounds: check, a piece of yours taken, a minute left, the game ending. */
+  alertSounds: z.boolean().default(true),
   volume: z.number().int().min(0).max(100).default(60),
   style: SoundStyleSchema.default('wood'),
   lowTimeWarning: z.boolean().default(true),
