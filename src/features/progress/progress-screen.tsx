@@ -442,6 +442,7 @@ export function ProgressScreen() {
 
   const header = (
     <PageHeader
+      compact
       title="Growth"
       description="Only you against you. No leaderboards, ever."
       actions={
@@ -469,9 +470,9 @@ export function ProgressScreen() {
 
   if (model === undefined) {
     return (
-      <div className="page pb-12" aria-busy="true">
+      <div className="page pb-8 lg:py-5" aria-busy="true">
         {header}
-        <p className="mt-8 text-sm text-muted-foreground">Gathering your practice…</p>
+        <p className="mt-6 text-sm text-muted-foreground">Gathering your practice…</p>
       </div>
     )
   }
@@ -500,9 +501,11 @@ export function ProgressScreen() {
     .filter((skill) => !strongest.includes(skill) || model.skills.length <= 3)
     .slice(0, 3)
   const radarSummary = `Theme mastery. ${model.skills.map((skill) => `${themeLabel(skill.theme)} ${String(skill.score)}`).join(', ')}.`
+  const windowLabel =
+    timeRange === 'all' ? 'All time' : timeRange === '30d' ? 'Last 30 days' : 'Last 90 days'
 
   return (
-    <div className="page pb-12">
+    <div className="page pb-8 lg:py-5">
       <style>{`
         @keyframes garden-sway {
           0%, 100% { transform: rotate(-1.5deg); }
@@ -519,18 +522,17 @@ export function ProgressScreen() {
 
       {header}
 
-      {/* Garden Hero */}
-      <section className="card mt-6 overflow-hidden" aria-labelledby="garden-h">
-        <div className="grid gap-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-          <div className="relative flex flex-col bg-accent/60 p-4 sm:p-6">
-            <span className="badge badge-reward self-start">
+      <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        {/* Garden: the one picture on the page, kept to a single compact card. */}
+        <section className="card flex overflow-hidden max-sm:flex-col" aria-labelledby="garden-h">
+          <div className="relative flex shrink-0 flex-col items-center justify-center bg-accent/60 p-3 sm:w-40">
+            <span className="badge badge-reward absolute top-2.5 left-2.5">
               <Flame className="size-3.5" aria-hidden="true" />
               {streakDays}-day streak
             </span>
-
             <svg
               viewBox="70 14 220 186"
-              className="mx-auto my-auto w-full max-w-[280px] pt-2 sm:max-w-[360px]"
+              className="mt-6 w-full max-w-[150px]"
               role="img"
               aria-label={gardenAlt}
             >
@@ -622,29 +624,23 @@ export function ProgressScreen() {
                 opacity=".5"
               />
             </svg>
-            <p className="text-center text-xs text-muted-foreground">
-              {garden.next === undefined
-                ? 'Fully grown. It stays that way as long as you keep visiting.'
-                : `Dashed outline: what it becomes at ${garden.next.label}`}
-            </p>
           </div>
 
-          <div className="flex flex-col p-4 sm:p-6">
+          <div className="flex min-w-0 flex-1 flex-col p-4">
             <p className="eyebrow">Your chess garden · Level {garden.level}</p>
-            <h2 id="garden-h" className="mt-1 text-2xl leading-tight font-bold sm:text-[28px]">
+            <h2 id="garden-h" className="mt-0.5 text-lg leading-snug font-bold">
               {garden.practicedDays === 0
                 ? 'A seed, waiting for its first day'
                 : garden.next === undefined
                   ? `${stage?.label ?? 'Tree'}, fully grown`
                   : `${stage?.label ?? 'Seed'}, ${String(garden.daysToNext)} days from ${garden.next.label.toLowerCase()}`}
             </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              It grows with steady practice, not with wins. Missed days don&apos;t kill it. A freeze
-              keeps it watered.
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              It grows with steady practice, not with wins. Missed days don&apos;t kill it.
             </p>
 
             <ol
-              className="mt-5 grid grid-cols-5 gap-1 text-center text-[11px] font-medium"
+              className="mt-3 grid grid-cols-5 gap-1 text-center text-[10.5px] font-medium"
               aria-label="Garden stages"
             >
               {GARDEN_STAGES.map((entry, index) => {
@@ -655,19 +651,19 @@ export function ProgressScreen() {
                   <li key={entry.id} aria-current={current ? 'step' : undefined}>
                     <span
                       className={cn(
-                        'mx-auto grid size-8 place-items-center rounded-full sm:size-9',
+                        'mx-auto grid size-7 place-items-center rounded-full',
                         reached && 'bg-primary text-primary-foreground',
-                        current && 'border-[2.5px] border-cta bg-card text-cta',
+                        current && 'border-2 border-cta bg-card text-cta',
                         !reached &&
                           !current &&
                           'border border-dashed bg-card text-muted-foreground',
                       )}
                     >
-                      <Icon className="size-3.5 sm:size-4" aria-hidden="true" />
+                      <Icon className="size-3.5" aria-hidden="true" />
                     </span>
                     <span
                       className={cn(
-                        'mt-1.5 block',
+                        'mt-1 block',
                         current && 'font-semibold text-cta',
                         !reached && !current && 'text-muted-foreground',
                       )}
@@ -680,8 +676,8 @@ export function ProgressScreen() {
             </ol>
 
             {garden.next !== undefined && stage !== undefined && (
-              <div className="mt-6">
-                <div className="flex items-center justify-between text-sm">
+              <div className="mt-3">
+                <div className="flex items-center justify-between text-xs">
                   <span className="font-medium">To {garden.next.label}</span>
                   <span className="text-muted-foreground">
                     <span className="font-semibold text-foreground">
@@ -696,93 +692,91 @@ export function ProgressScreen() {
                   aria-valuemin={0}
                   aria-valuemax={garden.next.days}
                   aria-label={`Practice days to ${garden.next.label}`}
-                  className="progress mt-2 h-2.5"
+                  className="progress mt-1.5 h-2"
                 >
                   <span className="bg-cta" style={{ width: `${String(progressPercent)}%` }} />
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {garden.daysToNext} more {garden.daysToNext === 1 ? 'day' : 'days'}.
-                  {streak !== undefined && streak.freezesAvailable > 0
-                    ? ` ${String(streak.freezesAvailable)} ${streak.freezesAvailable === 1 ? 'freeze' : 'freezes'} saved in case life gets busy.`
-                    : ''}
-                </p>
               </div>
             )}
 
-            <p className="mt-4 flex items-center gap-2 text-sm" data-testid="garden-water">
-              <Droplets
-                className={cn('size-4', garden.watered ? 'text-sky-ink' : 'text-muted-foreground')}
-                aria-hidden="true"
-              />
-              {garden.watered
-                ? 'Watered today: you reached your daily goal.'
-                : garden.minutesToWater > 0
-                  ? `${String(garden.minutesToWater)} more ${garden.minutesToWater === 1 ? 'minute' : 'minutes'} of practice waters it today.`
-                  : 'Any practice today keeps it growing.'}
-            </p>
-
-            <div className="mt-auto flex flex-col gap-3 pt-6 sm:flex-row sm:flex-wrap sm:items-center">
-              <Button asChild className="btn-cta min-h-[44px] w-full sm:w-auto">
-                <Link to="/">
-                  <Droplets className="size-[18px]" aria-hidden="true" />
-                  Water it today
-                </Link>
-              </Button>
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+              <p className="flex min-w-0 items-center gap-1.5 text-xs" data-testid="garden-water">
+                <Droplets
+                  className={cn(
+                    'size-3.5 shrink-0',
+                    garden.watered ? 'text-sky-ink' : 'text-muted-foreground',
+                  )}
+                  aria-hidden="true"
+                />
+                {garden.watered
+                  ? 'Watered today: you reached your daily goal.'
+                  : garden.minutesToWater > 0
+                    ? `${String(garden.minutesToWater)} more ${garden.minutesToWater === 1 ? 'minute' : 'minutes'} of practice waters it today.`
+                    : 'Any practice today keeps it growing.'}
+              </p>
+              {garden.watered ? null : (
+                <Button asChild size="sm" className="btn-cta">
+                  <Link to="/">
+                    <Droplets className="size-3.5" aria-hidden="true" />
+                    Water it today
+                  </Link>
+                </Button>
+              )}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* You vs You Metrics */}
-      <section className="@container mt-8" aria-labelledby="vs-h">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="vs-h" className="text-xl font-bold">
-            You vs you,{' '}
-            {timeRange === '30d'
-              ? '30 days ago'
-              : timeRange === '90d'
-                ? '90 days ago'
-                : 'from the start'}
-          </h2>
-          <span className="text-xs text-muted-foreground">
-            {dateRangeLabel(timeRange, model.window.from, model.window.to)}
-          </span>
-        </div>
+        {/* You vs You Metrics */}
+        <section className="flex flex-col" aria-labelledby="vs-h">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="vs-h" className="text-sm font-bold">
+              You vs you,{' '}
+              {timeRange === '30d'
+                ? '30 days ago'
+                : timeRange === '90d'
+                  ? '90 days ago'
+                  : 'from the start'}
+            </h2>
+            <span className="text-xs text-muted-foreground">
+              {dateRangeLabel(timeRange, model.window.from, model.window.to)}
+            </span>
+          </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6 @[520px]:grid-cols-3 @[980px]:grid-cols-6">
-          {model.metrics.map((metric) => (
-            <div key={metric.label} className="card p-3 sm:p-4">
-              <div className="label truncate text-[11px] sm:text-xs">{metric.label}</div>
-              <div className="mt-1 font-display text-xl font-bold tabular-nums sm:text-2xl">
-                {metric.value}
+          <div className="mt-2 grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3">
+            {model.metrics.map((metric) => (
+              <div key={metric.label} className="card flex flex-col justify-center px-3 py-2.5">
+                <div className="label truncate text-[11px]">{metric.label}</div>
+                <div className="mt-0.5 font-display text-xl font-bold tabular-nums">
+                  {metric.value}
+                </div>
+                <div
+                  className={cn(
+                    'flex items-center gap-1 truncate text-[11px] font-medium',
+                    metric.tone === 'success' ? 'text-success' : 'text-muted-foreground',
+                  )}
+                >
+                  {metric.icon === 'up' && (
+                    <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  {metric.icon === 'down' && (
+                    <ArrowDownRight className="size-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  {metric.icon === 'rotate' && (
+                    <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="truncate">{metric.delta}</span>
+                </div>
               </div>
-              <div
-                className={cn(
-                  'mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium sm:text-xs',
-                  metric.tone === 'success' ? 'text-success' : 'text-muted-foreground',
-                )}
-              >
-                {metric.icon === 'up' && (
-                  <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
-                )}
-                {metric.icon === 'down' && (
-                  <ArrowDownRight className="size-3.5 shrink-0" aria-hidden="true" />
-                )}
-                {metric.icon === 'rotate' && (
-                  <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
-                )}
-                <span className="truncate">{metric.delta}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      </div>
 
-      {/* Charts */}
-      <section className="mt-6 grid gap-4 lg:grid-cols-2" aria-label="Rating charts">
+      {/* Charts and the skill map, side by side */}
+      <div className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         <LineChart
           title="Puzzle rating"
-          caption={`${timeRange === 'all' ? 'All time' : timeRange === '30d' ? 'Last 30 days' : 'Last 90 days'} · ${String(model.puzzleCount)} rated puzzles`}
+          caption={`${windowLabel} · ${String(model.puzzleCount)} rated puzzles`}
           badge={puzzleRange?.icon === 'none' ? undefined : puzzleRange?.delta.split(' ')[0]}
           chart={model.puzzleChart}
           colour="var(--q-best)"
@@ -798,7 +792,7 @@ export function ProgressScreen() {
         />
         <LineChart
           title="Game accuracy"
-          caption={`${timeRange === 'all' ? 'All time' : timeRange === '30d' ? 'Last 30 days' : 'Last 90 days'} · ${String(model.gameCount)} reviewed games`}
+          caption={`${windowLabel} · ${String(model.gameCount)} reviewed games`}
           badge={undefined}
           chart={model.accuracyChart}
           colour="var(--sky-ink)"
@@ -812,31 +806,23 @@ export function ProgressScreen() {
           empty="Review a game and its accuracy is plotted here."
           valueLabel="Accuracy (%)"
         />
-      </section>
 
-      {/* Skills */}
-      <section
-        className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
-        aria-labelledby="skills-h"
-      >
-        <div className="card p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <section className="card p-4 md:col-span-2 lg:col-span-1" aria-labelledby="skills-h">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 id="skills-h" className="text-base font-bold">
+              <h2 id="skills-h" className="text-sm font-bold">
                 Skill map
               </h2>
-              <p className="text-xs text-muted-foreground">
-                Puzzle themes you practise most, by first-try solves
-              </p>
+              <p className="text-xs text-muted-foreground">Puzzle themes, by first-try solves</p>
             </div>
             {model.radar?.previous !== undefined && (
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-4 rounded-sm bg-q-best/40 ring-1 ring-q-best" />
+              <div className="flex items-center gap-2.5 text-[11px] text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-3.5 rounded-sm bg-q-best/40 ring-1 ring-q-best" />
                   Now
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-0 w-4 border-t-2 border-dashed border-muted-foreground" />
+                <span className="flex items-center gap-1">
+                  <span className="h-0 w-3.5 border-t-2 border-dashed border-muted-foreground" />
                   Before
                 </span>
               </div>
@@ -846,7 +832,7 @@ export function ProgressScreen() {
           {model.radar !== undefined ? (
             <Radar radar={model.radar} summary={radarSummary} />
           ) : (
-            <p className="mt-4 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+            <p className="mt-3 rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">
               {model.skills.length === 0
                 ? 'Practise a few puzzles in three different themes and your map takes shape.'
                 : 'Practise one more theme and your map takes shape.'}
@@ -866,72 +852,187 @@ export function ProgressScreen() {
               empty="No themes yet."
             />
           )}
+        </section>
+      </div>
 
-          {model.skills.length > 0 && (
-            <dl className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
-              {model.skills.map((skill) => (
-                <div key={skill.theme} className="rounded-lg bg-muted/60 p-2">
-                  <dt className="text-muted-foreground">{themeLabel(skill.theme)}</dt>
-                  <dd className="font-semibold text-foreground">{skillDelta(skill)}</dd>
+      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        {/* Heatmap */}
+        <section className="card p-4" aria-labelledby="heat-h">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 id="heat-h" className="text-sm font-bold">
+                Practice, last 16 weeks
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {heatmap.practicedDays} days practised · longest streak {heatmap.longestStreak} days
+                · {heatmap.freezesUsed} {heatmap.freezesUsed === 1 ? 'freeze' : 'freezes'} used
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1 text-[10.5px] text-muted-foreground">
+              Less
+              <span className="size-2.5 rounded-[3px] bg-muted" />
+              <span className="size-2.5 rounded-[3px] bg-q-best/25" />
+              <span className="size-2.5 rounded-[3px] bg-q-best/50" />
+              <span className="size-2.5 rounded-[3px] bg-q-best/75" />
+              <span className="size-2.5 rounded-[3px] bg-q-best" />
+              More
+              <span className="ml-1.5 size-2.5 rounded-[3px] bg-sky ring-1 ring-sky-ink/30 ring-inset" />
+              Freeze
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="w-full overflow-x-auto pb-1 sm:max-w-[420px] sm:flex-[3]">
+              <div className="min-w-[300px]">
+                <div
+                  className="ml-9 grid grid-cols-16 gap-[3px] text-[10px] text-muted-foreground"
+                  aria-hidden="true"
+                >
+                  {heatmap.months.map((month, index) => (
+                    <span
+                      key={`${month.label}-${String(index)}`}
+                      style={{ gridColumn: `span ${String(month.weeks)}` }}
+                    >
+                      {month.weeks >= 2 ? month.label : ''}
+                    </span>
+                  ))}
                 </div>
-              ))}
-            </dl>
-          )}
-        </div>
 
-        <div className="grid content-start gap-4">
-          <div className="card p-5">
-            <h3 className="flex items-center gap-2 text-base font-bold">
-              <TrendingUp className="text-success" aria-hidden="true" />
+                <div className="mt-1 flex gap-1.5">
+                  <div
+                    className="grid w-7.5 shrink-0 grid-rows-7 gap-[3px] text-[10px] leading-none text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    <span className="flex items-center">Mon</span>
+                    <span />
+                    <span className="flex items-center">Wed</span>
+                    <span />
+                    <span className="flex items-center">Fri</span>
+                    <span />
+                    <span />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div
+                      className="grid grid-cols-16 gap-[3px]"
+                      role="img"
+                      aria-label={`Practice heatmap for the last 16 weeks: ${String(heatmap.practicedDays)} days practised`}
+                    >
+                      {heatmap.weeks.map((week, weekIndex) => (
+                        <div
+                          key={`week-${String(weekIndex)}`}
+                          className="grid grid-rows-7 gap-[3px]"
+                        >
+                          {week.map((cell, dayIndex) => (
+                            <span
+                              key={`cell-${String(weekIndex)}-${String(dayIndex)}`}
+                              className={heatmapCellClasses(cell.kind)}
+                              title={cell.title}
+                            />
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <dl className="grid flex-[2] grid-cols-2 gap-x-4 gap-y-3 text-xs">
+              <div>
+                <dt className="label">Favourite time</dt>
+                <dd className="mt-0.5 text-sm font-semibold">
+                  {heatmap.favouriteHour === undefined
+                    ? 'Not enough sessions yet'
+                    : `Around ${String(heatmap.favouriteHour).padStart(2, '0')}:00`}
+                </dd>
+              </div>
+              <div>
+                <dt className="label">Average session</dt>
+                <dd className="mt-0.5 text-sm font-semibold">
+                  {heatmap.averageSessionMs === undefined
+                    ? '—'
+                    : `${String(Math.max(1, Math.round(heatmap.averageSessionMs / 60_000)))} min`}
+                </dd>
+              </div>
+              <div>
+                <dt className="label">Most consistent</dt>
+                <dd className="mt-0.5 text-sm font-semibold">{heatmap.busiestWeekday ?? '—'}</dd>
+              </div>
+              <div>
+                <dt className="label">This month</dt>
+                <dd className="mt-0.5 text-sm font-semibold">
+                  {heatmap.daysThisMonth.practiced} of {heatmap.daysThisMonth.elapsed} days
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <DataTable
+            caption="Practice per day over the last 16 weeks"
+            columns={['Day', 'Practice']}
+            rows={heatmap.weeks.flatMap((week) =>
+              week
+                .filter((cell) => cell.kind !== 'none' && cell.kind !== 'future')
+                .map((cell): readonly string[] => {
+                  const [day = '', detail = 'practised'] = cell.title.split(' · ')
+                  return [day, detail]
+                }),
+            )}
+            empty="No practice days in this stretch yet."
+          />
+        </section>
+
+        {/* Strongest and weakest themes */}
+        <div className="grid content-start gap-3">
+          <section className="card p-4">
+            <h3 className="flex items-center gap-2 text-sm font-bold">
+              <TrendingUp className="size-4 text-success" aria-hidden="true" />
               Getting stronger
             </h3>
             {strongest.length === 0 ? (
-              <p className="mt-3 text-sm text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 Your strongest themes show up here once you have a few puzzles behind you.
               </p>
             ) : (
-              <ul className="mt-3 divide-y text-sm">
+              <ul className="mt-1.5 divide-y text-sm">
                 {strongest.map((skill) => (
-                  <li key={skill.theme} className="flex items-center gap-3 py-2.5">
-                    <span className="flex-1">
+                  <li key={skill.theme} className="flex items-center gap-3 py-2">
+                    <span className="min-w-0 flex-1">
                       <span className="block font-medium">{themeLabel(skill.theme)}</span>
                       <span className="text-xs text-muted-foreground">
-                        {skill.score}% first try in {skill.attempts} puzzles
+                        {skill.score}% first try in {skill.attempts} puzzles · {skillDelta(skill)}
                       </span>
                     </span>
-                    <Button asChild variant="ghost" size="sm" className="min-h-[36px]">
+                    <Button asChild variant="ghost" size="sm">
                       <Link to="/puzzles">Keep sharp</Link>
                     </Button>
                   </li>
                 ))}
               </ul>
             )}
-          </div>
+          </section>
 
-          <div className="card border-cta/25 bg-cta-soft p-4 sm:p-5">
-            <h3 className="flex items-center gap-2 text-base font-bold">
-              <HeartHandshake className="text-cta" aria-hidden="true" />
+          <section className="card border-cta/25 bg-cta-soft p-4">
+            <h3 className="flex items-center gap-2 text-sm font-bold">
+              <HeartHandshake className="size-4 text-cta" aria-hidden="true" />
               Needs a little love
             </h3>
             {weakest.length === 0 ? (
-              <p className="mt-3 text-sm text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 Nothing yet. Themes that need attention appear after a few more puzzles.
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-cta/15 text-sm">
+              <ul className="mt-1.5 divide-y divide-cta/15 text-sm">
                 {weakest.map((skill) => (
-                  <li key={skill.theme} className="flex items-center gap-3 py-2.5">
-                    <span className="flex-1">
+                  <li key={skill.theme} className="flex items-center gap-3 py-2">
+                    <span className="min-w-0 flex-1">
                       <span className="block font-medium">{themeLabel(skill.theme)}</span>
                       <span className="text-xs text-muted-foreground">
-                        {skill.score}% first try in {skill.attempts} puzzles
+                        {skill.score}% first try in {skill.attempts} puzzles · {skillDelta(skill)}
                       </span>
                     </span>
-                    <Button
-                      asChild
-                      size="sm"
-                      className="min-h-[36px] bg-cta text-white hover:brightness-105"
-                    >
+                    <Button asChild size="sm" className="bg-cta text-white hover:brightness-105">
                       <Link to="/puzzles">
                         <Target className="size-3.5" aria-hidden="true" />
                         Train this
@@ -941,153 +1042,29 @@ export function ProgressScreen() {
                 ))}
               </ul>
             )}
-          </div>
+          </section>
         </div>
-      </section>
-
-      {/* Heatmap */}
-      <section className="card mt-6 p-4 sm:p-5" aria-labelledby="heat-h">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 id="heat-h" className="text-base font-bold">
-              Practice, last 16 weeks
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {heatmap.practicedDays} days practised · longest streak {heatmap.longestStreak} days ·{' '}
-              {heatmap.freezesUsed} {heatmap.freezesUsed === 1 ? 'freeze' : 'freezes'} used
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-            Less
-            <span className="size-3 rounded-[3px] bg-muted" />
-            <span className="size-3 rounded-[3px] bg-q-best/25" />
-            <span className="size-3 rounded-[3px] bg-q-best/50" />
-            <span className="size-3 rounded-[3px] bg-q-best/75" />
-            <span className="size-3 rounded-[3px] bg-q-best" />
-            More
-            <span className="ml-1 size-3 rounded-[3px] bg-sky ring-1 ring-sky-ink/30 ring-inset sm:ml-2" />
-            Freeze
-          </div>
-        </div>
-
-        <DataTable
-          caption="Practice per day over the last 16 weeks"
-          columns={['Day', 'Practice']}
-          rows={heatmap.weeks.flatMap((week) =>
-            week
-              .filter((cell) => cell.kind !== 'none' && cell.kind !== 'future')
-              .map((cell): readonly string[] => {
-                const [day = '', detail = 'practised'] = cell.title.split(' · ')
-                return [day, detail]
-              }),
-          )}
-          empty="No practice days in this stretch yet."
-        />
-
-        <div className="mt-4 flex flex-col items-start gap-x-10 gap-y-6 lg:flex-row">
-          <div className="w-full max-w-full overflow-x-auto pb-2 lg:max-w-[480px]">
-            <div className="min-w-[340px]">
-              <div
-                className="ml-9 grid grid-cols-16 gap-[3px] text-[10px] text-muted-foreground"
-                aria-hidden="true"
-              >
-                {heatmap.months.map((month, index) => (
-                  <span
-                    key={`${month.label}-${String(index)}`}
-                    style={{ gridColumn: `span ${String(month.weeks)}` }}
-                  >
-                    {month.weeks >= 2 ? month.label : ''}
-                  </span>
-                ))}
-              </div>
-
-              <div className="mt-1.5 flex gap-1.5">
-                <div
-                  className="grid w-7.5 shrink-0 grid-rows-7 gap-[3px] text-[10px] leading-none text-muted-foreground"
-                  aria-hidden="true"
-                >
-                  <span className="flex items-center">Mon</span>
-                  <span />
-                  <span className="flex items-center">Wed</span>
-                  <span />
-                  <span className="flex items-center">Fri</span>
-                  <span />
-                  <span />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div
-                    className="grid grid-cols-16 gap-[3px]"
-                    role="img"
-                    aria-label={`Practice heatmap for the last 16 weeks: ${String(heatmap.practicedDays)} days practised`}
-                  >
-                    {heatmap.weeks.map((week, weekIndex) => (
-                      <div key={`week-${String(weekIndex)}`} className="grid grid-rows-7 gap-[3px]">
-                        {week.map((cell, dayIndex) => (
-                          <span
-                            key={`cell-${String(weekIndex)}-${String(dayIndex)}`}
-                            className={heatmapCellClasses(cell.kind)}
-                            title={cell.title}
-                          />
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <dl className="grid w-full grid-cols-2 gap-x-4 gap-y-3 text-sm sm:gap-x-6 sm:gap-y-4 lg:flex-1">
-            <div>
-              <dt className="label">Favourite time</dt>
-              <dd className="mt-0.5 font-semibold">
-                {heatmap.favouriteHour === undefined
-                  ? 'Not enough sessions yet'
-                  : `Around ${String(heatmap.favouriteHour).padStart(2, '0')}:00`}
-              </dd>
-            </div>
-            <div>
-              <dt className="label">Average session</dt>
-              <dd className="mt-0.5 font-semibold">
-                {heatmap.averageSessionMs === undefined
-                  ? '—'
-                  : `${String(Math.max(1, Math.round(heatmap.averageSessionMs / 60_000)))} min`}
-              </dd>
-            </div>
-            <div>
-              <dt className="label">Most consistent</dt>
-              <dd className="mt-0.5 font-semibold">{heatmap.busiestWeekday ?? '—'}</dd>
-            </div>
-            <div>
-              <dt className="label">This month</dt>
-              <dd className="mt-0.5 font-semibold">
-                {heatmap.daysThisMonth.practiced} of {heatmap.daysThisMonth.elapsed} days
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
+      </div>
 
       {/* Milestones */}
-      <section className="mt-8" aria-labelledby="ms-h">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="ms-h" className="text-xl font-bold">
+      <section className="mt-5" aria-labelledby="ms-h">
+        <div className="flex flex-wrap items-baseline gap-2">
+          <h2 id="ms-h" className="text-sm font-bold">
             Milestones
           </h2>
           <span className="text-xs text-muted-foreground">Few, and they mean something</span>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {model.earned.map((milestone) => (
-            <div key={milestone.id} className="card flex items-start gap-3 p-3.5 sm:p-4">
-              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-reward text-reward-foreground sm:size-11">
+            <div key={milestone.id} className="card flex items-start gap-3 p-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-reward text-reward-foreground">
                 <MilestoneIcon icon={milestone.icon} />
               </span>
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold">{milestone.title}</div>
                 <div className="text-xs text-muted-foreground">{milestone.description}</div>
-                <div className="mt-1 text-[11px] font-medium text-reward-ink">
+                <div className="mt-0.5 text-[11px] font-medium text-reward-ink">
                   {milestone.earnedOn}
                 </div>
               </div>
@@ -1097,9 +1074,9 @@ export function ProgressScreen() {
           {model.pending.map((milestone) => (
             <div
               key={milestone.id}
-              className="flex items-start gap-3 rounded-xl border border-dashed p-3.5 sm:p-4"
+              className="flex items-start gap-3 rounded-lg border border-dashed p-3"
             >
-              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-muted text-muted-foreground sm:size-11">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
                 <MilestoneIcon icon={milestone.icon} />
               </span>
               <div className="min-w-0 flex-1">
@@ -1111,7 +1088,7 @@ export function ProgressScreen() {
                   aria-valuemin={0}
                   aria-valuemax={milestone.total}
                   aria-label={`${milestone.title} progress`}
-                  className="progress mt-2 h-1.5"
+                  className="progress mt-1.5 h-1.5"
                 >
                   <span
                     style={{

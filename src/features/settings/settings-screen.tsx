@@ -1,8 +1,18 @@
 import { Link } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useProfile, useSettings } from '@/data'
-import { Button, toast, useTheme, type BoardTheme, type PieceSet } from '@/design'
+import {
+  Button,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  toast,
+  useTheme,
+  type BoardTheme,
+  type PieceSet,
+} from '@/design'
 import type {
   BoardSettings,
   CoachSettings,
@@ -68,7 +78,41 @@ const flag = (on: boolean): 'on' | 'off' => (on ? 'on' : 'off')
  * Settings (`/settings`), after the prototype's `viewSettings`: appearance, the Sage model,
  * Sage behaviour, the engine, the profile and your data. Every control saves as it changes.
  */
+type SettingsTab = 'coach' | 'appearance' | 'data'
+
+const TABS: readonly { readonly id: SettingsTab; readonly label: string }[] = [
+  { id: 'coach', label: 'Sage' },
+  { id: 'appearance', label: 'Appearance' },
+  { id: 'data', label: 'Profile & data' },
+]
+
+/** The tab named in the URL hash, so "/settings#coach" lands on the model form. */
+function tabFromHash(): SettingsTab {
+  const hash = typeof window === 'undefined' ? '' : window.location.hash.slice(1)
+  return TABS.find((tab) => tab.id === hash)?.id ?? 'coach'
+}
+
+/** Inactive panels stay mounted (forms keep their drafts) and are only hidden. */
+const PANEL = 'mt-3 data-[state=inactive]:hidden'
+
 export function SettingsScreen() {
+  const [tab, setTab] = useState<SettingsTab>(tabFromHash)
+  useEffect(() => {
+    const onHash = () => {
+      setTab(tabFromHash())
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => {
+      window.removeEventListener('hashchange', onHash)
+    }
+  }, [])
+  function selectTab(next: string): void {
+    const found = TABS.find((entry) => entry.id === next)
+    if (found === undefined) return
+    setTab(found.id)
+    window.history.replaceState(window.history.state, '', `#${found.id}`)
+  }
+
   const { theme, setTheme, board: boardTheme, setBoard, pieceSet, setPieceSet } = useTheme()
   const settings = useSettings()
   const profile = useProfile()
@@ -149,195 +193,213 @@ export function SettingsScreen() {
   }
 
   return (
-    <div className="page @container pb-16">
-      <header className="mb-5">
-        <h1 className="page-title">Settings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Appearance, the coach, the engine and your data.
-        </p>
-      </header>
-
-      <div className="grid items-start gap-3.5 @[700px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="grid min-w-0 gap-3.5">
-          <Card title="Appearance">
-            <Row title="Theme" hint="Follow the system, or pick one.">
-              <Seg
-                label="Theme"
-                value={theme}
-                options={THEME_OPTIONS}
-                onChange={(next) => {
-                  setTheme(next)
-                  save((c) => ({ ...c, theme: next }))
-                }}
-              />
-            </Row>
-            <Row title="Board" hint="Square colours.">
-              <Seg
-                label="Board"
-                value={boardTheme}
-                options={BOARD_OPTIONS}
-                onChange={(next) => {
-                  setBoard(next)
-                  saveBoard({ theme: next })
-                }}
-              />
-            </Row>
-            <Row title="Pieces" hint="The piece set on every board.">
-              <Seg
-                label="Pieces"
-                value={pieceSet}
-                options={PIECE_OPTIONS}
-                onChange={(next) => {
-                  setPieceSet(next)
-                  saveBoard({ pieceSet: next })
-                }}
-              />
-            </Row>
-            <Row title="Move sounds" hint="A soft click on every move.">
-              <Seg
-                label="Move sounds"
-                value={flag(sound.moveSounds)}
-                options={ON_OFF}
-                onChange={(next) => {
-                  saveSound({ moveSounds: next === 'on' })
-                }}
-              />
-            </Row>
-          </Card>
-
-          <SageModelCard coach={coach} onChange={saveCoach} />
-
-          <Card title="Sage behaviour">
-            <Row title="Blunder guard" hint="Speak up during games before you hang a piece.">
-              <Seg
-                label="Blunder guard"
-                value={flag(play.trainingWheels)}
-                options={ON_OFF}
-                onChange={(next) => {
-                  savePlay({ trainingWheels: next === 'on' })
-                }}
-              />
-            </Row>
-            <Row title="Spoiler guard" hint="On puzzles, nudge and never tell the answer.">
-              <Seg
-                label="Spoiler guard"
-                value={flag(coach.spoilerGuard)}
-                options={ON_OFF}
-                onChange={(next) => {
-                  saveCoach({ spoilerGuard: next === 'on' })
-                }}
-              />
-            </Row>
-            <Row title="Tone" hint="How Sage talks to you.">
-              <Seg
-                label="Tone"
-                value={coach.tone}
-                options={TONE_OPTIONS}
-                onChange={(next) => {
-                  saveCoach({ tone: next })
-                }}
-              />
-            </Row>
-          </Card>
-
-          <Card title="Engine">
-            <Row title="Stockfish" hint="Runs in a web worker on this device.">
-              <StatusPill ok={false}>Starts when needed</StatusPill>
-            </Row>
-          </Card>
-        </div>
-
-        <div className="grid min-w-0 content-start gap-3.5">
-          <Card
-            title="Profile"
-            footer={
-              <Button asChild variant="outline" className="min-h-11">
-                <Link to="/onboarding">Run setup again</Link>
-              </Button>
-            }
-          >
-            <div className="grid gap-4">
-              <div className="grid gap-1.5">
-                <label htmlFor="profile-name" className="text-sm font-medium">
-                  Name
-                </label>
-                <input
-                  id="profile-name"
-                  className="input h-11"
-                  value={nameDraft ?? profile?.displayName ?? ''}
-                  autoComplete="off"
-                  onChange={(e) => {
-                    setNameDraft(e.target.value)
-                  }}
-                  onBlur={commitName}
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <span className="text-sm font-medium">Level</span>
-                <Seg
-                  label="Level"
-                  value={skillLevel}
-                  options={LEVEL_OPTIONS}
-                  onChange={(next) => {
-                    void changeProfile({ skillLevel: next }).then((result) => {
-                      if (!result.ok)
-                        toast.error('Your level was not saved', {
-                          description: result.error.message,
-                        })
-                    })
-                  }}
-                />
-              </div>
-            </div>
-          </Card>
-
-          <Card
-            title="Your data"
-            footer={
-              <>
-                <Button variant="outline" className="min-h-11" onClick={onExportBackup}>
-                  Export backup
-                </Button>
-                <Button
-                  variant="outline"
-                  className="min-h-11"
-                  onClick={() => {
-                    importInput.current?.click()
-                  }}
-                >
-                  Import backup
-                </Button>
-                <input
-                  ref={importInput}
-                  type="file"
-                  accept="application/json,.json"
-                  className="sr-only"
-                  aria-label="Backup file"
-                  tabIndex={-1}
-                  onChange={(e) => {
-                    onImportBackup(e.target.files?.[0])
-                    e.target.value = ''
-                  }}
-                />
-                <Button
-                  variant="outline"
-                  className="min-h-11 text-destructive"
-                  onClick={() => {
-                    setConfirmation('')
-                    setClearOpen(true)
-                  }}
-                >
-                  Delete local data
-                </Button>
-              </>
-            }
-          >
-            <p className="text-[13px] text-muted-foreground">
-              Games, solved puzzles and settings live in this browser only.
+    <div className="page pb-10 lg:py-5">
+      <Tabs value={tab} onValueChange={selectTab} className="gap-0">
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0">
+            <h1 className="font-display text-xl leading-tight font-medium tracking-tight">
+              Settings
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Appearance, the coach, the engine and your data.
             </p>
-          </Card>
-        </div>
-      </div>
+          </div>
+          <TabsList aria-label="Settings sections">
+            {TABS.map((entry) => (
+              <TabsTrigger key={entry.id} value={entry.id} className="px-3">
+                {entry.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </header>
+
+        <TabsContent value="coach" forceMount className={PANEL}>
+          <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <SageModelCard coach={coach} onChange={saveCoach} />
+            <Card title="Sage behaviour">
+              <Row title="Blunder guard" hint="Speak up during games before you hang a piece.">
+                <Seg
+                  label="Blunder guard"
+                  value={flag(play.trainingWheels)}
+                  options={ON_OFF}
+                  onChange={(next) => {
+                    savePlay({ trainingWheels: next === 'on' })
+                  }}
+                />
+              </Row>
+              <Row title="Spoiler guard" hint="On puzzles, nudge and never tell the answer.">
+                <Seg
+                  label="Spoiler guard"
+                  value={flag(coach.spoilerGuard)}
+                  options={ON_OFF}
+                  onChange={(next) => {
+                    saveCoach({ spoilerGuard: next === 'on' })
+                  }}
+                />
+              </Row>
+              <Row title="Tone" hint="How Sage talks to you.">
+                <Seg
+                  label="Tone"
+                  value={coach.tone}
+                  options={TONE_OPTIONS}
+                  onChange={(next) => {
+                    saveCoach({ tone: next })
+                  }}
+                />
+              </Row>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="appearance" forceMount className={PANEL}>
+          <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <Card title="Appearance">
+              <Row title="Theme" hint="Follow the system, or pick one.">
+                <Seg
+                  label="Theme"
+                  value={theme}
+                  options={THEME_OPTIONS}
+                  onChange={(next) => {
+                    setTheme(next)
+                    save((c) => ({ ...c, theme: next }))
+                  }}
+                />
+              </Row>
+              <Row title="Board" hint="Square colours.">
+                <Seg
+                  label="Board"
+                  value={boardTheme}
+                  options={BOARD_OPTIONS}
+                  onChange={(next) => {
+                    setBoard(next)
+                    saveBoard({ theme: next })
+                  }}
+                />
+              </Row>
+              <Row title="Pieces" hint="The piece set on every board.">
+                <Seg
+                  label="Pieces"
+                  value={pieceSet}
+                  options={PIECE_OPTIONS}
+                  onChange={(next) => {
+                    setPieceSet(next)
+                    saveBoard({ pieceSet: next })
+                  }}
+                />
+              </Row>
+              <Row title="Move sounds" hint="A soft click on every move.">
+                <Seg
+                  label="Move sounds"
+                  value={flag(sound.moveSounds)}
+                  options={ON_OFF}
+                  onChange={(next) => {
+                    saveSound({ moveSounds: next === 'on' })
+                  }}
+                />
+              </Row>
+            </Card>
+
+            <Card title="Engine">
+              <Row title="Stockfish" hint="Runs in a web worker on this device.">
+                <StatusPill ok={false}>Starts when needed</StatusPill>
+              </Row>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="data" forceMount className={PANEL}>
+          <div className="grid items-start gap-3 lg:grid-cols-2">
+            <Card
+              title="Profile"
+              footer={
+                <Button asChild variant="outline" className="min-h-11">
+                  <Link to="/onboarding">Run setup again</Link>
+                </Button>
+              }
+            >
+              <div className="grid gap-4">
+                <div className="grid gap-1.5">
+                  <label htmlFor="profile-name" className="text-sm font-medium">
+                    Name
+                  </label>
+                  <input
+                    id="profile-name"
+                    className="input h-11"
+                    value={nameDraft ?? profile?.displayName ?? ''}
+                    autoComplete="off"
+                    onChange={(e) => {
+                      setNameDraft(e.target.value)
+                    }}
+                    onBlur={commitName}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <span className="text-sm font-medium">Level</span>
+                  <Seg
+                    label="Level"
+                    value={skillLevel}
+                    options={LEVEL_OPTIONS}
+                    onChange={(next) => {
+                      void changeProfile({ skillLevel: next }).then((result) => {
+                        if (!result.ok)
+                          toast.error('Your level was not saved', {
+                            description: result.error.message,
+                          })
+                      })
+                    }}
+                  />
+                </div>
+              </div>
+            </Card>
+
+            <Card
+              title="Your data"
+              footer={
+                <>
+                  <Button variant="outline" className="min-h-11" onClick={onExportBackup}>
+                    Export backup
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    onClick={() => {
+                      importInput.current?.click()
+                    }}
+                  >
+                    Import backup
+                  </Button>
+                  <input
+                    ref={importInput}
+                    type="file"
+                    accept="application/json,.json"
+                    className="sr-only"
+                    aria-label="Backup file"
+                    tabIndex={-1}
+                    onChange={(e) => {
+                      onImportBackup(e.target.files?.[0])
+                      e.target.value = ''
+                    }}
+                  />
+                  <Button
+                    variant="outline"
+                    className="min-h-11 text-destructive"
+                    onClick={() => {
+                      setConfirmation('')
+                      setClearOpen(true)
+                    }}
+                  >
+                    Delete local data
+                  </Button>
+                </>
+              }
+            >
+              <p className="text-[13px] text-muted-foreground">
+                Games, solved puzzles and settings live in this browser only.
+              </p>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
 
       {clearOpen && (
         <div

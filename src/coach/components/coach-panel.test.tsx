@@ -164,9 +164,12 @@ describe('CoachPanel', () => {
     const user = userEvent.setup()
     render(<CoachPanel context={BASE} port={instantMock()} {...INTRO} />)
     await user.click(screen.getByRole('button', { name: 'Plan my week' }))
-    expect(await screen.findAllByText('Plan my week')).toHaveLength(2)
+    // Once the chat has begun the starters step aside; only the sent message remains.
+    expect(await screen.findAllByText('Plan my week')).toHaveLength(1)
+    expect(screen.queryByText('Try asking')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'New conversation' }))
-    expect(screen.getAllByText('Plan my week')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Plan my week' })).toBeInTheDocument()
+    expect(screen.getByText('Try asking')).toBeInTheDocument()
     expect(screen.getByText('Today’s plan is short.')).toBeInTheDocument()
   })
 

@@ -302,8 +302,8 @@ export function TodayScreen() {
           look: dailyStep?.done === true ? 'Daily puzzle · solved' : 'Daily puzzle',
           panel: {
             ctx: 'Today · your plan',
-            intro:
-              '<p>Today’s plan is short: a puzzle, a few more, then a game.</p><p class="dim">Tell me if you’d rather spend the time on endgames instead.</p>',
+            intro: 'Today’s plan is short: a puzzle, a few more, then a game.',
+            introNote: 'Tell me if you’d rather spend the time on endgames instead.',
             tries: ['Plan my week', 'What are my weak spots?'],
           },
           ...(dailyStep?.done === true ? {} : { activePuzzle: { id: daily.id } }),

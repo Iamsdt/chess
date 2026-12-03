@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { defaultModelFor, effectiveBaseUrl, PROVIDER_PRESETS } from '@/coach/runtime/providers'
+import { useVaultStatus } from '@/coach/runtime/use-vault-status'
 import { vault } from '@/coach/runtime/vault'
 import { Button } from '@/design'
 import type { CoachProvider, CoachSettings } from '@/domain'
 
+import { KeySafetyDialog } from './key-safety-dialog'
 import { Card, Field, StatusPill } from './settings-parts'
 
 import type { ReactNode } from 'react'
@@ -113,6 +115,9 @@ export function SageModelCard({ coach, onChange }: SageModelCardProps) {
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
   const stored = useRef('')
 
+  // Locking or unlocking from the safety dialog re-reads the key, so the field follows.
+  const vaultLocked = useVaultStatus()?.locked
+
   // The key follows the provider: each one keeps its own in the vault.
   useEffect(() => {
     let live = true
@@ -130,7 +135,7 @@ export function SageModelCard({ coach, onChange }: SageModelCardProps) {
     return () => {
       live = false
     }
-  }, [coach.provider])
+  }, [coach.provider, vaultLocked])
 
   const hint = PRESETS.find((p) => p.id === coach.provider)?.modelHint ?? 'model id'
   const configured =
@@ -377,9 +382,15 @@ export function SageModelCard({ coach, onChange }: SageModelCardProps) {
         ) : null}
       </div>
       <p className="mt-3 text-xs text-faint">
-        Stored in this browser only. The key is sent only to the base URL above. For Ollama, allow
-        this site’s origin with <span className="text-muted-foreground">OLLAMA_ORIGINS</span>.
+        Encrypted and stored in this browser only; never in backups, and sent only to the base URL
+        above. <KeySafetyDialog />
       </p>
+      {preset.id === 'ollama' ? (
+        <p className="mt-1 text-xs text-faint">
+          For Ollama, allow this site’s origin with{' '}
+          <span className="text-muted-foreground">OLLAMA_ORIGINS</span>.
+        </p>
+      ) : null}
       <div className="mt-1.5 min-h-5 text-xs text-faint" role="status" aria-live="polite">
         <ResultLine outcome={outcome} />
       </div>

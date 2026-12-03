@@ -113,13 +113,16 @@ export function PositionPreview({ attachment, className }: PositionPreviewProps)
     <div
       role="img"
       aria-label={describe(placement)}
-      className={cn('relative grid aspect-square w-full grid-cols-8', className)}
+      className={cn(
+        '@container relative grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden',
+        className,
+      )}
     >
       {squares.map(({ square, light, piece }) => (
         <div
           key={square}
           data-square={square}
-          className="relative grid place-items-center"
+          className="relative grid min-h-0 min-w-0 place-items-center"
           style={{ backgroundColor: light ? 'var(--vb-light)' : 'var(--vb-dark)' }}
         >
           {highlight.has(square) ? (
@@ -140,7 +143,7 @@ export function PositionPreview({ attachment, className }: PositionPreviewProps)
             <span
               aria-hidden="true"
               className={cn(
-                'relative [font-size:min(5vw,1.5rem)] leading-none',
+                'relative [font-size:10.5cqw] leading-none',
                 piece === piece.toUpperCase()
                   ? 'text-white [-webkit-text-stroke:0.5px_rgba(20,18,14,0.85)]'
                   : 'text-black [-webkit-text-stroke:0.5px_rgba(255,255,255,0.4)]',

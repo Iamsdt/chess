@@ -203,6 +203,31 @@ describe('SettingsScreen', () => {
     })
   })
 
+  it('explains how the key is kept and sets a passphrase from the safety dialog', async () => {
+    renderSettingsScreen()
+    await screen.findByRole('heading', { level: 1, name: 'Settings' })
+    await vault.saveKey('gemini', 'AIza-test-key-ABCDEFGH1234')
+
+    fireEvent.click(screen.getByRole('button', { name: /How is my key kept safe/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'How your API key is kept' })
+    expect(within(dialog).getByText('Encrypted at rest')).toBeInTheDocument()
+    expect(within(dialog).getByText('Safest: a proxy you control')).toBeInTheDocument()
+
+    const submit = within(dialog).getByRole('button', { name: 'Set passphrase' })
+    fireEvent.change(within(dialog).getByLabelText('Passphrase'), { target: { value: 'short' } })
+    expect(submit).toBeDisabled()
+    fireEvent.change(within(dialog).getByLabelText('Passphrase'), {
+      target: { value: 'correct horse battery' },
+    })
+    fireEvent.click(submit)
+
+    expect(await within(dialog).findByText(/Passphrase set/, {}, SLOW)).toBeInTheDocument()
+    expect((await vault.status()).passphraseSet).toBe(true)
+    // The key still reads back while this session holds the passphrase.
+    expect(await vault.loadKey('gemini')).toBe('AIza-test-key-ABCDEFGH1234')
+    await vault.clearPassphrase()
+  })
+
   it('says the key is not needed for Ollama', async () => {
     renderSettingsScreen()
     await screen.findByRole('heading', { level: 1, name: 'Settings' })

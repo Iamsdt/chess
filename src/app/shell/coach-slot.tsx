@@ -131,7 +131,11 @@ export function CoachSlot({ screen }: CoachSlotProps) {
   const look: CoachPanelLook | undefined =
     position === undefined
       ? undefined
-      : { fen: position.fen, label: snapshot?.look ?? copy?.ctx ?? screen.chat.ctx ?? screen.title }
+      : {
+          fen: position.fen,
+          orientation: position.orientation,
+          label: snapshot?.look ?? copy?.ctx ?? screen.chat.ctx ?? screen.title,
+        }
 
   return (
     <div ref={hostRef} className="flex min-h-0 flex-1 flex-col">

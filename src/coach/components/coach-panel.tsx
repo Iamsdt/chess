@@ -34,6 +34,8 @@ export type CoachContextBase = Omit<CoachContext, 'spoilerGuard' | 'allowEngineL
 export interface CoachPanelLook {
   readonly fen: Fen
   readonly label: string
+  /** Which side is at the bottom; the screen's own board orientation. Defaults to White. */
+  readonly orientation?: 'white' | 'black' | undefined
 }
 
 export interface CoachPanelProps {
@@ -103,27 +105,38 @@ function IntroBubble({
 }
 
 function LookingAt({ look }: { readonly look: CoachPanelLook }) {
-  const toMove = look.fen.split(' ')[1] === 'b' ? 'Black' : 'White'
+  const whiteToMove = look.fen.split(' ')[1] !== 'b'
   const attachment: CoachPositionAttachment = {
     kind: 'position',
     fen: look.fen,
-    orientation: 'white',
+    orientation: look.orientation ?? 'white',
     highlight: [],
     focus: [],
     arrows: [],
   }
   return (
     <div
-      className="flex items-center gap-3 rounded-xl border border-dashed p-2.5 text-xs text-muted-foreground"
+      className="ml-9 flex items-center gap-3 rounded-xl border bg-muted/40 p-2"
       data-slot="coach-looking-at"
     >
-      <div className="w-22 shrink-0 overflow-hidden rounded-sm shadow-[0_0_0_1px_var(--border)]">
+      <div className="w-24 shrink-0 overflow-hidden rounded-md shadow-[0_0_0_1px_var(--border)]">
         <PositionPreview attachment={attachment} />
       </div>
-      <div className="min-w-0">
-        <b className="block text-[13px] font-medium text-foreground">Looking at</b>
-        <span className="block truncate">{look.label}</span>
-        {toMove} to move
+      <div className="min-w-0 text-xs">
+        <b className="label block text-[10.5px]">Looking at</b>
+        <span className="mt-0.5 block truncate text-[13px] font-medium text-foreground">
+          {look.label}
+        </span>
+        <span className="mt-1.5 inline-flex items-center gap-1.5 text-muted-foreground">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'size-2.5 rounded-full ring-1 ring-border',
+              whiteToMove ? 'bg-white' : 'bg-black',
+            )}
+          />
+          {whiteToMove ? 'White' : 'Black'} to move
+        </span>
       </div>
     </div>
   )
@@ -131,24 +144,17 @@ function LookingAt({ look }: { readonly look: CoachPanelLook }) {
 
 function TryAsking({
   tries,
-  compact,
   onAsk,
   disabled,
 }: {
   readonly tries: readonly string[]
-  readonly compact: boolean
   readonly onAsk: (text: string) => void
   readonly disabled: boolean
 }) {
   if (tries.length === 0) return null
   return (
-    <div
-      className={cn('shrink-0 px-4 pt-1 pb-3', compact && 'flex flex-wrap gap-1.5')}
-      data-slot="coach-try"
-    >
-      <div className={cn('text-xs text-muted-foreground', compact ? 'w-full' : 'mb-2')}>
-        Try asking
-      </div>
+    <div className="shrink-0 px-4 pt-1 pb-3" data-slot="coach-try">
+      <div className="mb-2 text-xs text-muted-foreground">Try asking</div>
       {tries.map((text) => (
         <button
           key={text}
@@ -157,12 +163,7 @@ function TryAsking({
           onClick={() => {
             onAsk(text)
           }}
-          className={cn(
-            'cursor-pointer border bg-card text-left font-medium transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60',
-            compact
-              ? 'rounded-full px-3 py-1.5 text-xs'
-              : 'block w-full rounded-lg px-3.5 py-2.5 text-[13px] not-first-of-type:mt-2',
-          )}
+          className="block w-full cursor-pointer rounded-lg border bg-card px-3.5 py-2.5 text-left text-[13px] font-medium transition-colors not-first-of-type:mt-2 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
         >
           {text}
         </button>
@@ -251,9 +252,8 @@ export function CoachPanel({
         <header className="flex h-16 shrink-0 items-center gap-2 border-b pr-3 pl-4">
           <SageDot large />
           <div className="min-w-0 flex-1 leading-snug">
-            <div className="truncate font-semibold">
-              Sage{' '}
-              <span className="text-sm font-normal text-muted-foreground">(your chess coach)</span>
+            <div className="truncate font-semibold" title="Sage, your chess coach">
+              Sage
             </div>
             {statusLine === undefined ? null : (
               <div className="truncate text-xs text-muted-foreground" data-slot="coach-ctx">
@@ -333,12 +333,10 @@ export function CoachPanel({
           }
         />
 
-        <TryAsking
-          tries={tries}
-          compact={coach.messages.length > 0}
-          onAsk={coach.send}
-          disabled={busy || paused}
-        />
+        {/* Starters only: once the chat has begun they are noise between the reply and the box. */}
+        {coach.messages.length === 0 ? (
+          <TryAsking tries={tries} onAsk={coach.send} disabled={busy || paused} />
+        ) : null}
 
         <CoachComposer
           onSend={coach.send}
