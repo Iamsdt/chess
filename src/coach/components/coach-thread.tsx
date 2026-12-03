@@ -94,6 +94,8 @@ function VirtualRows({
   readonly scrollRef: RefObject<HTMLDivElement | null>
   readonly renderRow: (row: ThreadRow) => ReactNode
 }) {
+  // Expected: the compiler skips this component only (see the note above).
+  // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,

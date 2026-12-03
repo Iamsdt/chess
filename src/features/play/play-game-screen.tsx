@@ -44,9 +44,9 @@ import { ThinkBar, ThinkPanel, thinkSageCopy, useThink } from '@/think'
 
 import { describeGuardWarning } from './blunder-guard'
 import { formatTimeControl, remainingAt } from './clock'
-import { headline, TERMINATION_COPY } from './components/game-over-dialog'
 import { MoveList } from './components/move-list'
 import { PlayerStrip, type EvalTrend } from './components/player-strip'
+import { headline, TERMINATION_COPY } from './game-over-copy'
 import {
   buildLegalMoveMap,
   canTakeBack,
