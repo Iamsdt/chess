@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Users, type LucideIcon } from 'lucide-react'
 
-import { Button, CtaButton, EmptyState, PageHeader, ThemeToggle } from '@/design'
+import { Button, CtaButton, EmptyState, PageHeader } from '@/design'
 
 import type { Screen } from '../screens'
 
@@ -33,11 +33,7 @@ export function ComingSoonPage({ screen }: ComingSoonPageProps) {
   const copy = FRIENDS_COPY
   return (
     <div className="page">
-      <PageHeader
-        title={screen.title}
-        description={screen.description}
-        actions={<ThemeToggle className="size-10 rounded-full" />}
-      />
+      <PageHeader title={screen.title} description={screen.description} />
 
       <div className="mt-7">
         <EmptyState
