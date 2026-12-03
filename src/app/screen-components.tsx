@@ -60,14 +60,6 @@ export const SCREEN_COMPONENTS: Partial<Record<ScreenId, FunctionComponent>> = {
   ),
   vision: lazyRouteComponent(() => importLazy(() => import('@/features/drills')), 'VisionScreen'),
   calc: lazyRouteComponent(() => importLazy(() => import('@/features/drills')), 'LadderScreen'),
-  openings: lazyRouteComponent(
-    () => importLazy(() => import('@/features/openings')),
-    'OpeningsScreen',
-  ),
-  'opening-drill': lazyRouteComponent(
-    () => importLazy(() => import('@/features/openings')),
-    'OpeningDrillScreen',
-  ),
   progress: lazyRouteComponent(
     () => importLazy(() => import('@/features/progress')),
     'ProgressScreen',

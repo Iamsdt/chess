@@ -79,7 +79,7 @@ export function FilterBar({ filters, onChange, openings }: FilterBarProps) {
   const rangeId = useId()
 
   return (
-    <section className="card mt-4 p-3.5 sm:mt-6 sm:p-4" aria-label="Filter games">
+    <section className="card mt-3 p-3" aria-label="Filter games">
       <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
         <div className="relative min-w-[160px] flex-1 sm:min-w-[200px]">
           <Search
@@ -138,7 +138,7 @@ export function FilterBar({ filters, onChange, openings }: FilterBarProps) {
         </select>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <span className="label mr-1" id="library-opponent-label">
           Opponent
         </span>

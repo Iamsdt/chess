@@ -88,11 +88,6 @@ function renderTodayScreen() {
     path: '/friends/live',
     component: () => <div>Friends Live</div>,
   })
-  const dummyOpenings = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/openings',
-    component: () => <div>Openings</div>,
-  })
   const dummyPlay = createRoute({
     getParentRoute: () => rootRoute,
     path: '/play',
@@ -124,7 +119,6 @@ function renderTodayScreen() {
     dummyPuzzles,
     dummyMistakes,
     dummyFriends,
-    dummyOpenings,
     dummySolve,
     dummyPlay,
     dummyGames,

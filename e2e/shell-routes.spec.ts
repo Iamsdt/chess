@@ -21,8 +21,6 @@ const ROUTES: readonly (readonly [path: string, heading: string])[] = [
   ['/games', 'My games'],
   ['/games/review', 'Game review'],
   ['/analysis', 'Analysis'],
-  ['/openings', 'Openings'],
-  ['/openings/drill', 'Opening drill'],
   ['/friends', 'Friends'],
   ['/friends/live', 'Live game'],
   ['/share', 'Shared challenge'],
@@ -64,10 +62,10 @@ test.describe('route table', () => {
     await page.goto('/')
 
     const sidebar = page.getByRole('complementary', { name: 'Sidebar' })
-    await sidebar.getByRole('link', { name: /^Openings/ }).click()
+    await sidebar.getByRole('link', { name: /^Analysis/ }).click()
 
-    await expect(page).toHaveURL('/openings')
-    await expect(sidebar.getByRole('link', { name: /^Openings/ })).toHaveAttribute(
+    await expect(page).toHaveURL('/analysis')
+    await expect(sidebar.getByRole('link', { name: /^Analysis/ })).toHaveAttribute(
       'aria-current',
       'page',
     )

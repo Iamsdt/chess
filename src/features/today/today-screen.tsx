@@ -303,7 +303,7 @@ export function TodayScreen() {
           panel: {
             ctx: 'Today · your plan',
             intro:
-              '<p>Today’s plan is short: a puzzle, a few more, then a game.</p><p class="dim">Tell me if you’d rather spend the time on openings or endgames.</p>',
+              '<p>Today’s plan is short: a puzzle, a few more, then a game.</p><p class="dim">Tell me if you’d rather spend the time on endgames instead.</p>',
             tries: ['Plan my week', 'What are my weak spots?'],
           },
           ...(dailyStep?.done === true ? {} : { activePuzzle: { id: daily.id } }),

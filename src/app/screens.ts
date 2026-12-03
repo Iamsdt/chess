@@ -15,7 +15,6 @@ export type NavId =
   | 'mistakes'
   | 'games'
   | 'analysis'
-  | 'openings'
   | 'friends'
   | 'progress'
   | 'settings'
@@ -80,8 +79,6 @@ export type ScreenId =
   | 'games'
   | 'review'
   | 'analysis'
-  | 'openings'
-  | 'opening-drill'
   | 'friends'
   | 'live'
   | 'share'
@@ -105,7 +102,7 @@ export const SCREENS = {
       initial: 'open',
       ctx: 'Today · your plan',
       intro: 'Today’s plan is short: a few puzzles, the mistakes that are due, then a game.',
-      introNote: 'Tell me if you’d rather spend the time on openings or endgames.',
+      introNote: 'Tell me if you’d rather spend the time on endgames instead.',
       tries: ['Plan my week', 'What are my weak spots?', 'What should I work on?'],
     },
   },
@@ -339,41 +336,6 @@ export const SCREENS = {
       intro:
         'Explore freely: moves you make here build a line. Press Think at any point to compare candidates from that position.',
       tries: ['What is the plan for both sides?'],
-    },
-  },
-  openings: {
-    id: 'openings',
-    path: '/openings',
-    title: 'Openings',
-    description: 'Your repertoire, how you score in each line and where the gaps are.',
-    nav: 'openings',
-    frame: 'shell',
-    layout: 'page',
-    prototype: 'openings.html',
-    sprint: 'S17',
-    chat: {
-      initial: 'open',
-      ctx: 'Openings',
-      intro:
-        'A small repertoire you actually know beats a big one you half remember. Drill a line until it plays itself.',
-      tries: ['Build me a repertoire for Black'],
-    },
-  },
-  'opening-drill': {
-    id: 'opening-drill',
-    path: '/openings/drill',
-    title: 'Opening drill',
-    description: 'Play your repertoire back from memory, scheduled like everything else.',
-    nav: 'openings',
-    frame: 'shell',
-    layout: 'board',
-    prototype: 'opening-drill.html',
-    sprint: 'S17',
-    chat: {
-      initial: 'open',
-      ctx: 'Opening drill',
-      intro: 'Play your repertoire move. If you forget one, I can remind you why it is there.',
-      tries: ["What's the plan here?"],
     },
   },
   friends: {

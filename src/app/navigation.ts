@@ -1,6 +1,5 @@
 import {
   BoardLensIcon,
-  CastleIcon,
   CrossedSwordsIcon,
   KnightIcon,
   PawnIcon,
@@ -57,7 +56,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { id: 'games', label: 'My games', icon: ScoresheetIcon, screen: 'games', key: 'g' },
       { id: 'analysis', label: 'Analysis', icon: BoardLensIcon, screen: 'analysis', key: 'a' },
-      { id: 'openings', label: 'Openings', icon: CastleIcon, screen: 'openings', key: 'o' },
     ],
   },
   {

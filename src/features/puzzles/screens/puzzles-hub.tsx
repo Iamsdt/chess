@@ -1,4 +1,12 @@
-import { CalendarDays, Download, HeartPulse, RefreshCw, Target, TriangleAlert, Zap } from 'lucide-react'
+import {
+  CalendarDays,
+  Download,
+  HeartPulse,
+  RefreshCw,
+  Target,
+  TriangleAlert,
+  Zap,
+} from 'lucide-react'
 import { useCallback, useState } from 'react'
 
 import { Button, cn, EmptyState, PageHeader } from '@/design'
@@ -203,7 +211,7 @@ export function PuzzlesHub({ navigate, importPort }: PuzzlesHubProps) {
         {data.daily === null ? null : (
           <ItemCard
             icon={CalendarDays}
-          tone="cand-c"
+            tone="cand-c"
             pill={dailySolved ? 'Solved' : 'Waiting'}
             ok={dailySolved}
             title="Daily puzzle"

@@ -188,6 +188,7 @@ test.describe('the games library', () => {
     await pasteAndImport(page, [GAME(1), GAME(2)].join('\n'))
     await expect(page.getByText('Showing 2 of 2')).toBeVisible()
 
+    await page.getByRole('button', { name: 'Export', exact: true }).click()
     const download = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Download these games as PGN' }).click()
     const file = await download

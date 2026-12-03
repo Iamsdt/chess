@@ -104,8 +104,6 @@ const shellRoutes = [
   screenRoute('games', '/games'),
   reviewRoute,
   screenRoute('analysis', '/analysis'),
-  screenRoute('openings', '/openings'),
-  screenRoute('opening-drill', '/openings/drill'),
   screenRoute('friends', '/friends'),
   screenRoute('live', '/friends/live'),
   screenRoute('share', '/share'),

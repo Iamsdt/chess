@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 
 import { usePublishCoachContext } from '@/coach/context/screen-context'
 import { useMistakes, useSrsCards } from '@/data'
-import { Button, CtaButton, EmptyState, toast } from '@/design'
+import { Button, EmptyState, toast } from '@/design'
 import type { MistakeEntry } from '@/domain'
 import type { Engine } from '@/engine'
 import {
@@ -21,7 +21,7 @@ import { costInPawns } from './cost'
 import { MistakeFix } from './mistake-fix'
 
 /** Cards shown before "Show more". */
-const PAGE_SIZE = 9
+const PAGE_SIZE = 12
 
 export interface MistakesScreenProps {
   /** Injected by tests so "Why is it bad?" and Think run against a fake engine. */
@@ -111,64 +111,65 @@ export function MistakesScreen({ engine }: MistakesScreenProps = {}) {
   const sessionSize = Math.min(dueCount, DAILY_NEW_CAP + DAILY_REVIEW_CAP)
 
   return (
-    <div className="page">
-      <header>
-        <h1 className="page-title">Mistakes</h1>
-        <p className="mt-1 max-w-[60ch] text-sm text-muted-foreground">
-          Positions from your games where you went wrong. Find the better move, and it leaves the
-          bank.
-        </p>
+    <div className="page lg:py-5">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl leading-tight font-medium tracking-tight">
+            Mistakes
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Positions from your games where you went wrong. Find the better move, and it leaves the
+            bank.
+          </p>
+        </div>
+        {bank === null || bank.total === 0 ? null : (
+          <section className="flex flex-wrap items-center gap-x-3 gap-y-2" aria-label="Due today">
+            <p className="text-sm text-muted-foreground">
+              <span className="font-mono font-semibold text-foreground">{dueCount}</span> due today
+              <span aria-hidden="true"> · </span>
+              {bank.total} in the bank
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground"
+              disabled={dueCount === 0}
+              onClick={() => {
+                void postpone()
+              }}
+            >
+              Not today
+            </Button>
+            <Button
+              size="sm"
+              disabled={dueCount === 0 || starting}
+              onClick={() => {
+                void startReview()
+              }}
+            >
+              <Play aria-hidden="true" />
+              Start review
+              {dueCount === 0 ? '' : ` · ~${String(estimateMinutes(sessionSize))} min`}
+            </Button>
+          </section>
+        )}
       </header>
 
       {bank === null ? (
-        <p className="mt-6 text-sm text-muted-foreground" role="status">
+        <p className="mt-4 text-sm text-muted-foreground" role="status">
           Opening your bank…
         </p>
       ) : bank.total === 0 ? (
         <EmptyState
-          className="mt-6"
+          className="mt-4"
           icon={Inbox}
           title="Nothing in the bank yet"
           description="Review a game or miss a puzzle and the position lands here, ready for you to fix."
         />
       ) : (
         <>
-          <section
-            className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2.5"
-            aria-label="Due today"
-          >
-            <p className="text-sm text-muted-foreground">
-              <span className="font-mono font-semibold text-foreground">{dueCount}</span> due today
-              <span aria-hidden="true"> · </span>
-              {bank.total} in the bank
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <CtaButton
-                className="h-11"
-                disabled={dueCount === 0 || starting}
-                onClick={() => {
-                  void startReview()
-                }}
-              >
-                <Play className="size-[18px]" aria-hidden="true" />
-                Start review
-                {dueCount === 0 ? '' : ` · ~${String(estimateMinutes(sessionSize))} min`}
-              </CtaButton>
-              <Button
-                variant="ghost"
-                className="h-11 text-muted-foreground"
-                disabled={dueCount === 0}
-                onClick={() => {
-                  void postpone()
-                }}
-              >
-                Not today
-              </Button>
-            </div>
-          </section>
-
-          <section className="mt-5" aria-label="Your mistakes">
-            <ul className="grid list-none grid-cols-1 gap-3.5 p-0 sm:grid-cols-[repeat(auto-fill,minmax(290px,1fr))]">
+          <section className="mt-4" aria-label="Your mistakes">
+            <ul className="grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-[repeat(auto-fill,minmax(230px,1fr))]">
               {rows.slice(0, visible).map((row, i) => (
                 <li key={row.id} className="min-w-0">
                   <MistakeCard
@@ -183,10 +184,10 @@ export function MistakesScreen({ engine }: MistakesScreenProps = {}) {
             </ul>
 
             {rows.length > visible ? (
-              <div className="mt-5 flex justify-center">
+              <div className="mt-4 flex justify-center">
                 <Button
                   variant="outline"
-                  className="min-h-11"
+                  size="sm"
                   onClick={() => {
                     setVisible((count) => count + PAGE_SIZE)
                   }}
@@ -220,12 +221,12 @@ function MistakeCard({
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-full w-full cursor-pointer flex-col gap-1.5 rounded-lg p-[18px] text-left transition-colors outline-none hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="flex h-full w-full cursor-pointer flex-col gap-1 rounded-lg p-3.5 text-left transition-colors outline-none hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <span className="flex items-center justify-between gap-2">
-          <span className="font-mono text-xs font-medium text-muted-foreground">{code}</span>
+          <span className="font-mono text-[11px] font-medium text-muted-foreground">{code}</span>
           <span
-            className={`inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-xs whitespace-nowrap ${
+            className={`inline-flex h-5 items-center gap-1.5 rounded-full border px-2 text-[11px] whitespace-nowrap ${
               mastered ? 'text-q-best' : row.isDue ? 'text-q-mistake' : 'text-muted-foreground'
             }`}
           >
@@ -233,29 +234,31 @@ function MistakeCard({
             {row.isDue ? 'Due' : row.dueText}
           </span>
         </span>
-        <span className="mt-2 font-mono text-[15px] font-semibold">
-          {row.skipped
-            ? 'You skipped this one'
-            : `You played ${moveLabel(mistake.fen, mistake.playedSan)}`}
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="truncate font-mono text-sm font-semibold">
+            {row.skipped
+              ? 'You skipped this one'
+              : `You played ${moveLabel(mistake.fen, mistake.playedSan)}`}
+          </span>
+          {cost === null ? null : (
+            <span className="shrink-0 font-mono text-xs text-q-mistake" title="Cost in pawns">
+              <span className="sr-only">Cost </span>−{cost.toFixed(2)}
+            </span>
+          )}
         </span>
-        <span className="text-[13px] text-muted-foreground">{row.origin}</span>
-        {cost === null ? null : (
-          <>
-            <span className="mt-2.5 flex justify-between text-[12.5px] text-muted-foreground">
-              <span>Cost</span>
-              <span className="font-mono">−{cost.toFixed(2)}</span>
-            </span>
-            <span className="block h-1 overflow-hidden rounded bg-muted" aria-hidden="true">
-              <i
-                className="block h-full rounded bg-q-mistake"
-                style={{ width: `${String(Math.min(100, cost * 30))}%` }}
-              />
-            </span>
-          </>
-        )}
-        <span className="mt-auto flex justify-between border-t pt-3 text-[12.5px] text-muted-foreground">
+        <span className="truncate text-xs text-muted-foreground">{row.origin}</span>
+        {/* Always drawn, empty when there is no cost, so every card is the same height. */}
+        <span className="mt-1 block h-1 overflow-hidden rounded bg-muted" aria-hidden="true">
+          {cost === null ? null : (
+            <i
+              className="block h-full rounded bg-q-mistake"
+              style={{ width: `${String(Math.min(100, cost * 30))}%` }}
+            />
+          )}
+        </span>
+        <span className="mt-auto flex justify-between pt-1.5 text-xs text-muted-foreground">
           <span>{side} to move</span>
-          <span>{mastered ? 'Again' : 'Fix it'} →</span>
+          <span className="font-medium text-foreground">{mastered ? 'Again' : 'Fix it'} →</span>
         </span>
       </button>
     </article>

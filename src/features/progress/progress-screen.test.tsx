@@ -78,11 +78,6 @@ function renderProgressScreen() {
     path: '/puzzles',
     component: () => <div>Puzzles Hub Screen</div>,
   })
-  const openingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/openings',
-    component: () => <div>Openings Screen</div>,
-  })
   const visionRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/drills/vision',
@@ -108,7 +103,6 @@ function renderProgressScreen() {
     progressRoute,
     homeRoute,
     puzzlesRoute,
-    openingsRoute,
     visionRoute,
     endgamesRoute,
     playRoute,

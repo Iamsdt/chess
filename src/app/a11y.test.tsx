@@ -34,7 +34,6 @@ const AUDITED: readonly ScreenId[] = [
   'mistakes',
   'games',
   'analysis',
-  'openings',
   'progress',
   'settings',
   'onboarding',

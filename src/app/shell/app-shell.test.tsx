@@ -235,7 +235,7 @@ describe('sidebar mini rail', () => {
     await user.click(navToggle()!)
 
     await act(async () => {
-      await router.navigate({ to: '/openings' })
+      await router.navigate({ to: '/games' })
     })
     await act(async () => {
       await router.navigate({ to: '/analysis' })
@@ -388,10 +388,10 @@ describe('keyboard layer', () => {
 
     await user.keyboard('{Meta>}k{/Meta}')
     const dialog = await screen.findByRole('dialog', { name: 'Command palette' })
-    await user.click(within(dialog).getByText('Openings'))
+    await user.click(within(dialog).getByText('Mistakes'))
 
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/openings')
+      expect(router.state.location.pathname).toBe('/mistakes')
     })
   })
 })

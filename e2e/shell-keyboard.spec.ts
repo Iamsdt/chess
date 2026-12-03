@@ -78,10 +78,10 @@ test.describe('keyboard layer', () => {
     const palette = page.getByRole('dialog', { name: 'Command palette' })
     await expect(palette).toBeVisible()
 
-    await page.keyboard.type('openin')
+    await page.keyboard.type('mistak')
     await page.keyboard.press('Enter')
 
-    await expect(page).toHaveURL('/openings')
+    await expect(page).toHaveURL('/mistakes')
     await expect(palette).toHaveCount(0)
   })
 

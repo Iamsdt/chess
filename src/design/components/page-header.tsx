@@ -9,6 +9,8 @@ export interface PageHeaderProps extends Omit<React.ComponentProps<'header'>, 't
   description?: React.ReactNode
   /** Buttons, badges or a search field, right-aligned on wide screens. */
   actions?: React.ReactNode
+  /** A one-line header for working screens (tables, boards) where height is precious. */
+  compact?: boolean
 }
 
 /** The title block at the top of every screen. One component so the eyebrow/title/
@@ -18,20 +20,35 @@ export function PageHeader({
   title,
   description,
   actions,
+  compact = false,
   className,
   ...props
 }: PageHeaderProps) {
   return (
     <header
       data-slot="page-header"
-      className={cn('flex flex-wrap items-end justify-between gap-4', className)}
+      className={cn(
+        'flex flex-wrap justify-between',
+        compact ? 'items-center gap-x-4 gap-y-2' : 'items-end gap-4',
+        className,
+      )}
       {...props}
     >
       <div className="min-w-0">
         {eyebrow !== undefined ? <p className="label">{eyebrow}</p> : null}
-        <h1 className="page-title mt-1 font-display">{title}</h1>
+        <h1
+          className={
+            compact
+              ? 'font-display text-xl leading-tight font-medium tracking-tight'
+              : 'page-title mt-1 font-display'
+          }
+        >
+          {title}
+        </h1>
         {description !== undefined ? (
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+          <p className={cn('text-muted-foreground', compact ? 'text-xs' : 'mt-1 text-sm')}>
+            {description}
+          </p>
         ) : null}
       </div>
       {actions !== undefined ? <div className="flex items-center gap-2">{actions}</div> : null}

@@ -1,10 +1,10 @@
-import { Library, Swords, TriangleAlert } from 'lucide-react'
+import { Download, Library, Swords, TriangleAlert, Upload } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 
 import { usePublishCoachContext } from '@/coach/context/screen-context'
 import { gamesRepo } from '@/data'
 import type { GameRow } from '@/data'
-import { Button, CtaButton, EmptyState, PageHeader, Skeleton, toast } from '@/design'
+import { Button, cn, EmptyState, PageHeader, Skeleton, toast } from '@/design'
 
 import { ExportCard } from './export-card'
 import { downloadFile, exportGame } from './export-service'
@@ -24,6 +24,8 @@ import {
   type SortState,
 } from './library-filters'
 import { useGameRows, usePgnPort } from './use-library'
+
+type Panel = 'import' | 'export'
 
 /**
  * S20 · My games — everything you have played or imported.
@@ -94,9 +96,23 @@ export function GamesLibraryScreen() {
     },
   })
 
+  // Import and export open on demand so the table gets the screen. With no games yet
+  // there is nothing to look at but the import, so it starts open.
+  const [panelChoice, setPanelChoice] = useState<Panel | null | undefined>(undefined)
+  const panel =
+    panelChoice === undefined
+      ? state.status === 'ready' && rows.length === 0
+        ? 'import'
+        : null
+      : panelChoice
+  const toggle = (next: Panel) => {
+    setPanelChoice(panel === next ? null : next)
+  }
+
   return (
-    <div className="page">
+    <div className="page lg:py-5">
       <PageHeader
+        compact
         title="My games"
         description={
           state.status === 'loading'
@@ -106,14 +122,57 @@ export function GamesLibraryScreen() {
               : `${String(rows.length)} on this device · ${String(won)} won · ${String(unreviewed)} still to review`
         }
         actions={
-          <CtaButton asChild>
-            <a href="/play">
-              <Swords aria-hidden className="size-[18px]" />
-              New game
-            </a>
-          </CtaButton>
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={panel === 'import'}
+              className={cn(panel === 'import' && 'bg-accent')}
+              onClick={() => {
+                toggle('import')
+              }}
+            >
+              <Download aria-hidden="true" />
+              Import games
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={panel === 'export'}
+              className={cn(panel === 'export' && 'bg-accent')}
+              onClick={() => {
+                toggle('export')
+              }}
+            >
+              <Upload aria-hidden="true" />
+              Export
+            </Button>
+            <Button size="sm" asChild>
+              <a href="/play">
+                <Swords aria-hidden="true" />
+                New game
+              </a>
+            </Button>
+          </>
         }
       />
+
+      {panel === 'import' ? (
+        <div className="mt-3">
+          <ImportCard
+            getPort={getPort}
+            onImported={() => {
+              // Keep the panel open to show what came in, even once the library is no longer empty.
+              setPanelChoice('import')
+              reload()
+            }}
+          />
+        </div>
+      ) : panel === 'export' ? (
+        <div className="mt-3">
+          <ExportCard getPort={getPort} filter={gameFilter} rows={visible} onAnalysed={reload} />
+        </div>
+      ) : null}
 
       <FilterBar filters={filters} onChange={setFilters} openings={openings} />
 
@@ -142,7 +201,7 @@ export function GamesLibraryScreen() {
             title={rows.length === 0 ? 'No games yet' : 'No games match these filters'}
             description={
               rows.length === 0
-                ? 'Games you play here are saved on this device. You can also import a PGN below.'
+                ? 'Games you play here are saved on this device. You can also import a PGN above.'
                 : 'Widen the date range or clear a chip to see more.'
             }
             action={
@@ -166,11 +225,6 @@ export function GamesLibraryScreen() {
             </p>
           </>
         )}
-      </div>
-
-      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <ImportCard getPort={getPort} onImported={reload} />
-        <ExportCard getPort={getPort} filter={gameFilter} rows={visible} onAnalysed={reload} />
       </div>
     </div>
   )
