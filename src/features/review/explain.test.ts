@@ -61,7 +61,9 @@ describe('explainMove templates', () => {
   })
 })
 
-describe('explanations agree with the engine data', () => {
+// Each case reviews a whole recorded game and replays every line legally: under 1 s on a
+// laptop, but a shared CI runner running the full suite in parallel took over 5 s.
+describe('explanations agree with the engine data', { timeout: 20_000 }, () => {
   describe.each(RECORDED_GAMES)('$id', (recorded) => {
     it('names, in every explanation, only the move and line the engine gave for that position', async () => {
       const game = recordedGame(recorded)
