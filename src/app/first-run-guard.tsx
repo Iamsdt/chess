@@ -2,30 +2,21 @@ import { useEffect } from 'react'
 
 import { useHasProfile } from '@/data'
 
+import {
+  EXEMPT_PREFIXES,
+  PROFILE_SEEN_KEY,
+  readFlag,
+  SETUP_PROMPTED_KEY,
+  writeFlag,
+} from './first-run-flag'
 import { router as appRouter } from './router'
 
-/** Set once the person has been shown setup, so skipping it is respected from then on. */
-export const SETUP_PROMPTED_KEY = 'ck-setup-prompted'
+export { SETUP_PROMPTED_KEY } from './first-run-flag'
 
-/** Screens that must open as linked, even on a first visit: a shared challenge is the point
- *  of the link, and the dev tools are for developers. */
-const EXEMPT_PREFIXES = ['/onboarding', '/share', '/dev'] as const
-
-function alreadyPrompted(): boolean {
-  try {
-    return localStorage.getItem(SETUP_PROMPTED_KEY) === '1'
-  } catch {
-    // Storage blocked: prompt at most once per page load instead of on every render.
-    return false
-  }
-}
-
-function markPrompted(): void {
-  try {
-    localStorage.setItem(SETUP_PROMPTED_KEY, '1')
-  } catch {
-    // See above; the effect below only runs once per load anyway.
-  }
+interface FirstRunGuardProps {
+  readonly router?: typeof appRouter
+  /** Called once the guard knows where this load ends up, so the app can be shown. */
+  readonly onSettled?: () => void
 }
 
 /**
@@ -35,16 +26,24 @@ function markPrompted(): void {
  * without finishing, the app opens normally from then on and Settings can replay it.
  * Loaded on demand, because it reads the database and the first download should not.
  */
-export function FirstRunGuard({ router = appRouter }: { readonly router?: typeof appRouter }) {
+export function FirstRunGuard({ router = appRouter, onSettled }: FirstRunGuardProps) {
   const hasProfile = useHasProfile()
 
   useEffect(() => {
-    if (hasProfile !== false || alreadyPrompted()) return
+    if (hasProfile === undefined) return
+    if (hasProfile) {
+      writeFlag(PROFILE_SEEN_KEY)
+      onSettled?.()
+      return
+    }
     const path = router.state.location.pathname
-    if (EXEMPT_PREFIXES.some((prefix) => path.startsWith(prefix))) return
-    markPrompted()
-    void router.navigate({ to: '/onboarding', replace: true })
-  }, [hasProfile, router])
+    if (readFlag(SETUP_PROMPTED_KEY) || EXEMPT_PREFIXES.some((prefix) => path.startsWith(prefix))) {
+      onSettled?.()
+      return
+    }
+    writeFlag(SETUP_PROMPTED_KEY)
+    void router.navigate({ to: '/onboarding', replace: true }).finally(() => onSettled?.())
+  }, [hasProfile, router, onSettled])
 
   return null
 }

@@ -474,6 +474,11 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* A first visit that may be sent to setup stays hidden until that is decided, so the
+     shell does not paint and then jump (src/app/App.tsx). Background colour still shows. */
+  html.ck-first-run-pending #root {
+    visibility: hidden;
+  }
   html,
   body,
   #root {
