@@ -51,14 +51,8 @@ const INCLUDE: readonly RegExp[] = [
   /^manifest\.webmanifest$/,
 ]
 
-/** Never precached: debugging aids, licence text, retired builds and the worker itself. */
-const EXCLUDE: readonly RegExp[] = [
-  /\.map$/,
-  /^\.vite\//,
-  /^engine\/Copying\.txt$/,
-  /^sw\.js$/,
-  /^quiz-old\//,
-]
+/** Never precached: debugging aids, licence text and the worker itself. */
+const EXCLUDE: readonly RegExp[] = [/\.map$/, /^\.vite\//, /^engine\/Copying\.txt$/, /^sw\.js$/]
 
 const HEAVY: readonly RegExp[] = [/^engine\//, /^quiz\/.+\.csv$/]
 

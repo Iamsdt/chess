@@ -21,7 +21,6 @@ describe('isPrecached', () => {
     'sw.js',
     'assets/index-abc.js.map',
     'engine/Copying.txt',
-    'quiz-old/a.csv',
     '.vite/manifest.json',
     '_headers',
   ])('skips %s', (path) => {
