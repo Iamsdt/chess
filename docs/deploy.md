@@ -22,20 +22,21 @@ Stockfish build. Cloudflare is the only deploy target.
    smoke test reads it.
 4. Create a `production` environment in GitHub if you want approvals on production deploys
    (the job references it; GitHub creates an empty one on first run).
-5. Merge to `main` once. The first `wrangler deploy` creates the Worker named in
-   `wrangler.jsonc`; PR previews (`wrangler versions upload`) only work after that.
+5. Publish a GitHub release (or run the workflow by hand). The first `wrangler deploy`
+   creates the Worker named in `wrangler.jsonc`.
 
 Nothing in the repo contains a secret. The workflows read them from `secrets.*` only.
 
 ## What runs
 
-| Event                    | Workflow                | Result                                                                      |
-| ------------------------ | ----------------------- | --------------------------------------------------------------------------- |
-| Push to `main`           | `deploy-cloudflare.yml` | Build, header and size gates, `wrangler deploy`, smoke test                 |
-| Pull request (same repo) | `deploy-cloudflare.yml` | Preview version at alias `pr-<number>`, smoke test, URL commented on the PR |
-| Push / PR                | `ci.yml`                | Typecheck, lint, tests + coverage, axe, size, headers, Lighthouse, e2e      |
+| Event                               | Workflow                | Result                                                                 |
+| ----------------------------------- | ----------------------- | ---------------------------------------------------------------------- |
+| Release published                   | `deploy-cloudflare.yml` | Build, header and size gates, `wrangler deploy`, smoke test            |
+| Run by hand (Actions, Run workflow) | `deploy-cloudflare.yml` | Same, from the branch you pick                                         |
+| Push / PR                           | `ci.yml`                | Typecheck, lint, tests + coverage, axe, size, headers, Lighthouse, e2e |
 
-Fork PRs get no secrets, so they are built by CI but not deployed.
+Merging to `main` does not deploy. To ship: merge, then publish a release (for example
+`gh release create v2.0.0 --target main --generate-notes`).
 
 ## Smoke test
 

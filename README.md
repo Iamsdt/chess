@@ -242,9 +242,9 @@ CI (`.github/workflows/ci.yml`) holds the production build to these budgets:
 
 ## Deployment
 
-**Cloudflare.** `main` deploys to Cloudflare Workers static assets through
-[.github/workflows/deploy-cloudflare.yml](.github/workflows/deploy-cloudflare.yml), and every
-pull request gets a preview URL. Cloudflare reads `public/_headers`, so the site is served
+**Cloudflare.** Publishing a GitHub release deploys to Cloudflare Workers static assets
+through [.github/workflows/deploy-cloudflare.yml](.github/workflows/deploy-cloudflare.yml).
+Merging to `main` does not deploy. Cloudflare reads `public/_headers`, so the site is served
 with COOP/COEP (cross-origin isolation, which multi-threaded Stockfish needs) and a strict
 CSP. Setup, the two required secrets and the smoke test are in [docs/deploy.md](docs/deploy.md).
 
