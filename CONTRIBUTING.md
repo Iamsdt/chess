@@ -4,9 +4,6 @@ Chess King is a free, offline-capable chess _learning_ app. It has no accounts, 
 and no database — Stockfish runs in a worker, everything you do is stored in your own
 browser, and the AI coach uses a key you supply yourself.
 
-Work is organised as sprints. Read [docs/sprint-plan.md](docs/sprint-plan.md) before you
-start: it says which folder each sprint owns and what "done" means for it.
-
 ## Getting set up
 
 ```bash
@@ -49,9 +46,8 @@ from the pinned Chromium build.
 
 `npm run validate` is what to run before you open a pull request.
 
-A sprint that changes a screen also runs `npm run screenshots` and attaches the PNGs to the
-PR, which is the prototype-parity check the sprint plan asks for in §6.4. The folder is
-git-ignored on purpose — the images are regenerated on demand rather than kept in history.
+A change to a screen also runs `npm run screenshots` and attaches the PNGs to the PR. The
+folder is git-ignored on purpose: the images are regenerated on demand, not kept in history.
 
 ## How the code is organised
 

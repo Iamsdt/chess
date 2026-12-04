@@ -1,7 +1,7 @@
 import type { CoachDelta, CoachPort } from '../port'
 
 /**
- * The port the panel uses while no model is connected (ui-reset-plan, Step 3b).
+ * The port the panel uses while no model is connected.
  *
  * Why a port and not a disabled composer: the learner can still type and tap "Try asking", and
  * gets one plain, true answer about what is missing and where to fix it. Nothing is invented

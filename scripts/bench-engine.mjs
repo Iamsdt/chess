@@ -5,8 +5,7 @@
  * Node. That is the same binary the browser runs, so the *ratio* between the
  * multi-threaded and single-threaded builds is meaningful, but the absolute nps
  * is Node's, not Chrome's — on the reference machine Chrome was the faster of the
- * two. Browser figures are measured separately and recorded in
- * `docs/engine-benchmarks.md`.
+ * two. Measure browser figures in the browser.
  *
  * Why the copy into a temp directory: the loaders are CommonJS, this package is
  * `"type": "module"`, and each loader finds its `.wasm` by its own filename — so
@@ -209,7 +208,7 @@ function report(results, args) {
       `\nmean nps: ${mt.meanNps.toLocaleString('en-US')} (mt, ${mt.threads} threads) vs ${st.meanNps.toLocaleString('en-US')} (st) — ×${(mt.meanNps / st.meanNps).toFixed(2)}`,
     )
   }
-  console.log('\nThese are Node figures. Browser nps differs; see docs/engine-benchmarks.md.')
+  console.log('\nThese are Node figures. Browser nps differs; measure it in the browser.')
 }
 
 async function main() {

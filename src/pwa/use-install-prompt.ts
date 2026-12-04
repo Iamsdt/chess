@@ -3,7 +3,7 @@ import { useCallback, useSyncExternalStore } from 'react'
 /**
  * The install prompt. Chromium fires `beforeinstallprompt` and lets the page hold it until
  * a good moment; iOS Safari never fires it, so there the best we can do is say how to
- * "Add to Home Screen" (see docs/pwa.md).
+ * "Add to Home Screen".
  */
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
