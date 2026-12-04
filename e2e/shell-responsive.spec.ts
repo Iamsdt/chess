@@ -68,7 +68,9 @@ test.describe('shell layout', () => {
   })
 
   // The phone gate was removed: below 1024px the app now renders with the bottom tab bar.
-  test.fixme('390 · a phone gets the "not for you" message instead of the app', async ({ page }) => {
+  test.fixme('390 · a phone gets the "not for you" message instead of the app', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
 

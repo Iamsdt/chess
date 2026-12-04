@@ -45,7 +45,11 @@ function sse(text: string): string {
       created: 1,
       model: 'llama3.2',
       choices: [],
-      usage: { prompt_tokens: 10, completion_tokens: words.length, total_tokens: 10 + words.length },
+      usage: {
+        prompt_tokens: 10,
+        completion_tokens: words.length,
+        total_tokens: 10 + words.length,
+      },
     })}\n\n`,
   )
   parts.push('data: [DONE]\n\n')

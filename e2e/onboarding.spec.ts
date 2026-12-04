@@ -9,9 +9,7 @@ test.use({ storageState: { cookies: [], origins: [] } })
 
 const BUDGET_MS = 60_000
 
-test('three steps, a name and a deferred coach reach Today within the minute', async ({
-  page,
-}) => {
+test('three steps, a name and a deferred coach reach Today within the minute', async ({ page }) => {
   const started = Date.now()
   await page.goto('/')
   await expect(page).toHaveURL(/\/onboarding$/)
