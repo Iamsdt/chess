@@ -72,9 +72,6 @@ src/jobs/      durable job queue and scheduler
 src/features/  one folder per feature (play, puzzles, review, …)
 ```
 
-`src-old/` is the previous JavaScript app, kept for reference during the rebuild. It is
-excluded from the build, lint and tests, and nothing new should import from it.
-
 ### Layer boundaries
 
 `src/domain`, `src/chess` and `src/engine` are pure: no React, no Zustand, no Dexie, no

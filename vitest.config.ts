@@ -18,7 +18,7 @@ export default defineConfig({
     globalSetup: ['./src/test/global-setup.ts'],
     css: true,
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
-    exclude: ['src-old/**', 'e2e/**', 'node_modules/**'],
+    exclude: ['e2e/**', 'node_modules/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary', 'html'],

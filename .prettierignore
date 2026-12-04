@@ -4,9 +4,6 @@ node_modules
 playwright-report
 test-results
 
-# The previous JavaScript app, kept for reference only.
-src-old
-
 # The approved design, treated as a read-only visual source of truth.
 prototype
 
