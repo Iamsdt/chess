@@ -1,5 +1,5 @@
 /* Chess King · board-native token contract.
-   Values come from prototype/redesign.html (see docs/ui-reset-plan.md §3). Token NAMES
+   Token NAMES
    are kept from the Grove Bloom contract so components keep working; a few no longer
    fit their name (`--cta`, `--reward`, `--lilac`) and are cleanup candidates.
    Fonts are self-hosted through @fontsource-variable (OFL, see docs/licences.md). */

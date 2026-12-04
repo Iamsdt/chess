@@ -1,6 +1,6 @@
 /**
  * Produces the review artefacts the sprint plan asks for in §6.4 — every screen in light
- * and dark at 1440 and 390 — so a reviewer can compare against `prototype/` side by side.
+ * and dark at 1440 and 390 — so a reviewer can see each screen at a glance.
  *
  * These are artefacts, not assertions: they are regenerated on demand and never diffed by
  * CI, so the browser build does not have to match the one CI pins. Run after `npm run build`.
@@ -30,8 +30,7 @@ const VIEWPORTS = [
 const THEMES = ['light', 'dark']
 /**
  * A representative screen per layout rather than all 24 routes: one page screen, one board
- * screen and one chat-closed screen exercise every frame the shell has, and the reviewer
- * compares each against the matching file in `prototype/`.
+ * screen and one chat-closed screen exercise every frame the shell has.
  */
 const ROUTES = [
   { name: 'today', path: '/' },

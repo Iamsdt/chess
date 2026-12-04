@@ -13,7 +13,6 @@ export default tseslint.config(
       'dist',
       'coverage',
       'node_modules',
-      'prototype',
       'public',
       'playwright-report',
       'test-results',

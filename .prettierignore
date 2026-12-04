@@ -4,9 +4,6 @@ node_modules
 playwright-report
 test-results
 
-# The approved design, treated as a read-only visual source of truth.
-prototype
-
 # Generated data and vendored engine builds.
 public
 package-lock.json
