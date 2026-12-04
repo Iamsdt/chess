@@ -1,4 +1,21 @@
 node_modules/
-dist
+dist/
+coverage/
 .env
-dist/index.html
+.env.*
+!.env.example
+playwright-report/
+test-results/
+.DS_Store
+*.tsbuildinfo
+
+# Review artefacts from `npm run screenshots` — regenerate on demand rather than
+# storing ~6 MB of PNGs per sprint in git history; attach them to the PR instead.
+docs/screenshots/
+
+# Lighthouse CI local runs
+.lighthouseci/
+
+# Local decision-model training pipeline; not shipped with the app.
+training/
+.playwright-browsers/

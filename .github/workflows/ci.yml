@@ -1,0 +1,90 @@
+name: CI
+
+# Three jobs in a chain: lint, then unit tests, then build. A job only starts when the one
+# before it passed, so a lint error stops the run in about a minute.
+# E2E (e2e.yml) and Lighthouse (lighthouse.yml) are separate workflows that run in parallel.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint · Typecheck · Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
+  test:
+    name: Unit tests
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Includes the axe pass (src/app/a11y.test.tsx). Coverage floors for src/domain,
+      # src/chess and src/engine live in vitest.config.ts.
+      - name: Unit tests + coverage gate
+        run: npm run test:coverage
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 7
+
+  build:
+    name: Build · Size · Headers
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Bundle size budget (initial + per route)
+        run: npm run size
+
+      - name: Headers gate (COOP/COEP/CSP)
+        run: node scripts/check-headers.mjs

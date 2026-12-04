@@ -1,0 +1,11 @@
+dist
+coverage
+node_modules
+playwright-report
+test-results
+
+# Generated data and vendored engine builds.
+public
+package-lock.json
+
+docs/coach-agent.md

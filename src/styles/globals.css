@@ -1,0 +1,826 @@
+/* Chess King · board-native token contract.
+   Token NAMES
+   are kept from the Grove Bloom contract so components keep working; a few no longer
+   fit their name (`--cta`, `--reward`, `--lilac`) and are cleanup candidates.
+   Fonts are self-hosted through @fontsource-variable (OFL, see docs/licences.md). */
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import '@fontsource-variable/fraunces/opsz.css';
+@import '@fontsource-variable/fraunces/opsz-italic.css';
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* `.light` mirrors `:root` so a subtree can opt back into the light palette — the
+   kitchen sink shows both themes side by side with it. */
+:root,
+.light {
+  --background: #dfe3e1;
+  --foreground: #18211c;
+  --card: #f8f9f8;
+  --card-foreground: #18211c;
+  --popover: #f8f9f8;
+  --popover-foreground: #18211c;
+  --primary: #3f7a33;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1ef;
+  --secondary-foreground: #18211c;
+  --muted: #eef1ef;
+  --muted-foreground: #56655c;
+  /* prototype --accent-soft (green at 11%) flattened onto --card */
+  --accent: #e4ebe2;
+  --accent-foreground: #2f6326;
+  --destructive: #c23b2f;
+  --destructive-soft: rgba(194, 59, 47, 0.1);
+  --border: #d1d7d3;
+  --input: #bfc8c2;
+  --ring: #3f7a33;
+  /* the one green call-to-action; the name predates the palette */
+  --cta: #3f7a33;
+  --cta-strong: #2f6326;
+  --cta-soft: rgba(63, 122, 51, 0.11);
+  --cta-foreground: #ffffff;
+  /* amber candidate hue B */
+  --reward: #b57a0a;
+  --reward-soft: rgba(181, 122, 10, 0.12);
+  --reward-ink: #8a5a00;
+  /* Text on a solid --reward fill (a medal, a streak dot). */
+  --reward-foreground: #2a1c00;
+  /* The engine as a player: its avatar chip, and the eval bar's two sides. */
+  --engine: #33423a;
+  --engine-foreground: #d3e2d8;
+  --paper: #ffffff;
+  --paper-ink: #18211c;
+  --sky: rgba(47, 111, 199, 0.12);
+  --sky-ink: #245aa6;
+  /* rose (candidate D); the name is a leftover from the purple palette */
+  --lilac: rgba(194, 69, 106, 0.11);
+  --lilac-ink: #a8355a;
+  --success: #2f7a2a;
+  --sidebar: #dfe3e1;
+  --radius: 0.5rem;
+
+  /* The accent picker's swatches: fixed in both modes, so every option reads at once. */
+  --swatch-green: #3f7a33;
+  --swatch-blue: #2f62b8;
+  --swatch-violet: #6a3fb0;
+  --swatch-amber: #b0761f;
+  --swatch-rose: #b8335f;
+
+  /* board-native additions */
+  --cand-a: #2f6fc7;
+  --cand-b: #b57a0a;
+  --cand-c: #0f8a9c;
+  --cand-d: #c2456a;
+  --chk: rgba(40, 70, 50, 0.055);
+  --frame: #eceeed;
+  --faint: #7d8c83;
+
+  /* move quality */
+  --q-brilliant: #0f8a9c;
+  --q-great: #2f6fc7;
+  --q-best: #3f7a33;
+  --q-excellent: #5e8f3a;
+  --q-good: #7a9468;
+  --q-book: #9c7a52;
+  --q-inaccuracy: #e0a92a;
+  --q-mistake: #c0581a;
+  --q-miss: #c8503e;
+  --q-blunder: #c23b2f;
+  /* Ink for the one light-backed glyph. */
+  --q-inaccuracy-ink: #3a2c00;
+
+  /* garden illustration: leaf, young leaf, and the ground it stands on */
+  --garden-stem: #4f8a42;
+  --garden-leaf: #5f9a52;
+  --garden-leaf-light: #8fba7f;
+  --garden-ground: #a9bfa0;
+
+  /* board */
+  --vb-green-light: #e4e3d0;
+  --vb-green-dark: #7b9a68;
+  --vb-light: var(--vb-green-light);
+  --vb-dark: var(--vb-green-dark);
+  --vb-hl: rgba(245, 190, 60, 0.45);
+  --vb-sel: rgba(47, 111, 199, 0.28);
+  --vb-arrow: rgba(47, 111, 51, 0.85);
+  --vb-arrow-alt: rgba(192, 88, 26, 0.9);
+  --vb-arrow-ai: rgba(194, 69, 106, 0.85);
+  --vb-focus: #2f6fc7;
+  --vb-danger: rgba(194, 59, 47, 0.34);
+  --vb-danger-edge: rgba(194, 59, 47, 0.75);
+  --vb-ctl-white: rgba(63, 122, 51, 0.3);
+  --vb-ctl-black: rgba(15, 138, 156, 0.3);
+  --vb-ctl-contested: rgba(245, 190, 60, 0.42);
+}
+
+.dark {
+  --background: #0d1210;
+  --foreground: #e8eee9;
+  --card: #18201c;
+  --card-foreground: #e8eee9;
+  --popover: #18201c;
+  --popover-foreground: #e8eee9;
+  --primary: #6fae5b;
+  --primary-foreground: #0b1409;
+  --secondary: #1d2621;
+  --secondary-foreground: #e8eee9;
+  --muted: #1d2621;
+  --muted-foreground: #9aaa9f;
+  --accent: #243425;
+  --accent-foreground: #8cc677;
+  --destructive: #ef6a5e;
+  --destructive-soft: rgba(239, 106, 94, 0.13);
+  --border: #26312b;
+  --input: #313e37;
+  --ring: #6fae5b;
+  --cta: #6fae5b;
+  --cta-strong: #4d8a3c;
+  --cta-soft: rgba(111, 174, 91, 0.14);
+  --cta-foreground: #0b1409;
+  --reward: #e5a83a;
+  --reward-soft: rgba(229, 168, 58, 0.13);
+  --reward-ink: #e5a83a;
+  --reward-foreground: #2a1c00;
+  --engine: #2b3a32;
+  --engine-foreground: #cfe0d6;
+  --paper: #e8eee9;
+  --paper-ink: #18211c;
+  --sky: rgba(90, 155, 240, 0.14);
+  --sky-ink: #8ab8f5;
+  --lilac: rgba(224, 112, 138, 0.14);
+  --lilac-ink: #e98ba0;
+  --success: #6fae5b;
+  --sidebar: #0d1210;
+
+  --cand-a: #5a9bf0;
+  --cand-b: #e5a83a;
+  --cand-c: #34b8cc;
+  --cand-d: #e0708a;
+  --chk: rgba(111, 174, 91, 0.07);
+  --frame: #121915;
+  --faint: #6f8076;
+
+  --q-brilliant: #1f9fb3;
+  --q-great: #4a86d8;
+  --q-best: #4f9a42;
+  --q-excellent: #6b9e3f;
+  --q-good: #7c8f82;
+  --q-book: #a8845c;
+  --q-inaccuracy: #e5a83a;
+  --q-mistake: #d9743a;
+  --q-miss: #d8604c;
+  --q-blunder: #d9473b;
+
+  --garden-stem: #6fae5b;
+  --garden-leaf: #7fb86c;
+  --garden-leaf-light: #a3cba3;
+  --garden-ground: #6c8c5b;
+  --vb-green-light: #d8d8c2;
+  --vb-green-dark: #6c8c5b;
+  --vb-sel: rgba(90, 155, 240, 0.3);
+  --vb-arrow: rgba(140, 198, 119, 0.95);
+  --vb-arrow-alt: rgba(232, 132, 74, 0.92);
+  --vb-arrow-ai: rgba(224, 112, 138, 0.9);
+  --vb-focus: #5a9bf0;
+  --vb-danger: rgba(239, 106, 94, 0.4);
+  --vb-danger-edge: rgba(239, 106, 94, 0.85);
+  --vb-ctl-white: rgba(111, 174, 91, 0.34);
+  --vb-ctl-black: rgba(52, 184, 204, 0.34);
+  --vb-ctl-contested: rgba(245, 190, 60, 0.4);
+}
+
+/* App accent themes (Settings → Appearance → Accent). Green is the default above; each
+   accent re-tints the brand colour and the faintly tinted neutrals, never the semantic
+   colours (move quality, success, danger) or the board. */
+[data-accent='blue'] {
+  --background: #dfe1e3;
+  --card: #f8f8f9;
+  --popover: #f8f8f9;
+  --primary: #33527a;
+  --primary-foreground: #ffffff;
+  --secondary: #eeeff1;
+  --muted: #eeeff1;
+  --muted-foreground: #565d65;
+  --accent: #e2e6eb;
+  --accent-foreground: #264063;
+  --border: #d1d4d7;
+  --input: #bfc3c8;
+  --ring: #33527a;
+  --cta: #33527a;
+  --cta-strong: #264063;
+  --cta-soft: rgba(51, 82, 122, 0.11);
+  --sidebar: #dfe1e3;
+  --chk: rgba(40, 53, 70, 0.055);
+  --frame: #ecedee;
+  --faint: #7d848c;
+  --engine: #333a42;
+  --engine-foreground: #d3dae2;
+}
+.dark[data-accent='blue'] {
+  --background: #0d0f12;
+  --card: #181b20;
+  --popover: #181b20;
+  --primary: #5b7fae;
+  --primary-foreground: #090e14;
+  --secondary: #1d2126;
+  --muted: #1d2126;
+  --muted-foreground: #9aa1aa;
+  --accent: #242b34;
+  --accent-foreground: #7799c6;
+  --border: #262b31;
+  --input: #31373e;
+  --ring: #5b7fae;
+  --cta: #5b7fae;
+  --cta-strong: #3c5e8a;
+  --cta-soft: rgba(91, 127, 174, 0.14);
+  --sidebar: #0d0f12;
+  --chk: rgba(91, 127, 174, 0.07);
+  --frame: #121519;
+  --faint: #6f7680;
+  --engine: #2b323a;
+  --engine-foreground: #cfd6e0;
+}
+[data-accent='violet'] {
+  --background: #e0dfe3;
+  --card: #f8f8f9;
+  --popover: #f8f8f9;
+  --primary: #4d337a;
+  --primary-foreground: #ffffff;
+  --secondary: #efeef1;
+  --muted: #efeef1;
+  --muted-foreground: #5c5665;
+  --accent: #e5e2eb;
+  --accent-foreground: #3c2663;
+  --border: #d3d1d7;
+  --input: #c2bfc8;
+  --ring: #4d337a;
+  --cta: #4d337a;
+  --cta-strong: #3c2663;
+  --cta-soft: rgba(77, 51, 122, 0.11);
+  --sidebar: #e0dfe3;
+  --chk: rgba(51, 40, 70, 0.055);
+  --frame: #edecee;
+  --faint: #837d8c;
+  --engine: #393342;
+  --engine-foreground: #d8d3e2;
+}
+.dark[data-accent='violet'] {
+  --background: #0f0d12;
+  --card: #1b1820;
+  --popover: #1b1820;
+  --primary: #795bae;
+  --primary-foreground: #0d0914;
+  --secondary: #201d26;
+  --muted: #201d26;
+  --muted-foreground: #a09aaa;
+  --accent: #2a2434;
+  --accent-foreground: #9477c6;
+  --border: #2a2631;
+  --input: #36313e;
+  --ring: #795bae;
+  --cta: #795bae;
+  --cta-strong: #593c8a;
+  --cta-soft: rgba(121, 91, 174, 0.14);
+  --sidebar: #0f0d12;
+  --chk: rgba(121, 91, 174, 0.07);
+  --frame: #151219;
+  --faint: #756f80;
+  --engine: #312b3a;
+  --engine-foreground: #d5cfe0;
+}
+[data-accent='amber'] {
+  --background: #e3e1df;
+  --card: #f9f9f8;
+  --popover: #f9f9f8;
+  --primary: #7a5e33;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f0ee;
+  --muted: #f1f0ee;
+  --muted-foreground: #655f56;
+  --accent: #ebe7e2;
+  --accent-foreground: #634b26;
+  --border: #d7d5d1;
+  --input: #c8c4bf;
+  --ring: #7a5e33;
+  --cta: #7a5e33;
+  --cta-strong: #634b26;
+  --cta-soft: rgba(122, 94, 51, 0.11);
+  --sidebar: #e3e1df;
+  --chk: rgba(70, 58, 40, 0.055);
+  --frame: #eeedec;
+  --faint: #8c867d;
+  --engine: #423c33;
+  --engine-foreground: #e2dcd3;
+}
+.dark[data-accent='amber'] {
+  --background: #12100d;
+  --card: #201d18;
+  --popover: #201d18;
+  --primary: #ae8d5b;
+  --primary-foreground: #141009;
+  --secondary: #26221d;
+  --muted: #26221d;
+  --muted-foreground: #aaa49a;
+  --accent: #342e24;
+  --accent-foreground: #c6a677;
+  --border: #312d26;
+  --input: #3e3931;
+  --ring: #ae8d5b;
+  --cta: #ae8d5b;
+  --cta-strong: #8a6b3c;
+  --cta-soft: rgba(174, 141, 91, 0.14);
+  --sidebar: #12100d;
+  --chk: rgba(174, 141, 91, 0.07);
+  --frame: #191612;
+  --faint: #80796f;
+  --engine: #3a342b;
+  --engine-foreground: #e0d9cf;
+}
+[data-accent='rose'] {
+  --background: #e3dfe0;
+  --card: #f9f8f8;
+  --popover: #f9f8f8;
+  --primary: #7a3346;
+  --primary-foreground: #ffffff;
+  --secondary: #f1eeef;
+  --muted: #f1eeef;
+  --muted-foreground: #65565a;
+  --accent: #ebe2e4;
+  --accent-foreground: #632636;
+  --border: #d7d1d3;
+  --input: #c8bfc1;
+  --ring: #7a3346;
+  --cta: #7a3346;
+  --cta-strong: #632636;
+  --cta-soft: rgba(122, 51, 70, 0.11);
+  --sidebar: #e3dfe0;
+  --chk: rgba(70, 40, 48, 0.055);
+  --frame: #eeeced;
+  --faint: #8c7d81;
+  --engine: #423337;
+  --engine-foreground: #e2d3d7;
+}
+.dark[data-accent='rose'] {
+  --background: #120d0e;
+  --card: #20181a;
+  --popover: #20181a;
+  --primary: #ae5b71;
+  --primary-foreground: #14090c;
+  --secondary: #261d1f;
+  --muted: #261d1f;
+  --muted-foreground: #aa9a9e;
+  --accent: #342428;
+  --accent-foreground: #c6778c;
+  --border: #312629;
+  --input: #3e3134;
+  --ring: #ae5b71;
+  --cta: #ae5b71;
+  --cta-strong: #8a3c51;
+  --cta-soft: rgba(174, 91, 113, 0.14);
+  --sidebar: #120d0e;
+  --chk: rgba(174, 91, 113, 0.07);
+  --frame: #191214;
+  --faint: #806f74;
+  --engine: #3a2b2f;
+  --engine-foreground: #e0cfd4;
+}
+
+[data-board='walnut'] {
+  --vb-light: #f0d9b5;
+  --vb-dark: #b58863;
+}
+[data-board='slate'] {
+  --vb-light: #dee3e6;
+  --vb-dark: #8ca2ad;
+}
+[data-board='dusk'] {
+  --vb-light: #dde3ec;
+  --vb-dark: #8190ad;
+}
+[data-board='sand'] {
+  --vb-light: #f3e4cf;
+  --vb-dark: #d19a78;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-cta: var(--cta);
+  --color-cta-strong: var(--cta-strong);
+  --color-cta-soft: var(--cta-soft);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-reward: var(--reward);
+  --color-reward-soft: var(--reward-soft);
+  --color-reward-ink: var(--reward-ink);
+  --color-reward-foreground: var(--reward-foreground);
+  --color-engine: var(--engine);
+  --color-engine-foreground: var(--engine-foreground);
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
+  --color-sky: var(--sky);
+  --color-sky-ink: var(--sky-ink);
+  --color-lilac: var(--lilac);
+  --color-lilac-ink: var(--lilac-ink);
+  --color-success: var(--success);
+  --color-sidebar: var(--sidebar);
+  --color-cand-a: var(--cand-a);
+  --color-cand-b: var(--cand-b);
+  --color-cand-c: var(--cand-c);
+  --color-cand-d: var(--cand-d);
+  --color-chk: var(--chk);
+  --color-frame: var(--frame);
+  --color-faint: var(--faint);
+  --color-q-brilliant: var(--q-brilliant);
+  --color-q-great: var(--q-great);
+  --color-q-best: var(--q-best);
+  --color-q-excellent: var(--q-excellent);
+  --color-q-good: var(--q-good);
+  --color-q-book: var(--q-book);
+  --color-q-inaccuracy: var(--q-inaccuracy);
+  --color-q-mistake: var(--q-mistake);
+  --color-q-miss: var(--q-miss);
+  --color-q-blunder: var(--q-blunder);
+  --color-q-inaccuracy-ink: var(--q-inaccuracy-ink);
+  /* 8px cards: with --radius at 0.5rem these resolve to 4 / 6 / 8 / 10px. */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 2px);
+  --font-sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* A first visit that may be sent to setup stays hidden until that is decided, so the
+     shell does not paint and then jump (src/app/App.tsx). Background colour still shows. */
+  html.ck-first-run-pending #root {
+    visibility: hidden;
+  }
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  /* Thin, theme-coloured scrollbars: the default ones read as four heavy rails when the
+     page, the thread and the composer each scroll. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply tracking-tight;
+  }
+  h1 {
+    @apply font-display;
+  }
+  ::selection {
+    @apply bg-accent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Component primitives, ported verbatim from prototype/assets/theme.js so
+   prototype markup can be pasted into a React tree and look identical.
+   The React components in @/design compose these same utilities.
+   --------------------------------------------------------------------------- */
+@layer components {
+  /* buttons */
+  .btn {
+    @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-4 text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-default {
+    @apply bg-primary text-primary-foreground hover:bg-primary/90;
+  }
+  .btn-cta {
+    @apply h-11 rounded-xl bg-cta px-6 text-[15px] font-semibold text-cta-foreground shadow-[0_4px_0_var(--cta-strong)] hover:brightness-105 active:translate-y-[3px] active:shadow-[0_1px_0_var(--cta-strong)];
+  }
+  .btn-secondary {
+    @apply bg-secondary text-secondary-foreground hover:bg-secondary/80;
+  }
+  .btn-outline {
+    @apply border bg-card hover:bg-accent hover:text-accent-foreground;
+  }
+  .btn-ghost {
+    @apply hover:bg-accent hover:text-accent-foreground;
+  }
+  .btn-destructive {
+    @apply bg-destructive-soft text-destructive hover:bg-destructive hover:text-white;
+  }
+  .btn-sm {
+    @apply h-8 gap-1.5 rounded-md px-3 text-xs;
+  }
+  .btn-lg {
+    @apply h-11 rounded-xl px-6 text-[15px];
+  }
+  .btn-icon {
+    @apply size-9 px-0;
+  }
+  .btn-icon.btn-sm {
+    @apply size-8;
+  }
+
+  /* surfaces */
+  .card {
+    @apply rounded-lg border bg-card text-card-foreground shadow-[0_1px_2px_rgba(20,35,28,0.06)];
+  }
+  .card-hover {
+    @apply transition hover:-translate-y-0.5 hover:shadow-md;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+  }
+  .badge-soft {
+    @apply border-transparent bg-accent text-accent-foreground;
+  }
+  .badge-cta {
+    @apply border-transparent bg-cta text-white;
+  }
+  .badge-reward {
+    @apply border-transparent bg-reward-soft text-reward-ink;
+  }
+  .badge-danger {
+    @apply border-destructive/30 text-destructive;
+  }
+  .label {
+    @apply text-xs font-medium text-muted-foreground;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold tracking-wider text-muted-foreground uppercase;
+  }
+  .kbd {
+    @apply inline-flex h-5 items-center rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground;
+  }
+  .san {
+    @apply rounded bg-muted px-1 py-px font-mono text-[12.5px] font-medium text-foreground;
+  }
+  .page {
+    @apply mx-auto w-full max-w-[1100px] p-4 sm:p-6 lg:p-8;
+  }
+  .page-title {
+    @apply font-display text-2xl leading-tight font-medium tracking-tight sm:text-[28px] md:text-[34px];
+  }
+
+  /* forms */
+  .input {
+    @apply flex h-10 w-full rounded-md border border-input bg-card px-3 text-sm shadow-xs transition outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40;
+  }
+  .textarea {
+    @apply w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40;
+  }
+  .field-label {
+    @apply text-sm font-medium;
+  }
+  .help {
+    @apply text-xs text-muted-foreground;
+  }
+  .seg {
+    @apply inline-flex rounded-lg bg-muted p-1 text-sm;
+  }
+  .seg > * {
+    @apply cursor-pointer rounded-md px-3 py-1.5 font-medium text-muted-foreground transition;
+  }
+  .seg > .is-active {
+    @apply bg-card text-foreground shadow-sm;
+  }
+  .option {
+    @apply flex w-full cursor-pointer items-center gap-3 rounded-xl border bg-card p-4 text-left transition hover:border-ring/60;
+  }
+  .option.is-active {
+    @apply border-primary bg-accent/50 ring-2 ring-primary/20;
+  }
+  .avatar {
+    @apply grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold;
+  }
+
+  /* controls used by ported prototype markup (the Radix versions style themselves) */
+  .switch {
+    @apply relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-input transition-colors has-[:checked]:bg-primary;
+  }
+  .switch input {
+    @apply sr-only;
+  }
+  .switch span {
+    @apply pointer-events-none block size-4 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform;
+  }
+  .switch:has(input:checked) span {
+    @apply translate-x-[18px];
+  }
+  .switch:has(input:focus-visible) {
+    @apply ring-[3px] ring-ring/50;
+  }
+  .tabs {
+    @apply flex gap-1 border-b;
+  }
+  .tab {
+    @apply -mb-px cursor-pointer border-b-2 border-transparent px-3 pt-1 pb-2.5 text-sm font-medium text-muted-foreground hover:text-foreground;
+  }
+  .tab.is-active {
+    @apply border-primary text-foreground;
+  }
+  .progress {
+    @apply h-2 w-full overflow-hidden rounded-full bg-muted;
+  }
+  .progress > span {
+    @apply block h-full rounded-full bg-primary transition-[width] duration-500;
+  }
+
+  /* nav */
+  .nav-item {
+    @apply flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-foreground/70 transition-colors hover:bg-card hover:text-foreground;
+  }
+  .nav-item[aria-current] {
+    @apply bg-card text-foreground shadow-[0_1px_2px_rgba(40,30,10,0.06)] ring-1 ring-border;
+  }
+
+  /* chat */
+  .sage-av {
+    @apply grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-reward;
+  }
+  .bubble {
+    @apply rounded-2xl rounded-tl-md bg-muted px-3.5 py-2.5 text-sm leading-relaxed;
+  }
+  .bubble b {
+    @apply font-semibold text-primary;
+  }
+  .bubble-me {
+    @apply rounded-2xl rounded-tr-md bg-primary px-3.5 py-2.5 text-left text-sm leading-relaxed text-primary-foreground;
+  }
+  .chat-card {
+    @apply overflow-hidden rounded-2xl border bg-background;
+  }
+  .reply {
+    @apply cursor-pointer rounded-full border bg-card px-3 py-1.5 text-xs font-medium transition hover:bg-accent;
+  }
+  .reply-cta {
+    @apply border-cta/40 bg-cta-soft text-cta hover:bg-cta hover:text-white;
+  }
+  .msg-time {
+    @apply text-[11px] text-muted-foreground;
+  }
+
+  /* move quality glyph */
+  .q {
+    @apply inline-grid size-5 shrink-0 place-items-center rounded-full text-[10px] leading-none font-extrabold text-white;
+  }
+  .q-brilliant {
+    @apply bg-q-brilliant;
+  }
+  .q-great {
+    @apply bg-q-great;
+  }
+  .q-best {
+    @apply bg-q-best;
+  }
+  .q-excellent {
+    @apply bg-q-excellent;
+  }
+  .q-good {
+    @apply bg-q-good;
+  }
+  .q-book {
+    @apply bg-q-book;
+  }
+  .q-inaccuracy {
+    @apply bg-q-inaccuracy text-q-inaccuracy-ink;
+  }
+  .q-mistake {
+    @apply bg-q-mistake;
+  }
+  .q-miss {
+    @apply bg-q-miss;
+  }
+  .q-blunder {
+    @apply bg-q-blunder;
+  }
+
+  /* move list */
+  .mv {
+    @apply inline-flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-[13px] font-medium hover:bg-muted;
+  }
+  .mv.is-current {
+    @apply bg-accent text-accent-foreground ring-1 ring-primary/30;
+  }
+
+  /* clocks */
+  .clock {
+    @apply ml-auto rounded-lg bg-muted px-3 py-1 font-mono text-lg font-semibold text-muted-foreground tabular-nums;
+  }
+  .clock.is-running {
+    @apply bg-primary text-primary-foreground;
+  }
+  .clock.is-low {
+    @apply bg-destructive text-white;
+  }
+
+  /* The fading checker band behind a page. Put it on a positioned container; the
+     content stays above it (isolation) and the band never takes a pointer. */
+  .ck-checker {
+    position: relative;
+    isolation: isolate;
+  }
+  .ck-checker::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 560px;
+    pointer-events: none;
+    background: repeating-conic-gradient(var(--chk) 0 25%, transparent 0 50%) 0 0 / 64px 64px;
+    -webkit-mask-image: linear-gradient(#000 0, transparent 100%);
+    mask-image: linear-gradient(#000 0, transparent 100%);
+  }
+
+  /* Sage's panel: the same checker, fainter and finer, below its 64px header. */
+  .ck-sage {
+    isolation: isolate;
+  }
+  .ck-sage::before {
+    content: '';
+    position: absolute;
+    inset: 64px 0 0;
+    z-index: -1;
+    pointer-events: none;
+    background: repeating-conic-gradient(var(--chk) 0 25%, transparent 0 50%) 0 0 / 48px 48px;
+    -webkit-mask-image: linear-gradient(transparent, #000 40%, transparent);
+    mask-image: linear-gradient(transparent, #000 40%, transparent);
+  }
+
+  .rise {
+    animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .animate-shimmer {
+    background: linear-gradient(90deg, transparent 0%, currentColor 50%, transparent 100%);
+    opacity: 0.12;
+    background-size: 200% 100%;
+    animation: shimmer 1.8s infinite linear;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .animate-shimmer,
+  .animate-pulse,
+  .animate-spin {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
