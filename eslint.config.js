@@ -17,7 +17,6 @@ export default tseslint.config(
       'playwright-report',
       'test-results',
       '.playwright-browsers',
-      'undefined',
     ],
   },
 
