@@ -43,7 +43,7 @@ type Outcome =
   | { readonly kind: 'busy' }
   | { readonly kind: 'ok'; readonly count: number; readonly model: string; readonly has: boolean }
   | { readonly kind: 'http'; readonly status: number }
-  | { readonly kind: 'network'; readonly base: string }
+  | { readonly kind: 'network'; readonly base: string; readonly ollama: boolean }
   | { readonly kind: 'missing-base' }
   | { readonly kind: 'locked' }
 
@@ -78,6 +78,7 @@ function ResultLine({ outcome }: { readonly outcome: Outcome }): ReactNode {
         <>
           <span className="text-destructive">Couldn’t reach {outcome.base}.</span> The URL may be
           wrong, the server down, or the browser blocked it (CORS).
+          {outcome.ollama ? ' Check that Ollama was started with the command above.' : null}
         </>
       )
     case 'ok': {
@@ -98,6 +99,55 @@ function ResultLine({ outcome }: { readonly outcome: Outcome }): ReactNode {
       )
     }
   }
+}
+
+/**
+ * Ollama refuses browser requests from origins it was not told about, and the failure looks
+ * like a dead server. So the card shows the exact command for this page's origin, ready to copy.
+ */
+function OllamaOriginNote() {
+  const [copied, setCopied] = useState(false)
+  const command = `OLLAMA_ORIGINS=${window.location.origin} ollama serve`
+
+  async function copy(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(command)
+      setCopied(true)
+      window.setTimeout(() => {
+        setCopied(false)
+      }, 2000)
+    } catch {
+      // Clipboard can be denied; the command stays visible to copy by hand.
+    }
+  }
+
+  return (
+    <div className="mt-2 rounded-md border border-border/60 bg-muted/30 p-2.5 text-xs text-faint">
+      <p>
+        Ollama only answers websites it allows. Quit Ollama, then start it with this site’s origin:
+      </p>
+      <div className="mt-1.5 flex items-center gap-2">
+        <code className="min-w-0 flex-1 truncate font-mono text-muted-foreground" title={command}>
+          {command}
+        </code>
+        <Button
+          variant="ghost"
+          className="h-8 shrink-0 px-2 text-xs"
+          aria-label="Copy Ollama command"
+          onClick={() => {
+            void copy()
+          }}
+        >
+          {copied ? 'Copied' : 'Copy'}
+        </Button>
+      </div>
+      <p className="mt-1.5">
+        Using the desktop app? Set the variable for the app (macOS:{' '}
+        <code className="font-mono">launchctl setenv</code>; Windows: environment variables) and
+        restart it. Safari may block local servers; Chrome and Firefox work.
+      </p>
+    </div>
+  )
 }
 
 export function SageModelCard({ coach, onChange }: SageModelCardProps) {
@@ -204,7 +254,8 @@ export function SageModelCard({ coach, onChange }: SageModelCardProps) {
       apiKey: keyDraft.trim() === '' ? undefined : keyDraft.trim(),
     })
     if (result.kind === 'http') setOutcome({ kind: 'http', status: result.status })
-    else if (result.kind === 'network') setOutcome({ kind: 'network', base })
+    else if (result.kind === 'network')
+      setOutcome({ kind: 'network', base, ollama: coach.provider === 'ollama' })
     else
       setOutcome({
         kind: 'ok',
@@ -385,12 +436,7 @@ export function SageModelCard({ coach, onChange }: SageModelCardProps) {
         Encrypted and stored in this browser only; never in backups, and sent only to the base URL
         above. <KeySafetyDialog />
       </p>
-      {preset.id === 'ollama' ? (
-        <p className="mt-1 text-xs text-faint">
-          For Ollama, allow this site’s origin with{' '}
-          <span className="text-muted-foreground">OLLAMA_ORIGINS</span>.
-        </p>
-      ) : null}
+      {preset.id === 'ollama' ? <OllamaOriginNote /> : null}
       <div className="mt-1.5 min-h-5 text-xs text-faint" role="status" aria-live="polite">
         <ResultLine outcome={outcome} />
       </div>

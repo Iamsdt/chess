@@ -236,7 +236,10 @@ describe('SettingsScreen', () => {
     expect(await screen.findByText('(not needed for Ollama)')).toBeInTheDocument()
     expect(screen.getByLabelText(/API key/)).toHaveAttribute('placeholder', 'leave empty')
     expect(screen.getByLabelText('Base URL')).toHaveValue('http://localhost:11434/v1')
-    expect(screen.getByText(/OLLAMA_ORIGINS/)).toBeInTheDocument()
+    expect(
+      screen.getByText(`OLLAMA_ORIGINS=${window.location.origin} ollama serve`),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy Ollama command' })).toBeInTheDocument()
     expect(await screen.findByText('Configured')).toBeInTheDocument()
   })
 

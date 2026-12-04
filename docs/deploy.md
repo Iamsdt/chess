@@ -6,9 +6,9 @@ Multi-threaded Stockfish needs `SharedArrayBuffer`, which browsers only expose t
 cross-origin-isolated pages: the document must be served with
 `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`.
 `public/_headers` sets both, plus the CSP. Cloudflare applies `_headers` to static assets.
-**GitHub Pages cannot send custom headers**, so on Pages `crossOriginIsolated` is false and
-`src/engine/capabilities.ts` selects the single-threaded Stockfish build. Everything works
-there, only slower. The Pages workflow (`.github/workflows/deploy.yml`) is kept as a fallback.
+Hosts that cannot send custom headers (GitHub Pages, a plain static server) leave
+`crossOriginIsolated` false, and `src/engine/capabilities.ts` then selects the single-threaded
+Stockfish build. Cloudflare is the only deploy target.
 
 ## One-time setup (needs a human)
 
@@ -33,7 +33,6 @@ Nothing in the repo contains a secret. The workflows read them from `secrets.*` 
 | ------------------------ | ----------------------- | --------------------------------------------------------------------------- |
 | Push to `main`           | `deploy-cloudflare.yml` | Build, header and size gates, `wrangler deploy`, smoke test                 |
 | Pull request (same repo) | `deploy-cloudflare.yml` | Preview version at alias `pr-<number>`, smoke test, URL commented on the PR |
-| Push to `main`           | `deploy.yml`            | GitHub Pages fallback                                                       |
 | Push / PR                | `ci.yml`                | Typecheck, lint, tests + coverage, axe, size, headers, Lighthouse, e2e      |
 
 Fork PRs get no secrets, so they are built by CI but not deployed.
@@ -62,6 +61,7 @@ use `serve-dist.mjs` to reproduce a CSP problem.
 
 - The inline theme script in `index.html` is allowed by hash. If you edit it,
   `scripts/check-headers.mjs` prints the new hash to paste into `_headers`.
-- `connect-src` lists the exact external APIs (lichess.org, explorer.lichess.ovh,
-  api.chess.com). It is deliberately not `https:`. The bring-your-own-key coach needs
-  user-chosen endpoints, so widen `connect-src` in the PR that ships it, and say why.
+- `connect-src` is `'self' https: http://localhost:* http://127.0.0.1:*`. Sage (the
+  bring-your-own-key coach) calls whatever endpoint the user enters, including a local
+  Ollama server on `http://localhost`, so an exact list of hosts cannot work. Scripts stay
+  `'self'`-only, so the wider `connect-src` changes where data can go, not what code can run.

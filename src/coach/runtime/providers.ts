@@ -42,8 +42,6 @@ export interface ProviderPreset {
   readonly keyUrl: string
   /** Current, reasonable defaults. Empty is explicit: LM Studio serves whatever is loaded. */
   readonly models: readonly SuggestedModel[]
-  /** Shown beside the endpoint when a browser may be blocked from reaching it. */
-  readonly corsNote?: string
   /** Whether `GET /models` works from a browser for this provider. */
   readonly supportsModelListing: boolean
   /** Whether the Base URL field is part of normal setup (otherwise it is an override). */
@@ -175,8 +173,6 @@ export const PROVIDER_PRESETS: Readonly<Record<CoachProvider, ProviderPreset>> =
       { id: 'llama3.2', label: 'Llama 3.2' },
       { id: 'qwen3', label: 'Qwen 3' },
     ],
-    corsNote:
-      'A browser can only reach Ollama if it allows this site. Start it with OLLAMA_ORIGINS set to this page’s origin (or "*" for local testing), then restart Ollama.',
     supportsModelListing: true,
     baseUrlEditable: 'primary',
   },
@@ -189,8 +185,6 @@ export const PROVIDER_PRESETS: Readonly<Record<CoachProvider, ProviderPreset>> =
     keyPlaceholder: 'No key needed',
     keyUrl: '',
     models: [],
-    corsNote:
-      'Turn on "Enable CORS" in LM Studio’s local server settings, start the server, and load a model. Use the model name LM Studio shows.',
     supportsModelListing: true,
     baseUrlEditable: 'primary',
   },
@@ -203,8 +197,6 @@ export const PROVIDER_PRESETS: Readonly<Record<CoachProvider, ProviderPreset>> =
     keyPlaceholder: 'Key, if the server wants one',
     keyUrl: '',
     models: [],
-    corsNote:
-      'The server must allow cross-origin requests from this page, or the browser will block the call.',
     supportsModelListing: true,
     baseUrlEditable: 'primary',
   },

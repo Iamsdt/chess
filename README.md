@@ -267,16 +267,11 @@ CI (`.github/workflows/ci.yml`) holds the production build to these budgets:
 
 ## Deployment
 
-**Cloudflare (primary).** `main` deploys to Cloudflare Workers static assets through
+**Cloudflare.** `main` deploys to Cloudflare Workers static assets through
 [.github/workflows/deploy-cloudflare.yml](.github/workflows/deploy-cloudflare.yml), and every
 pull request gets a preview URL. Cloudflare reads `public/_headers`, so the site is served
 with COOP/COEP (cross-origin isolation, which multi-threaded Stockfish needs) and a strict
 CSP. Setup, the two required secrets and the smoke test are in [docs/deploy.md](docs/deploy.md).
-
-**GitHub Pages (fallback).** [.github/workflows/deploy.yml](.github/workflows/deploy.yml) still
-publishes `dist/` to Pages. Pages cannot send custom headers, so the page is not
-cross-origin isolated there and the app falls back to single-threaded Stockfish: everything
-works, analysis is slower. To use it, set Settings, Pages, Source to GitHub Actions.
 
 ---
 

@@ -34,11 +34,10 @@ describe('provider registry', () => {
     expect(defaultModelFor('gemini')).toBe('gemini-2.5-flash')
   })
 
-  it('needs no key for local servers and warns about CORS there', () => {
+  it('needs no key for local servers', () => {
     expect(PROVIDER_PRESETS.ollama.keyPolicy).toBe('none')
     expect(PROVIDER_PRESETS.lmstudio.keyPolicy).toBe('none')
     expect(PROVIDER_PRESETS.custom.keyPolicy).toBe('optional')
-    expect(PROVIDER_PRESETS.ollama.corsNote).toContain('OLLAMA_ORIGINS')
     expect(PROVIDER_PRESETS.lmstudio.models).toEqual([])
   })
 
