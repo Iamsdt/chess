@@ -49,31 +49,6 @@ The application runs **entirely in the browser**, using WebAssembly for engine a
 
 ---
 
-# 📸 Screenshots
-
-<table>
-  <tr>
-    <td align="center">
-      <img src="pics/s1.png" alt="Live Game with AI Coach" width="100%"/>
-      <br/><sub><b>Live Game with AI Coach Panel</b></sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <img src="pics/s2.png" alt="Training Mode" width="100%"/>
-      <br/><sub><b>Training Mode — Puzzles, Openings & Endgames</b></sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <img src="pics/s3.png" alt="Engine Analysis Panel" width="100%"/>
-      <br/><sub><b>Deep Engine Analysis with Best Move, Hints & Position Analysis</b></sub>
-    </td>
-  </tr>
-</table>
-
----
-
 # 🤖 AI Coaching Engine
 
 Chess King includes a conversational AI coach designed to guide players through positions like a human trainer.
