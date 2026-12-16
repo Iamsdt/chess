@@ -108,3 +108,8 @@ Puzzles come from the [Lichess open puzzle database](https://database.lichess.or
 Attribution stays with the data: every puzzle keeps its `source` and `lichess_id`, and the
 solver links back to the original. If you add a piece set, a sound or any other asset,
 record its licence in `docs/licences.md` in the same change.
+
+## Licence
+
+Chess King is licensed under the [GNU AGPL v3 or later](LICENSE). By opening a pull request
+you agree that your contribution is released under the same licence.

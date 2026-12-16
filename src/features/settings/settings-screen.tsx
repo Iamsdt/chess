@@ -430,6 +430,22 @@ export function SettingsScreen() {
                 <StatusPill ok={false}>Starts when needed</StatusPill>
               </Row>
             </Card>
+
+            <Card title="About">
+              <Row
+                title="Open source"
+                hint="Chess King is free software under the GNU AGPL v3 or later. Stockfish is GPLv3."
+              >
+                <a
+                  href="https://github.com/Iamsdt/chess"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm font-medium underline underline-offset-4"
+                >
+                  Source code
+                </a>
+              </Row>
+            </Card>
           </div>
         </TabsContent>
       </Tabs>

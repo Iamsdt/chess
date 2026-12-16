@@ -4,6 +4,10 @@ Everything Chess King ships that someone else made, and the terms it ships under
 Each entry says **where the terms were read** and **when**, because a licence
 recorded from memory is not a licence check.
 
+Chess King's own source code is licensed under the GNU AGPL v3 or later
+(`AGPL-3.0-or-later`, full text in [`LICENSE`](../LICENSE)). The entries below keep
+their own terms; the AGPL does not relicense them.
+
 Owned by S10. S07 (engine) and S08 (board assets) report into it; entries still
 waiting on them are marked **unverified** rather than guessed.
 

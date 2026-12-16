@@ -17,7 +17,7 @@ No installation. No servers required. Runs entirely in your browser.
 [![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![Stockfish](https://img.shields.io/badge/Stockfish-18-008000?logo=chess&logoColor=white)](https://stockfishchess.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
 </div>
 
@@ -352,9 +352,17 @@ Ideas for contributions:
 
 # 📜 License
 
-MIT License
+Copyright © Shudipto Trafder
 
-© Shudipto Trafder
+Chess King's source code is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later).
+
+You may use, modify and redistribute it, including commercially, as long as you release your
+changes under the same licence. If you run a modified version as a network service (a website or
+API others use), you must offer its users the complete source code of that version.
+
+Third-party parts keep their own licences (see [Credits](#-credits) and
+[docs/licences.md](docs/licences.md)). In particular, the bundled piece sets are licensed for
+non-commercial use only, so a commercial deployment must replace them.
 
 ---
 
