@@ -185,7 +185,7 @@ export async function importPuzzleBands(
       const prior = findBandState(state, band)
       // Only state written for *this* version can be reused: a version bump may have
       // changed the rows themselves, so the band starts over rather than resumes.
-      const reusable = !force && prior !== null && prior.version === version ? prior : null
+      const reusable = !force && prior?.version === version ? prior : null
 
       if (reusable?.complete === true) {
         outcomes.push({

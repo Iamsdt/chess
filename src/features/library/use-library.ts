@@ -73,9 +73,7 @@ export function useGameRows(filter: GameFilter): LibraryRows {
    * thing for free, and can never get stuck showing a spinner for a finished request.
    */
   const state: RowsState =
-    loaded !== null && loaded.filter === filter && loaded.token === token
-      ? loaded.state
-      : { status: 'loading' }
+    loaded?.filter === filter && loaded.token === token ? loaded.state : { status: 'loading' }
 
   return { state, reload }
 }

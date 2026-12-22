@@ -137,7 +137,7 @@ export function createSoundPlayer(options: SoundPlayerOptions): SoundPlayer {
   /** One shared second of white noise, the raw material of every click. */
   let noise: AudioBuffer | null = null
   const noiseBuffer = (audio: AudioContext): AudioBuffer => {
-    if (noise !== null && noise.sampleRate === audio.sampleRate) return noise
+    if (noise?.sampleRate === audio.sampleRate) return noise
     const buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
     const data = buffer.getChannelData(0)
     for (let index = 0; index < data.length; index += 1) data[index] = Math.random() * 2 - 1

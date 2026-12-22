@@ -356,8 +356,7 @@ export function usePlayGame(options: UsePlayGameOptions = {}): PlayGameControlle
   }, [phase])
 
   const lowTime =
-    state !== null &&
-    state.phase === 'playing' &&
+    state?.phase === 'playing' &&
     isLowTime(state.clock, state.config.youPlay, nowMs, alertThresholdMs(state.config.timeControl))
   const warnedLowTime = useRef(false)
   useEffect(() => {
@@ -372,7 +371,7 @@ export function usePlayGame(options: UsePlayGameOptions = {}): PlayGameControlle
 
   /* ------------------------------------------------------ queue the review once */
 
-  const finishedGameId = state !== null && state.phase === 'game-over' ? state.gameId : null
+  const finishedGameId = state?.phase === 'game-over' ? state.gameId : null
   const queuedFor = useRef<string | null>(null)
 
   useEffect(() => {
