@@ -18,6 +18,9 @@ function writeFlag(value: boolean): void {
   }
 }
 
+const CHUNK_LOAD_ERROR =
+  /^(?:Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS for)\b/i
+
 /**
  * Reloads once when a screen's chunk has gone missing.
  *
@@ -34,7 +37,7 @@ export async function importLazy<T>(load: () => Promise<T>): Promise<T> {
     writeFlag(false)
     return module
   } catch (error) {
-    if (!readFlag()) {
+    if (error instanceof Error && CHUNK_LOAD_ERROR.test(error.message) && !readFlag()) {
       writeFlag(true)
       window.location.reload()
       // Block the rejection while the reload is in flight, so no error flashes up first.
