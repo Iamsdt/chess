@@ -129,6 +129,15 @@ describe('parsePgnGame', () => {
     expect(mainLine(game)).toHaveLength(2)
   })
 
+  it('ignores PGN escape lines before and between tags', () => {
+    const game = parse(
+      '% ignore this line\n[Event "Example"]\n% ignore another line\n[Result "*"]\n\n1. e4 *',
+    )
+    expect(game.headers.Event).toBe('Example')
+    expect(game.headers.Result).toBe('*')
+    expect(mainLine(game).map((move) => move.san)).toEqual(['e4'])
+  })
+
   it('unescapes a quoted header value', () => {
     const game = parse('[Event "The \\"Big\\" Open"]\n[Result "*"]\n\n1. e4 *')
     expect(game.headers.Event).toBe('The "Big" Open')

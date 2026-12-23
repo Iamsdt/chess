@@ -119,7 +119,8 @@ function parseHeaders(chunk: string): { headers: Record<string, string>; movetex
   let inHeaders = true
   for (const line of chunk.split(/\r?\n/)) {
     const trimmed = line.trim()
-    if (inHeaders && trimmed === '') continue
+    // PGN escape lines may appear between tags without ending the header block.
+    if (inHeaders && (trimmed === '' || line.startsWith('%'))) continue
     const match = inHeaders ? HEADER_LINE.exec(trimmed) : null
     if (match !== null) {
       const key = match[1]
