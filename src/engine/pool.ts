@@ -532,7 +532,7 @@ export class EnginePool {
     if (job.settled) return
     this.#counters.cancelled += 1
     const slot = job.slot
-    if (slot !== null && slot.job === job) {
+    if (slot?.job === job) {
       job.abandoned = true
       this.#settle(job, err(domainError('cancelled', 'The search was cancelled')))
       void slot.client?.stop().catch(noop)

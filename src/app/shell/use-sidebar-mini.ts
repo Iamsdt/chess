@@ -29,7 +29,7 @@ export function useSidebarMini(screenId: string, layout: ScreenLayout): SidebarM
   if (pin !== null && pin.screenId !== screenId) setPin(null)
 
   const onBoard = layout === 'board'
-  const pinned = pin !== null && pin.screenId === screenId ? pin.isMini : undefined
+  const pinned = pin?.screenId === screenId ? pin.isMini : undefined
   const isMini = onBoard ? (pinned ?? true) : saved
 
   const toggle = useCallback(() => {

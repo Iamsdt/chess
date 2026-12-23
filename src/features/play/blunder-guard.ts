@@ -116,7 +116,7 @@ export function checkMoveForBlunder(
       square: last.to,
       piece: last.promotion ?? last.piece,
       lossCp: selfLoss,
-      refutation: reply !== null && reply.to === last.to ? reply.uci : null,
+      refutation: reply?.to === last.to ? reply.uci : null,
     }
   }
 

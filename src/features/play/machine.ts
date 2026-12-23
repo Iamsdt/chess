@@ -433,7 +433,7 @@ export function checkedKingSquare(game: ChessGame): Square | null {
     for (const rank of RANKS) {
       const square = toSquare(`${file}${rank}`)
       const piece = pieceAt(game.fen, square)
-      if (piece !== null && piece.type === 'k' && piece.color === game.turn) return square
+      if (piece?.type === 'k' && piece.color === game.turn) return square
     }
   }
   return null

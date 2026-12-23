@@ -144,7 +144,7 @@ export function pickKnightRoute(random: () => number, previous: KnightRoute | nu
     const to = pick()
     const jumps = knightDistance(from, to, KNIGHT_ROUTE_BLOCKED)
     if (jumps === null || jumps < MIN_JUMPS || jumps > MAX_JUMPS) continue
-    if (previous !== null && previous.from === from && previous.to === to) continue
+    if (previous?.from === from && previous.to === to) continue
     return { from, to, jumps }
   }
   return FALLBACK_ROUTE

@@ -96,7 +96,7 @@ export function PlayGameScreen({ storage, engine }: PlayGameScreenProps = {}) {
 
   const state = load.status === 'ready' ? load.state : null
   const game = state?.game ?? null
-  const canThink = state !== null && state.phase === 'playing' && isYourTurn(state)
+  const canThink = state?.phase === 'playing' && isYourTurn(state)
   const exitThink = useCallback(() => {
     setThinking(false)
   }, [])
